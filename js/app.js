@@ -352,10 +352,13 @@ async function verDetalle(ajusteId) {
         const resInfo = await authFetch(`https://api.aspv.com.mx/api/ajustes/${ajusteId}`);
         let htmlContenido = '';
         let tieneDOA = false, tieneORD = false, tienePM = false;
+        let esDuenoExpediente = false;
 
         if (resInfo.ok) {
             const info = await resInfo.json();
-            expedienteEditandoActual = { ajusteId, info };
+            const creadorId = info.ajustador_id ?? info.ajustadorId ?? info.AjustadorID;
+            esDuenoExpediente = creadorId !== undefined && creadorId !== null && String(creadorId) === String(miUsuarioIdGbl);
+            expedienteEditandoActual = { ajusteId, info, esDueno: esDuenoExpediente };
             const colorAlerta = info.penalizado ? '#e74c3c' : '#2ecc71';
             const etiquetaComp = info.esComplementario ? `<span style="background: #8e44ad; color: white; padding: 3px 8px; border-radius: 5px; font-size: 0.8em; font-weight: bold;">Siniestro Complementario (2da Atención)</span>` : '';
             const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
@@ -367,7 +370,7 @@ async function verDetalle(ajusteId) {
                         <p style="margin: 0; font-size: 0.9em; color: var(--text-color);"><strong>Estado actual:</strong> ${info.estado}</p>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             ${etiquetaComp}
-                            <button type="button" onclick="abrirModalEditarExpediente()" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;">✏️ Editar Expediente</button>
+                            ${esDuenoExpediente ? `<button type="button" onclick="abrirModalEditarExpediente()" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;">✏️ Editar Expediente</button>` : ''}
                         </div>
                     </div>
                     <p style="margin: 0 0 6px 0; font-size: 0.85em; color: var(--text-color);"><strong>Asegurado:</strong> ${aseguradoDetalle} &nbsp;|&nbsp; <strong>Fecha:</strong> ${fechaDetalle}</p>
@@ -412,7 +415,7 @@ async function verDetalle(ajusteId) {
                         : doc.RutaArchivo.split('\\').pop().split('/').pop();
 
                     const docId = doc.DocumentoID ?? doc.ID ?? doc.id ?? '';
-                    const btnEliminarDoc = doc.RutaArchivo !== 'NO_REQUERIDO'
+                    const btnEliminarDoc = (esDuenoExpediente && doc.RutaArchivo !== 'NO_REQUERIDO')
                         ? `<button type="button" onclick="eliminarArchivoExpediente(${ajusteId}, '${docId}', '${doc.TipoDocumento}')" title="Eliminar archivo" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.78em; font-weight: bold; margin-left: 8px;">🗑️</button>`
                         : '';
 
@@ -450,12 +453,14 @@ async function verDetalle(ajusteId) {
                 <div style="${estiloContador} padding: 8px 12px; border-radius: 8px; font-size: 0.82em; font-weight: bold; margin-bottom: 10px;">
                     ${totalFotos} / 70 fotos — ${textoEstadoFotos}
                 </div>
-                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-                    <input type="file" id="inputAgregarFotosDetalle" accept="image/*" multiple ${limiteAlcanzado ? 'disabled' : ''} style="flex: 1; font-size: 0.8em; color: var(--text-color);">
-                    <button type="button" onclick="agregarFotosExpediente(${ajusteId}, ${totalFotos})" ${limiteAlcanzado ? 'disabled' : ''} style="background: ${limiteAlcanzado ? '#95a5a6' : 'var(--primary-color)'}; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: ${limiteAlcanzado ? 'not-allowed' : 'pointer'}; font-weight: bold; font-size: 0.8em;">
-                        ➕ Agregar Fotos
-                    </button>
-                </div>
+                ${esDuenoExpediente ? `
+                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                        <input type="file" id="inputAgregarFotosDetalle" accept="image/*" multiple ${limiteAlcanzado ? 'disabled' : ''} style="flex: 1; font-size: 0.8em; color: var(--text-color);">
+                        <button type="button" onclick="agregarFotosExpediente(${ajusteId}, ${totalFotos})" ${limiteAlcanzado ? 'disabled' : ''} style="background: ${limiteAlcanzado ? '#95a5a6' : 'var(--primary-color)'}; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: ${limiteAlcanzado ? 'not-allowed' : 'pointer'}; font-weight: bold; font-size: 0.8em;">
+                            ➕ Agregar Fotos
+                        </button>
+                    </div>
+                ` : ''}
             `;
 
             if (fotos.length > 0) {
@@ -496,7 +501,7 @@ async function verDetalle(ajusteId) {
                                     ${foto.TipoDocumento} <span style="font-weight: normal; opacity: 0.85;">(${dispFoto})</span>
                                 </div>
                             </a>
-                            <button type="button" onclick="event.stopPropagation(); eliminarArchivoExpediente(${ajusteId}, '${fotoId}', '${tipoFotoEsc}')" title="Eliminar fotografía" style="position: absolute; top: 6px; right: 6px; background: rgba(231, 76, 60, 0.92); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 0.75em; display: flex; align-items: center; justify-content: center;">🗑️</button>
+                            ${esDuenoExpediente ? `<button type="button" onclick="event.stopPropagation(); eliminarArchivoExpediente(${ajusteId}, '${fotoId}', '${tipoFotoEsc}')" title="Eliminar fotografía" style="position: absolute; top: 6px; right: 6px; background: rgba(231, 76, 60, 0.92); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 0.75em; display: flex; align-items: center; justify-content: center;">🗑️</button>` : ''}
                         </div>
                     `;
                 });
@@ -585,7 +590,7 @@ function parsearFechaDDMMYYYYaISO(fechaTxt) {
 });
 
 function abrirModalEditarExpediente() {
-    if (!expedienteEditandoActual) return;
+    if (!expedienteEditandoActual || !expedienteEditandoActual.esDueno) return;
     const { ajusteId, info } = expedienteEditandoActual;
     document.getElementById('editExpId').value = ajusteId;
     document.getElementById('editExpFolio').value = (info.folioAseguradora || info.FolioAseguradora || '').toUpperCase();

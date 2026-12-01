@@ -210,91 +210,6 @@
     </div>
 </div>
 
-<!-- MODAL: EDITAR EXPEDIENTE -->
-<div id="modalEditarExpediente" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 2500; justify-content: center; align-items: center;">
-    <div class="card" style="width: 540px; max-width: 94%; max-height: 90vh; overflow-y: auto; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
-        <button onclick="cerrarModalEditarExpediente()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
-        <h3 style="margin: 0 0 8px 0; color: var(--primary-color);">✏️ Editar Expediente</h3>
-        <div style="background: rgba(243, 156, 18, 0.15); border-left: 4px solid #f39c12; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.82em; color: var(--text-color);">
-            ⚠️ <strong>Aviso:</strong> Editar los datos de este expediente <strong>NO reinicia el reloj de 24 horas</strong>.
-        </div>
-        <form id="formEditarExpediente" style="display: flex; flex-direction: column; gap: 10px;">
-            <input type="hidden" id="editExpId">
-            <div style="display: flex; gap: 10px;">
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Folio / Número de Siniestro</label>
-                    <input type="text" id="editExpFolio" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
-                </div>
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Fecha del Accidente (DD/MM/YYYY)</label>
-                    <input type="text" id="editExpFecha" required placeholder="DD/MM/YYYY" maxlength="10" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                </div>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Nombre del Asegurado</label>
-                    <input type="text" id="editExpAsegurado" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
-                </div>
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Aseguradora</label>
-                    <select id="editExpAseguradora" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                        <option value="SEGUROS INBURSA">SEGUROS INBURSA</option>
-                        <option value="HDI SEGUROS">HDI SEGUROS</option>
-                        <option value="GENERAL DE SEGUROS">GENERAL DE SEGUROS</option>
-                        <option value="SEGUROS EL POTOSI">SEGUROS EL POTOSI</option>
-                        <option value="ANA SEGUROS">ANA SEGUROS</option>
-                        <option value="ZURICH SEGUROS">ZURICH SEGUROS</option>
-                        <option value="SURA SEGUROS">SURA SEGUROS</option>
-                        <option value="SPT SEGUROS">SPT SEGUROS</option>
-                        <option value="AIG SEGUROS">AIG SEGUROS</option>
-                        <option value="AZTECA SEGUROS">AZTECA SEGUROS</option>
-                        <option value="MOMENTO SEGUROS">MOMENTO SEGUROS</option>
-                        <option value="BEPENSA AUTOSEGUROS">BEPENSA AUTOSEGUROS</option>
-                        <option value="CRABI SEGUROS">CRABI SEGUROS</option>
-                        <option value="NOVA MUTUALISTA">NOVA MUTUALISTA</option>
-                        <option value="KIN MUTUALISTA">KIN MUTUALISTA</option>
-                        <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Lugar (Municipio, Estado)</label>
-                <input type="text" id="editExpLugar" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Cobertura</label>
-                    <select id="editExpCobertura" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                        <option value="Local">Local</option>
-                        <option value="Carretero / Foráneo">Carretero / Foráneo</option>
-                    </select>
-                </div>
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Tipo de Siniestro</label>
-                    <select id="editExpTipo" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                        <option value="Colisión">Colisión</option>
-                        <option value="Daños">Daños</option>
-                        <option value="No Localizado">No Localizado</option>
-                        <option value="Cancelado">Cancelado</option>
-                    </select>
-                </div>
-                <div style="width: 110px;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">KM</label>
-                    <input type="number" id="editExpKm" min="0" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                </div>
-            </div>
-            <div>
-                <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Relatoría de los Hechos</label>
-                <textarea id="editExpRelatoria" rows="3" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; resize: vertical; text-transform: uppercase;"></textarea>
-            </div>
-            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
-                <button type="button" onclick="cerrarModalEditarExpediente()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancelar</button>
-                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">💾 Guardar Cambios</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <!-- Lógica visual interactiva para el panel de notificaciones -->
 <script>
     document.addEventListener("DOMContentLoaded", () => {
@@ -369,7 +284,7 @@
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
 <!-- Cargar tu resumen.js DESPUÉS para que ya pueda usar Socket.io -->
-<script src="js/resumen.js?v=5"></script>
+<script src="js/resumen.js?v=6"></script>
 
 </body>
 </html>
