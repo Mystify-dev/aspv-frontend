@@ -40,6 +40,16 @@ async function authFetch(url, options = {}) {
 // ==========================================
 // 1. LÓGICA DEL CALENDARIO (SINIESTROS + EVENTOS/RECORDATORIOS)
 // ==========================================
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return 'N/A';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
 function obtenerColorEventoCalendario(ev) {
     if (ev.Completado) return '#7f8c8d';
     if (ev.Urgente || ev.Tipo === 'Recordatorio') return '#e74c3c';
@@ -98,6 +108,8 @@ function inicializarCalendario() {
                                     estado: exp.Estado,
                                     seguro: exp.Seguro,
                                     ajustador: exp.AjustadorNombre,
+                                    nombreAsegurado: exp.nombre_asegurado || exp.NombreAsegurado || 'N/A',
+                                    fechaOcurrencia: exp.FechaOcurrencia,
                                     lugar: exp.Lugar
                                 }
                             });
@@ -409,6 +421,8 @@ function abrirModalDetalleEvento(fcEvent) {
         tituloEl.innerText = `🚗 ${fcEvent.title}`;
         contenidoEl.innerHTML = `
             <div><strong>Tipo:</strong> <span style="background: rgba(52,152,219,0.15); color: #3498db; padding: 2px 8px; border-radius: 10px; font-weight: bold;">Siniestro</span></div>
+            <div><strong>Fecha del Accidente:</strong> ${formatearFechaDDMMYYYY(props.fechaOcurrencia)}</div>
+            <div><strong>Asegurado:</strong> ${props.nombreAsegurado || 'N/A'}</div>
             <div><strong>Estado:</strong> ${props.estado || 'N/A'}</div>
             <div><strong>Aseguradora:</strong> ${props.seguro || 'N/A'}</div>
             <div><strong>Ajustador:</strong> ${props.ajustador || 'N/A'}</div>

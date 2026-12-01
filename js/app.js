@@ -109,22 +109,51 @@ socket.on("updateUnreadBadge", (data) => {
 // ==========================================
 // LÓGICA DE NEGOCIO ASPV (CON 2DA ATENCIÓN)
 // ==========================================
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return 'N/A';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+// Conversión automática a MAYÚSCULAS en inputs de texto de siniestros
+['numSiniestro', 'nombreAsegurado', 'municipio', 'poliza', 'relatoriaSiniestro'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toUpperCase();
+            if (start !== null && end !== null) this.setSelectionRange(start, end);
+        });
+    }
+});
+
 let expedienteActualId = null;
 
 document.getElementById('formExpediente').addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const checkComp = document.getElementById('checkComplementario');
+    const municipioUpper = document.getElementById('municipio').value.trim().toUpperCase();
+    const estadoUpper = document.getElementById('estadoLugar').value.trim().toUpperCase();
+    const nombreAseguradoUpper = (document.getElementById('nombreAsegurado') ? document.getElementById('nombreAsegurado').value.trim() : '').toUpperCase();
+    const polizaUpper = (document.getElementById('poliza') ? document.getElementById('poliza').value.trim() : '').toUpperCase();
 
     const datosSiniestro = {
-        numSiniestro: document.getElementById('numSiniestro').value.trim(),
+        numSiniestro: document.getElementById('numSiniestro').value.trim().toUpperCase(),
         fechaAccidente: document.getElementById('fechaAccidente').value,
-        municipio: document.getElementById('municipio').value.trim(),
-        estadoLugar: document.getElementById('estadoLugar').value.trim(),
-        lugar: `${document.getElementById('municipio').value.trim()}, ${document.getElementById('estadoLugar').value.trim()}`,
-        seguro: document.getElementById('aseguradora').value,
+        nombre_asegurado: nombreAseguradoUpper,
+        poliza: polizaUpper,
+        municipio: municipioUpper,
+        estadoLugar: estadoUpper,
+        lugar: `${municipioUpper}, ${estadoUpper}`,
+        seguro: document.getElementById('aseguradora').value.toUpperCase(),
         kilometros: document.getElementById('kmSiniestro').value,
-        relatoria: document.getElementById('relatoriaSiniestro').value,
+        relatoria: document.getElementById('relatoriaSiniestro').value.trim().toUpperCase(),
         tipoCobertura: document.getElementById('tipoCobertura').value,
         tipoSiniestro: document.getElementById('tipoSiniestro').value,
         esComplementario: checkComp ? checkComp.checked : false // <-- LEEMOS LA CASILLA VIP
@@ -140,6 +169,8 @@ document.getElementById('formExpediente').addEventListener('submit', async (e) =
                 AjustadorID: localStorage.getItem('aspv_id'),
                 FolioAseguradora: datosSiniestro.numSiniestro,
                 FechaOcurrencia: datosSiniestro.fechaAccidente,
+                nombre_asegurado: datosSiniestro.nombre_asegurado,
+                Poliza: datosSiniestro.poliza,
                 Lugar: datosSiniestro.lugar,
                 Seguro: datosSiniestro.seguro,
                 Kilometros: datosSiniestro.kilometros,
@@ -263,7 +294,8 @@ async function cargarTablaExpedientes() {
             misExpedientes.forEach((exp, index) => {
                 const folioPersonal = misExpedientes.length - index;
 
-                const fechaOcurrencia = new Date(exp.FechaOcurrencia).toLocaleDateString('es-MX');
+                const fechaOcurrencia = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+                const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
                 const colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : '#f39c12';
 
                 // LA ETIQUETA VISUAL VIP
@@ -272,6 +304,7 @@ async function cargarTablaExpedientes() {
                 tbody.innerHTML += `
                     <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                         <td style="padding: 15px 10px; font-weight: bold;"># ${folioPersonal} ${badgeComp}</td>
+                        <td style="padding: 15px 10px;">${aseguradoTxt}</td>
                         <td style="padding: 15px 10px; color: var(--text-muted);">${fechaOcurrencia}</td>
                         <td style="padding: 15px 10px;">
                             <span style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 5px 10px; border-radius: 20px; font-size: 0.85em; font-weight: bold;">
@@ -320,6 +353,8 @@ async function verDetalle(ajusteId) {
             const info = await resInfo.json();
             const colorAlerta = info.penalizado ? '#e74c3c' : '#2ecc71';
             const etiquetaComp = info.esComplementario ? `<span style="background: #8e44ad; color: white; padding: 3px 8px; border-radius: 5px; font-size: 0.8em; font-weight: bold;">Siniestro Complementario (2da Atención)</span>` : '';
+            const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
+            const fechaDetalle = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
 
             htmlContenido += `
                 <div style="background: var(--bg-color); padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
@@ -327,6 +362,7 @@ async function verDetalle(ajusteId) {
                         <p style="margin: 0; font-size: 0.9em; color: var(--text-color);"><strong>Estado actual:</strong> ${info.estado}</p>
                         ${etiquetaComp}
                     </div>
+                    <p style="margin: 0 0 6px 0; font-size: 0.85em; color: var(--text-color);"><strong>Asegurado:</strong> ${aseguradoDetalle} &nbsp;|&nbsp; <strong>Fecha:</strong> ${fechaDetalle}</p>
                     <p style="margin: 0; font-size: 0.85em; color: ${colorAlerta}; font-weight: bold;">${info.alertaUI}</p>
                 </div>
                 

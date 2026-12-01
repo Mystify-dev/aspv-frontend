@@ -160,7 +160,7 @@
                     <div style="display: flex; gap: 15px;">
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Número de siniestro</label>
-                            <input type="text" id="numSiniestro" placeholder="SIN-2026-0000" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+                            <input type="text" id="numSiniestro" placeholder="SIN-2026-0000" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; text-transform: uppercase;">
                         </div>
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Fecha del accidente</label>
@@ -171,12 +171,12 @@
                     <!-- Fila 2: Asegurado, Municipio, Estado -->
                     <div style="display: flex; gap: 10px;">
                         <div style="flex: 1.5;">
-                            <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Asegurado</label>
-                            <input type="text" id="nombreAsegurado" placeholder="Nombre completo" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+                            <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Nombre del Asegurado</label>
+                            <input type="text" id="nombreAsegurado" name="nombre_asegurado" placeholder="NOMBRE COMPLETO" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; text-transform: uppercase;">
                         </div>
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Municipio</label>
-                            <input type="text" id="municipio" placeholder="Ej. Escárcega" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+                            <input type="text" id="municipio" placeholder="EJ. ESCÁRCEGA" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; text-transform: uppercase;">
                         </div>
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Estado</label>
@@ -222,19 +222,27 @@
                     <div style="display: flex; gap: 10px;">
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Póliza</label>
-                            <input type="text" id="poliza" placeholder="POL-458921" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+                            <input type="text" id="poliza" placeholder="POL-458921" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; text-transform: uppercase;">
                         </div>
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Aseguradora</label>
                             <select id="aseguradora" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
-                                <option value="Inbursa">Inbursa</option>
-                                <option value="AIG">AIG</option>
-                                <option value="Azteca">Azteca</option>
-                                <option value="HDI">HDI</option>
+                                <option value="SEGUROS INBURSA">SEGUROS INBURSA</option>
+                                <option value="HDI SEGUROS">HDI SEGUROS</option>
+                                <option value="GENERAL DE SEGUROS">GENERAL DE SEGUROS</option>
+                                <option value="SEGUROS EL POTOSI">SEGUROS EL POTOSI</option>
                                 <option value="ANA SEGUROS">ANA SEGUROS</option>
-                                <option value="Crabi">Crabi</option>
-                                <option value="General de Seguros">General de Seguros</option>
-                                <option value="Spt seguros">Spt seguros</option>
+                                <option value="ZURICH SEGUROS">ZURICH SEGUROS</option>
+                                <option value="SURA SEGUROS">SURA SEGUROS</option>
+                                <option value="SPT SEGUROS">SPT SEGUROS</option>
+                                <option value="AIG SEGUROS">AIG SEGUROS</option>
+                                <option value="AZTECA SEGUROS">AZTECA SEGUROS</option>
+                                <option value="MOMENTO SEGUROS">MOMENTO SEGUROS</option>
+                                <option value="BEPENSA AUTOSEGUROS">BEPENSA AUTOSEGUROS</option>
+                                <option value="CRABI SEGUROS">CRABI SEGUROS</option>
+                                <option value="NOVA MUTUALISTA">NOVA MUTUALISTA</option>
+                                <option value="KIN MUTUALISTA">KIN MUTUALISTA</option>
+                                <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
                             </select>
                         </div>
                     </div>
@@ -274,7 +282,7 @@
 
                     <div>
                         <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Relatoría de los Hechos</label>
-                        <textarea id="relatoriaSiniestro" rows="3" placeholder="Ej. Se acude al lugar del siniestro sobre la calle 55..." style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; resize: vertical;"></textarea>
+                        <textarea id="relatoriaSiniestro" rows="3" placeholder="EJ. SE ACUDE AL LUGAR DEL SINIESTRO SOBRE LA CALLE 55..." style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box; resize: vertical; text-transform: uppercase;"></textarea>
                     </div>
 
                     <div style="display: flex; justify-content: flex-end; margin-top: 5px;">
@@ -346,6 +354,7 @@
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                         <th style="padding: 12px 10px;">ID Ajuste</th>
+                        <th style="padding: 12px 10px;">Asegurado</th>
                         <th style="padding: 12px 10px;">Fecha del Accidente</th>
                         <th style="padding: 12px 10px;">Estado actual</th>
                         <th style="padding: 12px 10px;">Acciones</th>
@@ -432,7 +441,7 @@
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
 <!-- Cargar tu app.js DESPUÉS para que ya pueda usar Socket.io -->
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 
 </body>
 </html>

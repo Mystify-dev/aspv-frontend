@@ -51,6 +51,16 @@ function obtenerColorPorNombre(nombre) {
 // ==========================================
 // LÓGICA DEL MURO SOCIAL
 // ==========================================
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return 'N/A';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
 async function cargarMuro() {
     const contenedor = document.getElementById('feedSiniestros');
 
@@ -67,7 +77,8 @@ async function cargarMuro() {
 
         for (const exp of expedientes) {
             const folio = exp.AjusteID;
-            const fecha = new Date(exp.FechaOcurrencia).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+            const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+            const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
             const autor = exp.AjustadorNombre || 'Usuario Desconocido';
 
             // 1. EVALUAR FOTO DEL AUTOR DEL POST
@@ -107,6 +118,7 @@ async function cargarMuro() {
 
                 <!-- Detalles del Choque -->
                 <p style="margin: 0 0 15px 0; font-size: 0.95em; color: var(--text-color);">
+                    👤 <strong>Asegurado:</strong> ${aseguradoTxt}<br>
                     📍 <strong>Lugar:</strong> ${exp.Lugar || 'No especificado'}<br>
                     🚗 <strong>Aseguradora:</strong> ${exp.Seguro || 'N/A'}
                 </p>

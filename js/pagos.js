@@ -52,6 +52,16 @@ let baseExpedientes = [];
 
 const fmtMXN = (valor) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(valor) || 0);
 
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return 'N/A';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
 // Calcula cuánto vale un siniestro según las tarifas del ajustador en la BD
 function calcularPagoSiniestro(exp) {
     const ajUsuario = baseUsuarios.find(u => u.UsuarioID === exp.AjustadorID || u.Nombre === exp.AjustadorNombre);
@@ -356,6 +366,7 @@ function cargarTablaPagos() {
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                         <th style="padding: 12px 10px;">ID Siniestro</th>
+                        <th style="padding: 12px 10px;">Asegurado</th>
                         <th style="padding: 12px 10px;">Lugar</th>
                         <th style="padding: 12px 10px;">Cobertura</th>
                         <th style="padding: 12px 10px;">KM</th>
@@ -370,7 +381,8 @@ function cargarTablaPagos() {
 
         lista.forEach((exp, index) => {
             const folioPersonal = exp.AjusteID || (index + 1);
-            const fechaMx = exp.FechaOcurrencia.split('T')[0].split('-').reverse().join('/');
+            const fechaMx = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+            const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
             let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
 
             const pagoSiniestro = calcularPagoSiniestro(exp);
@@ -393,6 +405,7 @@ function cargarTablaPagos() {
                         SIN-${folioPersonal.toString().padStart(3, '0')}
                         <div style="font-size: 0.75em; color: var(--text-muted); font-weight: normal;">${fechaMx}</div>
                     </td>
+                    <td style="padding: 12px 10px;">${aseguradoTxt}</td>
                     <td style="padding: 12px 10px;">${exp.Lugar || 'N/A'}</td>
                     <td style="padding: 12px 10px;">${exp.TipoCobertura || 'Local'}</td>
                     <td style="padding: 12px 10px;">${colKm}</td>
@@ -521,8 +534,13 @@ async function abrirModalPagos(ajusteId, folioPersonal) {
             const tarifaIndividual = calcularPagoSiniestro(mockExp);
             const comisionFmt = esConcluido ? fmtMXN(tarifaIndividual) : "$0.00 (Pendiente)";
 
+            const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
+            const fechaAccidenteFmt = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
+
             htmlContenido += `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--panel-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Nombre del Asegurado</span><br><strong style="color: var(--text-color);">${aseguradoDetalle}</strong></div>
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Fecha del Accidente</span><br><strong style="color: var(--text-color);">${fechaAccidenteFmt}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Lugar (Municipio, Estado)</span><br><strong style="color: var(--text-color);">${info.lugar || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Tipo de Seguro</span><br><strong style="color: var(--text-color);">${info.seguro || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Cobertura / KM</span><br><strong style="color: var(--text-color);">${info.tipoCobertura || 'Local'} - ${info.kilometros ? info.kilometros + ' km' : '0 km'}</strong></div>

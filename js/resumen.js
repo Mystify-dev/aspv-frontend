@@ -77,6 +77,16 @@ function cambiarTexto(tamano) {
 }
 
 
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return 'N/A';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
 async function cargarDashboardAdmin() {
     try {
         const respuesta = await authFetch('https://api.aspv.com.mx/api/dashboard/resumen');
@@ -118,6 +128,7 @@ async function cargarTablaAdmin() {
                         <thead>
                         <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                             <th style="padding: 12px 10px;">ID Siniestro</th>
+                            <th style="padding: 12px 10px;">Asegurado</th>
                             <th style="padding: 12px 10px;">Lugar</th>
                             <th style="padding: 12px 10px;">Seguro</th>
                             <th style="padding: 12px 10px;">Kilometraje</th>
@@ -133,7 +144,8 @@ async function cargarTablaAdmin() {
                 lista.forEach((exp, index) => {
                     const folioPersonal = exp.AjusteID || (index + 1);
 
-                    const fecha = new Date(exp.FechaOcurrencia).toLocaleDateString('es-MX');
+                    const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+                    const asegurado = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
                     let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
                     const lugar = exp.Lugar || 'N/A';
                     const seguro = exp.Seguro || 'N/A';
@@ -143,6 +155,7 @@ async function cargarTablaAdmin() {
                     htmlTabla += `
                         <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                             <td style="padding: 12px 10px; font-weight: bold;">SIN-${folioPersonal.toString().padStart(3, '0')}</td>
+                            <td style="padding: 12px 10px;">${asegurado}</td>
                             <td style="padding: 12px 10px;">${lugar}</td>
                             <td style="padding: 12px 10px;">${seguro}</td>
                             <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
@@ -205,9 +218,13 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 
             const montoFormateado = info.monto ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(info.monto) : '$0.00';
             const kmsFormateados = info.kilometros ? new Intl.NumberFormat('es-MX').format(info.kilometros) + ' km' : 'N/A';
+            const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
+            const fechaAccidenteFmt = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
 
             htmlContenido += `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--panel-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Nombre del Asegurado</span><br><strong style="color: var(--text-color);">${aseguradoDetalle}</strong></div>
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Fecha del Accidente</span><br><strong style="color: var(--text-color);">${fechaAccidenteFmt}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Lugar (Ciudad/Zona)</span><br><strong style="color: var(--text-color);">${info.lugar || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Tipo de Seguro</span><br><strong style="color: var(--text-color);">${info.seguro || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Monto Estimado</span><br><strong style="color: #2ecc71;">${montoFormateado}</strong></div>
