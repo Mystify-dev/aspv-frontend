@@ -162,6 +162,7 @@
             };
 
             const rolActual = localStorage.getItem('aspv_rol');
+            const esAjustadorActual = localStorage.getItem('aspv_es_ajustador') === '1' || localStorage.getItem('aspv_es_ajustador') === 'true';
 
             // TODOS los roles pueden ver el muro
             mostrarMenu('btnMuro');
@@ -172,12 +173,15 @@
                 mostrarMenu('btnAnalista');
                 mostrarMenu('btnPagos');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Analista') {
                 mostrarMenu('btnAnalista');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Analista de Pagos') {
                 mostrarMenu('btnPagos');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Ajustador') {
                 mostrarMenu('btnAjustador');
                 mostrarMenu('btnCalendario');

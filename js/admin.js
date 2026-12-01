@@ -82,6 +82,20 @@ async function cargarMetricas() {
 function mostrarFormularioAlta() { document.getElementById('formNuevoUsuario').style.display = 'flex'; }
 function ocultarFormularioAlta() { document.getElementById('formNuevoUsuario').style.display = 'none'; }
 
+function actualizarVisibilidadAjustadorHibrido(esAjustador) {
+    const activo = Boolean(esAjustador === true || esAjustador === 1 || esAjustador === '1' || esAjustador === 'true');
+    localStorage.setItem('aspv_es_ajustador', activo ? '1' : '0');
+
+    const btnSidebar = document.getElementById('btnAjustador');
+    if (btnSidebar) {
+        btnSidebar.style.display = (activo || rolUsuario === 'Ajustador') ? 'block' : 'none';
+    }
+    const btnNuevoSin = document.getElementById('btnNuevoSiniestroAdmin');
+    if (btnNuevoSin) {
+        btnNuevoSin.style.display = activo ? 'inline-flex' : 'none';
+    }
+}
+
 let cacheUsuariosAdmin = [];
 
 async function cargarPersonal() {
@@ -89,6 +103,12 @@ async function cargarPersonal() {
         const res = await authFetch('https://api.aspv.com.mx/api/usuarios');
         if (res.ok) {
             cacheUsuariosAdmin = await res.json();
+
+            // Sincronizar permiso híbrido del usuario actual con la BD
+            const miUsuario = cacheUsuariosAdmin.find(u => String(u.UsuarioID) === String(miUsuarioIdGbl));
+            if (miUsuario) {
+                actualizarVisibilidadAjustadorHibrido(miUsuario.EsAjustador ?? miUsuario.es_ajustador);
+            }
 
             // ACTUALIZAR KPIs DE PERSONAL
             document.getElementById('kpiTotal').innerText = cacheUsuariosAdmin.length;
@@ -361,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const nombreUI = document.getElementById('nombreUsuarioUI');
     if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario || 'Administrador'}`;
 
+    actualizarVisibilidadAjustadorHibrido(localStorage.getItem('aspv_es_ajustador'));
     cargarPersonal();
 
     const marcarBtn = document.getElementById('marcarLeidasBtn');

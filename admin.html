@@ -32,6 +32,7 @@
             };
 
             const rolActual = localStorage.getItem('aspv_rol');
+            const esAjustadorActual = localStorage.getItem('aspv_es_ajustador') === '1' || localStorage.getItem('aspv_es_ajustador') === 'true';
             mostrarMenu('btnMuro');
 
             if (rolActual === 'SuperAdmin' || rolActual === 'Admin') {
@@ -39,12 +40,15 @@
                 mostrarMenu('btnAnalista');
                 mostrarMenu('btnPagos');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Analista') {
                 mostrarMenu('btnAnalista');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Analista de Pagos') {
                 mostrarMenu('btnPagos');
                 mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Ajustador') {
                 mostrarMenu('btnAjustador');
                 mostrarMenu('btnCalendario');
@@ -109,8 +113,15 @@
     </header>
 
     <div class="dashboard">
-        <h1 style="margin-top: 0;">Gerencia y Recursos Humanos</h1>
-        <p style="color: var(--text-muted);">Administra la plantilla de personal, altas, bajas y sus accesos al sistema.</p>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
+            <div>
+                <h1 style="margin: 0;">Gerencia y Recursos Humanos</h1>
+                <p style="color: var(--text-muted); margin: 6px 0 0 0;">Administra la plantilla de personal, altas, bajas y sus accesos al sistema.</p>
+            </div>
+            <a href="index.html" id="btnNuevoSiniestroAdmin" style="display: none; background-color: #2ecc71; color: white; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; font-size: 0.9em; white-space: nowrap;">
+                + Nuevo Siniestro
+            </a>
+        </div>
 
         <!-- NUEVOS KPIs ENFOCADOS 100% EN PERSONAL -->
         <div class="kpi-grid">
@@ -328,7 +339,7 @@
 </div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/admin.js?v=3"></script>
+<script src="js/admin.js?v=4"></script>
 
 </body>
 </html>
