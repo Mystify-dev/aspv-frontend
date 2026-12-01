@@ -230,8 +230,11 @@ document.getElementById('formDocumentos').addEventListener('submit', async (e) =
     await subirArchivo(archivoORD, 'ORD', naORD);
     await subirArchivo(archivoPM, 'PM', naPM);
 
-    // NUEVO: Procesar y subir múltiples fotografías
+    // NUEVO: Procesar y subir múltiples fotografías (límite 70)
     const inputFotos = document.getElementById('archivosFotos');
+    if (inputFotos && inputFotos.files.length > 70) {
+        return mostrarToast("⚠️ El límite máximo es de 70 fotografías por expediente.", "error");
+    }
 
     if (inputFotos && inputFotos.files.length > 0) {
         let contador = 1;
@@ -328,6 +331,7 @@ cargarTablaExpedientes();
 // MODAL DE DETALLE Y COMENTARIOS (VERTICAL ORIGINAL)
 // ==========================================
 let folioVisualApp = null;
+let expedienteEditandoActual = null;
 async function verDetalle(ajusteId) {
     const modal = document.getElementById('modalDetalle');
     const modalContenido = document.getElementById('modalContenido');
@@ -351,6 +355,7 @@ async function verDetalle(ajusteId) {
 
         if (resInfo.ok) {
             const info = await resInfo.json();
+            expedienteEditandoActual = { ajusteId, info };
             const colorAlerta = info.penalizado ? '#e74c3c' : '#2ecc71';
             const etiquetaComp = info.esComplementario ? `<span style="background: #8e44ad; color: white; padding: 3px 8px; border-radius: 5px; font-size: 0.8em; font-weight: bold;">Siniestro Complementario (2da Atención)</span>` : '';
             const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
@@ -358,9 +363,12 @@ async function verDetalle(ajusteId) {
 
             htmlContenido += `
                 <div style="background: var(--bg-color); padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
                         <p style="margin: 0; font-size: 0.9em; color: var(--text-color);"><strong>Estado actual:</strong> ${info.estado}</p>
-                        ${etiquetaComp}
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            ${etiquetaComp}
+                            <button type="button" onclick="abrirModalEditarExpediente()" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;">✏️ Editar Expediente</button>
+                        </div>
                     </div>
                     <p style="margin: 0 0 6px 0; font-size: 0.85em; color: var(--text-color);"><strong>Asegurado:</strong> ${aseguradoDetalle} &nbsp;|&nbsp; <strong>Fecha:</strong> ${fechaDetalle}</p>
                     <p style="margin: 0; font-size: 0.85em; color: ${colorAlerta}; font-weight: bold;">${info.alertaUI}</p>
@@ -403,25 +411,56 @@ async function verDetalle(ajusteId) {
                         ? '<span style="color: #f39c12; font-style: italic;">No requerido</span>'
                         : doc.RutaArchivo.split('\\').pop().split('/').pop();
 
+                    const docId = doc.DocumentoID ?? doc.ID ?? doc.id ?? '';
+                    const btnEliminarDoc = doc.RutaArchivo !== 'NO_REQUERIDO'
+                        ? `<button type="button" onclick="eliminarArchivoExpediente(${ajusteId}, '${docId}', '${doc.TipoDocumento}')" title="Eliminar archivo" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.78em; font-weight: bold; margin-left: 8px;">🗑️</button>`
+                        : '';
+
                     htmlContenido += `
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px;">
                             <strong style="color: var(--primary-color);">${doc.TipoDocumento}</strong>
-                            <span style="color: var(--text-muted); font-size: 0.85em; text-align: right; word-break: break-all; margin-left: 15px;">
-                                ${nombreArchivo}
-                            </span>
+                            <div style="display: flex; align-items: center; justify-content: flex-end;">
+                                <span style="color: var(--text-muted); font-size: 0.85em; text-align: right; word-break: break-all; margin-left: 15px;">
+                                    ${nombreArchivo}
+                                </span>
+                                ${btnEliminarDoc}
+                            </div>
                         </div>
                     `;
                 }
             });
 
-            // 2. Extraer y mostrar las Fotografías
+            // 2. Extraer y mostrar las Fotografías (límite 15 a 70)
             const fotos = datosDocs.documentos.filter(d => !['DOA', 'ORD', 'PM'].includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
+            const totalFotos = fotos.length;
+            const faltanFotos = Math.max(0, 15 - totalFotos);
+            const limiteAlcanzado = totalFotos >= 70;
+            const estiloContador = totalFotos < 15
+                ? 'background: rgba(231, 76, 60, 0.12); border: 1px solid #e74c3c; color: #e74c3c;'
+                : (limiteAlcanzado
+                    ? 'background: rgba(243, 156, 18, 0.15); border: 1px solid #f39c12; color: #f39c12;'
+                    : 'background: rgba(46, 204, 113, 0.12); border: 1px solid #2ecc71; color: #2ecc71;');
+            const textoEstadoFotos = totalFotos < 15
+                ? `Mínimo requerido: 15 (Faltan ${faltanFotos})`
+                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (✓ Completo)');
+
+            htmlContenido += `
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+                <h4 style="margin: 0 0 8px 0; color: var(--text-color);">📸 Fotografías del Siniestro</h4>
+                <div style="${estiloContador} padding: 8px 12px; border-radius: 8px; font-size: 0.82em; font-weight: bold; margin-bottom: 10px;">
+                    ${totalFotos} / 70 fotos — ${textoEstadoFotos}
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                    <input type="file" id="inputAgregarFotosDetalle" accept="image/*" multiple ${limiteAlcanzado ? 'disabled' : ''} style="flex: 1; font-size: 0.8em; color: var(--text-color);">
+                    <button type="button" onclick="agregarFotosExpediente(${ajusteId}, ${totalFotos})" ${limiteAlcanzado ? 'disabled' : ''} style="background: ${limiteAlcanzado ? '#95a5a6' : 'var(--primary-color)'}; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: ${limiteAlcanzado ? 'not-allowed' : 'pointer'}; font-weight: bold; font-size: 0.8em;">
+                        ➕ Agregar Fotos
+                    </button>
+                </div>
+            `;
 
             if (fotos.length > 0) {
                 cantArchivos += fotos.length;
                 htmlContenido += `
-                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
-                    <h4 style="margin: 0 0 10px 0; color: var(--text-color);">📸 Fotografías del Siniestro</h4>
                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px;">
                 `;
 
@@ -438,22 +477,27 @@ async function verDetalle(ajusteId) {
                 fotos.forEach(foto => {
                     const rutaWeb = foto.RutaArchivo.replace(/\\/g, '/');
                     const urlCompleta = `https://api.aspv.com.mx/${rutaWeb}`;
-                    
+                    const fotoId = foto.DocumentoID ?? foto.ID ?? foto.id ?? '';
+                    const tipoFotoEsc = String(foto.TipoDocumento || '').replace(/'/g, "\\'");
+
                     const dispFoto = (foto.Dispositivo && foto.Dispositivo !== 'Sin datos EXIF')
                         ? foto.Dispositivo
                         : 'Dispositivo no identificado (Sin datos EXIF)';
                     const dispFotoEscapado = dispFoto.replace(/'/g, "\'");
 
                     htmlContenido += `
-                        <a href="${urlCompleta}" target="_blank"
-                           onmouseenter="const el = document.getElementById('exifDispositivoTexto'); if(el) el.textContent = '${foto.TipoDocumento}: ${dispFotoEscapado}';"
-                           onmouseleave="const el = document.getElementById('exifDispositivoTexto'); if(el) el.textContent = '${textoResumenEscapado}';"
-                           style="position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); aspect-ratio: 16/9; background: #000; display: block; text-decoration: none;">
-                            <img src="${urlCompleta}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.85; transition: 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.85'">
-                            <div style="position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.75); color: white; font-size: 0.7em; padding: 4px; text-align: center; font-weight: bold;">
-                                ${foto.TipoDocumento} <span style="font-weight: normal; opacity: 0.85;">(${dispFoto})</span>
-                            </div>
-                        </a>
+                        <div style="position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-color); aspect-ratio: 16/9; background: #000;">
+                            <a href="${urlCompleta}" target="_blank"
+                               onmouseenter="const el = document.getElementById('exifDispositivoTexto'); if(el) el.textContent = '${tipoFotoEsc}: ${dispFotoEscapado}';"
+                               onmouseleave="const el = document.getElementById('exifDispositivoTexto'); if(el) el.textContent = '${textoResumenEscapado}';"
+                               style="display: block; width: 100%; height: 100%; text-decoration: none;">
+                                <img src="${urlCompleta}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.85; transition: 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.85'">
+                                <div style="position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.75); color: white; font-size: 0.7em; padding: 4px; text-align: center; font-weight: bold;">
+                                    ${foto.TipoDocumento} <span style="font-weight: normal; opacity: 0.85;">(${dispFoto})</span>
+                                </div>
+                            </a>
+                            <button type="button" onclick="event.stopPropagation(); eliminarArchivoExpediente(${ajusteId}, '${fotoId}', '${tipoFotoEsc}')" title="Eliminar fotografía" style="position: absolute; top: 6px; right: 6px; background: rgba(231, 76, 60, 0.92); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 0.75em; display: flex; align-items: center; justify-content: center;">🗑️</button>
+                        </div>
                     `;
                 });
 
@@ -519,6 +563,141 @@ async function subirDesdeModal(ajusteId) {
 }
 
 function cerrarModal() { document.getElementById('modalDetalle').style.display = 'none'; }
+
+// ==========================================
+// EDICIÓN DE EXPEDIENTE Y GESTIÓN DE FOTOS/ARCHIVOS
+// ==========================================
+function parsearFechaDDMMYYYYaISO(fechaTxt) {
+    const m = String(fechaTxt || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return null;
+    return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+['editExpFolio', 'editExpAsegurado', 'editExpLugar', 'editExpRelatoria'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('input', function () {
+            const s = this.selectionStart, e = this.selectionEnd;
+            this.value = this.value.toUpperCase();
+            if (s !== null && e !== null) this.setSelectionRange(s, e);
+        });
+    }
+});
+
+function abrirModalEditarExpediente() {
+    if (!expedienteEditandoActual) return;
+    const { ajusteId, info } = expedienteEditandoActual;
+    document.getElementById('editExpId').value = ajusteId;
+    document.getElementById('editExpFolio').value = (info.folioAseguradora || info.FolioAseguradora || '').toUpperCase();
+    document.getElementById('editExpAsegurado').value = (info.nombre_asegurado || info.NombreAsegurado || '').toUpperCase();
+    document.getElementById('editExpFecha').value = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
+    document.getElementById('editExpLugar').value = (info.lugar || info.Lugar || '').toUpperCase();
+    document.getElementById('editExpKm').value = info.kilometros ?? info.Kilometros ?? 0;
+    document.getElementById('editExpCobertura').value = info.tipoCobertura || info.TipoCobertura || 'Local';
+    document.getElementById('editExpTipo').value = info.tipoSiniestro || info.TipoSiniestro || 'Colisión';
+    document.getElementById('editExpRelatoria').value = (info.relatoria || info.Relatoria || '').toUpperCase();
+
+    const selAseg = document.getElementById('editExpAseguradora');
+    const segActual = (info.seguro || info.Seguro || '').toUpperCase();
+    if (selAseg && Array.from(selAseg.options).some(o => o.value === segActual)) {
+        selAseg.value = segActual;
+    }
+    document.getElementById('modalEditarExpediente').style.display = 'flex';
+}
+
+function cerrarModalEditarExpediente() {
+    const m = document.getElementById('modalEditarExpediente');
+    if (m) m.style.display = 'none';
+}
+
+const formEditarExpediente = document.getElementById('formEditarExpediente');
+if (formEditarExpediente) {
+    formEditarExpediente.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ajusteId = document.getElementById('editExpId').value;
+        const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('editExpFecha').value);
+        if (!fechaISO) return mostrarToast("⚠️ La fecha debe tener formato DD/MM/YYYY.", "warning");
+
+        const payload = {
+            FolioAseguradora: document.getElementById('editExpFolio').value.trim().toUpperCase(),
+            Seguro: document.getElementById('editExpAseguradora').value.toUpperCase(),
+            nombre_asegurado: document.getElementById('editExpAsegurado').value.trim().toUpperCase(),
+            FechaOcurrencia: fechaISO,
+            TipoCobertura: document.getElementById('editExpCobertura').value,
+            Lugar: document.getElementById('editExpLugar').value.trim().toUpperCase(),
+            Kilometros: document.getElementById('editExpKm').value,
+            TipoSiniestro: document.getElementById('editExpTipo').value,
+            Relatoria: document.getElementById('editExpRelatoria').value.trim().toUpperCase()
+        };
+
+        try {
+            const res = await authFetch(`https://api.aspv.com.mx/api/siniestros/${ajusteId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                mostrarToast("✅ Expediente actualizado (el reloj de 24h se mantiene).", "success");
+                cerrarModalEditarExpediente();
+                verDetalle(ajusteId);
+                cargarTablaExpedientes();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                mostrarToast(`❌ Error al actualizar: ${err.error || 'Intenta de nuevo.'}`, "error");
+            }
+        } catch (error) {
+            mostrarToast("❌ Error de conexión al guardar.", "error");
+        }
+    });
+}
+
+async function agregarFotosExpediente(ajusteId, fotosActuales) {
+    const input = document.getElementById('inputAgregarFotosDetalle');
+    const archivos = input ? Array.from(input.files || []) : [];
+    if (archivos.length === 0) return mostrarToast("Selecciona al menos una fotografía.", "warning");
+
+    if (fotosActuales + archivos.length > 70) {
+        const disponibles = Math.max(0, 70 - fotosActuales);
+        return mostrarToast(`⚠️ Límite máximo de 70 fotos excedido. Solo puedes agregar ${disponibles} foto(s) más.`, "error");
+    }
+
+    mostrarToast(`⏳ Subiendo ${archivos.length} fotografía(s)...`, "info");
+    try {
+        for (let i = 0; i < archivos.length; i++) {
+            const fd = new FormData();
+            fd.append('expedienteId', ajusteId);
+            fd.append('tipoDocumento', `Evidencia_${Date.now()}_${i + 1}`);
+            fd.append('noAplica', 'false');
+            fd.append('archivo', archivos[i]);
+            await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: fd });
+        }
+        mostrarToast("✅ Fotografías agregadas al expediente.", "success");
+        verDetalle(ajusteId);
+    } catch (error) {
+        mostrarToast("❌ Error al subir fotografías.", "error");
+    }
+}
+
+async function eliminarArchivoExpediente(ajusteId, docId, tipoDoc) {
+    if (!confirm(`¿Eliminar "${tipoDoc}" de este expediente?`)) return;
+    try {
+        let res = null;
+        if (docId) {
+            res = await authFetch(`https://api.aspv.com.mx/api/documentos/${docId}`, { method: 'DELETE' });
+        }
+        if (!res || res.status === 404) {
+            res = await authFetch(`https://api.aspv.com.mx/api/documentos/rechazar/${ajusteId}/${encodeURIComponent(tipoDoc)}`, { method: 'DELETE' });
+        }
+        if (res && res.ok) {
+            mostrarToast(`🗑️ Archivo "${tipoDoc}" eliminado.`, "success");
+            verDetalle(ajusteId);
+        } else {
+            mostrarToast("❌ No se pudo eliminar el archivo.", "error");
+        }
+    } catch (error) {
+        mostrarToast("❌ Error de conexión al eliminar.", "error");
+    }
+}
 function filtrarTabla() {
     const filtro = document.getElementById("buscadorExpedientes").value.toLowerCase();
     const filas = document.getElementById("tablaExpedientes").getElementsByTagName("tr");
