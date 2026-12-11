@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Cobranza y Facturación</title>
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -194,8 +194,8 @@
 
 <main class="main-content">
     <header class="topbar">
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1;">
-            <input type="text" id="buscadorCobranza" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite..." style="padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); width: 220px;">
+        <div class="topbar-filters">
+            <input type="text" id="buscadorCobranza" class="topbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite..." style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
 
             <select id="filtroCompania" onchange="aplicarFiltrosCobranza()" style="padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 210px;">
                 <option value="">🏢 Todas las Compañías</option>

@@ -73,12 +73,16 @@ body {
 
 /* Estructura Principal (Grid & Flexbox) */
 .sidebar {
-    width: 250px;
+    width: 240px;
+    min-width: 240px;
+    max-width: 240px;
+    flex-shrink: 0;
     background-color: var(--bg-color);
     border-right: 1px solid var(--border-color);
     padding: 20px;
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
 }
 
 .main-content {
@@ -88,15 +92,53 @@ body {
 }
 
 .topbar {
-    min-height: 70px;
+    min-height: 68px;
     background-color: var(--bg-color);
     border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 15px 30px;
-    flex-wrap: wrap;
-    gap: 15px;
+    padding: 12px 24px;
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+
+.topbar-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.topbar input[type="text"],
+.topbar input[type="month"],
+.topbar select,
+.topbar button {
+    height: 38px;
+    padding: 0 12px !important;
+    box-sizing: border-box;
+    line-height: 36px;
+}
+
+.topbar-search {
+    flex: 1 1 160px;
+    min-width: 120px;
+    max-width: 260px;
+    width: auto !important;
+}
+
+.topbar select,
+.topbar input[type="month"],
+.topbar button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.topbar .user-profile {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .dashboard {
@@ -366,6 +408,11 @@ div[id^="modal"] .card {
     .topbar {
         padding: 12px 16px;
         gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .topbar-filters {
+        flex-wrap: wrap;
     }
 
     .topbar input[type="text"],

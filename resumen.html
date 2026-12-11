@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Panel de Análisis y Pagos</title>
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
 </head>
@@ -138,8 +138,8 @@
 <main class="main-content">
     <header class="topbar">
         <!-- Grupo de Filtros Avanzados -->
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <input type="text" id="buscadorAdmin" onkeyup="filtrarTablaAdmin()" placeholder="🔍 Buscar ID, Fecha..." style="padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); width: 220px;">
+        <div class="topbar-filters">
+            <input type="text" id="buscadorAdmin" class="topbar-search" onkeyup="filtrarTablaAdmin()" placeholder="🔍 Buscar ID, Fecha..." style="border-radius: 8px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
 
             <select id="filtroEstado" onchange="filtrarTablaAdmin()" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
                 <option value="">📋 Todos los estados</option>
