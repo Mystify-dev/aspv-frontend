@@ -237,6 +237,45 @@
             </div>
         </div>
 
+        <!-- BANDEJA: SINIESTROS CONCLUIDOS PENDIENTES DE FACTURAR -->
+        <div class="card" style="margin-top: 15px; border-left: 4px solid #f39c12;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                <div>
+                    <h3 style="margin: 0;">⏳ Siniestros Concluidos Pendientes de Facturar</h3>
+                    <p style="margin: 4px 0 0 0; font-size: 0.82em; color: var(--text-muted);">
+                        Expedientes en estado <strong>Concluido</strong> que aún no tienen factura activa. Selecciona uno o varios para facturar individualmente o en bloque.
+                    </p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span id="contadorPendientesFacturar" style="font-size: 0.85em; color: #f39c12; font-weight: bold;">0 pendientes</span>
+                    <button id="btnFacturarBloque" type="button" onclick="facturarSeleccionadosEnBloque()" disabled style="background: #95a5a6; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: not-allowed; font-weight: bold; font-size: 0.84em;">
+                        🧾 Facturar Seleccionados (0)
+                    </button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto; max-height: 290px; overflow-y: auto;">
+                <table class="cobranza-table" style="width: 100%; text-align: left; border-collapse: collapse; background: var(--bg-color);">
+                    <thead>
+                    <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.12);">
+                        <th style="width: 34px; text-align: center;">
+                            <input type="checkbox" id="checkTodosPendientes" onchange="toggleTodosPendientes(this.checked)" title="Seleccionar todos" style="cursor: pointer; accent-color: var(--primary-color);">
+                        </th>
+                        <th>FOLIO</th>
+                        <th>ASEGURADORA</th>
+                        <th>ASEGURADO</th>
+                        <th style="text-align: right;">KM</th>
+                        <th>SIPAC</th>
+                        <th style="text-align: center;">ACCIÓN</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbodyPendientesFacturar">
+                        <tr><td colspan="7" style="text-align: center; padding: 18px; color: var(--text-muted);">Buscando siniestros concluidos pendientes...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- Sábana principal (17 columnas oficiales) -->
         <div class="card" style="margin-top: 15px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
@@ -484,7 +523,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=1"></script>
+<script src="js/cobranza.js?v=2"></script>
 
 </body>
 </html>

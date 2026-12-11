@@ -106,6 +106,8 @@ function parsearFechaDDMMYYYYaISO(fechaTxt) {
 let baseCobranza = [];
 let baseExpedientes = [];
 let cobranzaFiltrada = [];
+let pendientesFacturarLista = [];
+let pendientesSeleccionados = new Set();
 let siniestrosSeleccionadosFactura = [];
 
 function normalizarRegistroCobranza(r) {
@@ -221,6 +223,180 @@ function aplicarFiltrosCobranza() {
 
     actualizarKPIsCobranza(cobranzaFiltrada);
     renderizarTablaCobranza(cobranzaFiltrada);
+    renderizarPendientesFacturar(comp, q);
+}
+
+// ==========================================
+// BANDEJA: SINIESTROS CONCLUIDOS PENDIENTES DE FACTURAR
+// ==========================================
+function obtenerIdsYFoliosFacturados() {
+    const ids = new Set();
+    const folios = new Set();
+
+    baseCobranza.forEach(r => {
+        if (r.estatus === 'CANCELADO') return;
+        if (r.ajusteId !== null && r.ajusteId !== undefined && r.ajusteId !== '') {
+            ids.add(String(r.ajusteId));
+        }
+        let arrIds = r.ajustesIds;
+        if (typeof arrIds === 'string' && arrIds.trim()) {
+            try { arrIds = JSON.parse(arrIds); } catch (e) { arrIds = arrIds.split(','); }
+        }
+        if (Array.isArray(arrIds)) {
+            arrIds.forEach(id => { if (id !== null && id !== undefined && String(id).trim()) ids.add(String(id).trim()); });
+        }
+        if (r.siniestro) {
+            r.siniestro.split(',').forEach(f => {
+                const limpio = f.trim().toUpperCase();
+                if (limpio) folios.add(limpio);
+            });
+        }
+    });
+
+    return { ids, folios };
+}
+
+function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
+    const tbody = document.getElementById('tbodyPendientesFacturar');
+    const contador = document.getElementById('contadorPendientesFacturar');
+    const checkAll = document.getElementById('checkTodosPendientes');
+    if (!tbody) return;
+
+    const { ids, folios } = obtenerIdsYFoliosFacturados();
+
+    pendientesFacturarLista = baseExpedientes.filter(exp => {
+        if ((exp.Estado || '').toLowerCase() !== 'concluido') return false;
+
+        const idStr = String(exp.AjusteID);
+        const folioAseg = String(exp.FolioAseguradora || '').trim().toUpperCase();
+        const folioSin = `SIN-${idStr.padStart(3, '0')}`;
+
+        if (ids.has(idStr)) return false;
+        if (folioAseg && folios.has(folioAseg)) return false;
+        if (folios.has(folioSin)) return false;
+
+        const compExp = (exp.Seguro || '').toUpperCase();
+        if (filtroCompania && compExp !== filtroCompania) return false;
+
+        if (filtroTexto) {
+            const hay = `${folioAseg} ${folioSin} ${compExp} ${exp.nombre_asegurado || exp.NombreAsegurado || ''} ${exp.SIPAC || exp.Sipac || exp.sipac || ''}`.toLowerCase();
+            if (!hay.includes(filtroTexto)) return false;
+        }
+        return true;
+    });
+
+    // Limpiar selecciones que ya no estén visibles
+    const idsVisibles = new Set(pendientesFacturarLista.map(e => String(e.AjusteID)));
+    pendientesSeleccionados.forEach(id => { if (!idsVisibles.has(id)) pendientesSeleccionados.delete(id); });
+    if (checkAll) checkAll.checked = pendientesFacturarLista.length > 0 && pendientesSeleccionados.size === pendientesFacturarLista.length;
+    actualizarBotonFacturarBloque();
+
+    if (contador) contador.innerText = `${pendientesFacturarLista.length} pendiente(s)`;
+
+    if (pendientesFacturarLista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;">✅ Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = pendientesFacturarLista.map(exp => {
+        const idStr = String(exp.AjusteID);
+        const folioMostrar = (exp.FolioAseguradora || `SIN-${idStr.padStart(3, '0')}`).toUpperCase();
+        const fechaTxt = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+        const aseguradora = (exp.Seguro || 'N/A').toUpperCase();
+        const asegurado = (exp.nombre_asegurado || exp.NombreAsegurado || 'N/A').toUpperCase();
+        const km = parseFloat(exp.Kilometros) || 0;
+        const sipac = (exp.SIPAC || exp.Sipac || exp.sipac || '-').toString().toUpperCase();
+        const checked = pendientesSeleccionados.has(idStr) ? 'checked' : '';
+
+        return `
+            <tr>
+                <td style="text-align: center;">
+                    <input type="checkbox" ${checked} onchange="toggleSeleccionPendiente('${idStr}', this.checked)" style="cursor: pointer; accent-color: var(--primary-color);">
+                </td>
+                <td style="font-weight: bold;">
+                    ${folioMostrar}
+                    <div style="font-size: 0.78em; color: var(--text-muted); font-weight: normal;">${fechaTxt}</div>
+                </td>
+                <td>${aseguradora}</td>
+                <td>${asegurado}</td>
+                <td style="text-align: right; font-weight: bold; color: ${km > 0 ? 'var(--primary-color)' : 'var(--text-muted)'};">${km} km</td>
+                <td>${sipac}</td>
+                <td style="text-align: center;">
+                    <button type="button" onclick="facturarSiniestrosDirecto(['${idStr}'])" style="background: var(--primary-color); color: white; border: none; padding: 5px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                        🧾 Facturar
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function toggleSeleccionPendiente(ajusteIdStr, checked) {
+    if (checked) pendientesSeleccionados.add(String(ajusteIdStr));
+    else pendientesSeleccionados.delete(String(ajusteIdStr));
+
+    const checkAll = document.getElementById('checkTodosPendientes');
+    if (checkAll) {
+        checkAll.checked = pendientesFacturarLista.length > 0 && pendientesSeleccionados.size === pendientesFacturarLista.length;
+    }
+    actualizarBotonFacturarBloque();
+}
+
+function toggleTodosPendientes(checked) {
+    pendientesSeleccionados.clear();
+    if (checked) {
+        pendientesFacturarLista.forEach(exp => pendientesSeleccionados.add(String(exp.AjusteID)));
+    }
+    renderizarPendientesFacturar(
+        (document.getElementById('filtroCompania')?.value || '').toUpperCase(),
+        (document.getElementById('buscadorCobranza')?.value || '').trim().toLowerCase()
+    );
+}
+
+function actualizarBotonFacturarBloque() {
+    const btn = document.getElementById('btnFacturarBloque');
+    if (!btn) return;
+    const n = pendientesSeleccionados.size;
+    btn.innerText = `🧾 Facturar Seleccionados (${n})`;
+    btn.disabled = n === 0;
+    btn.style.background = n > 0 ? '#2ecc71' : '#95a5a6';
+    btn.style.cursor = n > 0 ? 'pointer' : 'not-allowed';
+}
+
+function facturarSeleccionadosEnBloque() {
+    if (pendientesSeleccionados.size === 0) return;
+    facturarSiniestrosDirecto(Array.from(pendientesSeleccionados));
+}
+
+function facturarSiniestrosDirecto(idsArray) {
+    const seleccionados = idsArray
+        .map(id => baseExpedientes.find(e => String(e.AjusteID) === String(id)))
+        .filter(Boolean);
+
+    if (seleccionados.length === 0) return;
+
+    abrirModalRegistrarFactura();
+    siniestrosSeleccionadosFactura = [...seleccionados];
+
+    const folios = seleccionados.map(s => (s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`).toUpperCase());
+    document.getElementById('facSiniestro').value = folios.join(', ');
+
+    const sumaKm = seleccionados.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
+    document.getElementById('facKm').value = sumaKm;
+
+    const primeraComp = (seleccionados[0].Seguro || '').toUpperCase();
+    const selComp = document.getElementById('facCompania');
+    if (selComp && Array.from(selComp.options).some(o => o.value === primeraComp)) {
+        selComp.value = primeraComp;
+    }
+
+    const sipacs = seleccionados.map(s => (s.SIPAC || s.Sipac || s.sipac || '').toString().trim().toUpperCase()).filter(Boolean);
+    if (sipacs.length > 0) {
+        document.getElementById('facSipac').value = [...new Set(sipacs)].join(', ');
+    }
+
+    renderizarListaSiniestrosModal('');
+    renderizarChipsSiniestros();
 }
 
 function limpiarFiltrosCobranza() {
@@ -560,6 +736,7 @@ if (formRegistrarFactura) {
             });
             if (res.ok) {
                 mostrarToast("✅ Factura registrada exitosamente.", "success");
+                pendientesSeleccionados.clear();
                 cerrarModalRegistrarFactura();
                 cargarDatosCobranza();
             } else {
