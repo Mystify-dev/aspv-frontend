@@ -375,9 +375,9 @@
                         <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
                     </select>
                 </div>
-                <div style="width: 145px;">
+                <div style="width: 155px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FECHA FACTURA *</label>
-                    <input type="text" id="facFecha" required placeholder="DD/MM/YYYY" maxlength="10" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+                    <input type="date" id="facFecha" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
                 </div>
             </div>
 
@@ -456,20 +456,17 @@
 
             <div>
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">ESTATUS *</label>
-                <select id="conciliarEstatus" required style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; font-weight: bold;">
-                    <option value="PENDIENTE">🟠 PENDIENTE</option>
-                    <option value="PAGADO">🟢 PAGADO</option>
-                    <option value="PENALIZACION">🔶 PENALIZACION</option>
-                    <option value="CANCELADO">🔴 CANCELADO</option>
+                <select id="conciliarEstatus" required style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); background-color: #1f2937; color: #ffffff; color-scheme: dark; margin-top: 4px; box-sizing: border-box; font-weight: bold;">
+                    <option value="PENDIENTE" style="background-color: #1f2937; color: #ffffff;">🟠 PENDIENTE</option>
+                    <option value="PAGADO" style="background-color: #1f2937; color: #ffffff;">🟢 PAGADO</option>
+                    <option value="PENALIZACION" style="background-color: #1f2937; color: #ffffff;">🔶 PENALIZACION</option>
+                    <option value="CANCELADO" style="background-color: #1f2937; color: #ffffff;">🔴 CANCELADO</option>
                 </select>
             </div>
 
-            <div style="display: flex; gap: 10px; align-items: flex-end;">
-                <div style="flex: 1;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FECHA DE PAGO (DD/MM/YYYY)</label>
-                    <input type="text" id="conciliarFechaPago" placeholder="DD/MM/YYYY" maxlength="10" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
-                </div>
-                <button type="button" onclick="ponerFechaHoyPago()" style="background: var(--bg-color); color: var(--primary-color); border: 1px solid var(--primary-color); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;">Hoy</button>
+            <div>
+                <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FECHA DE PAGO</label>
+                <input type="date" id="conciliarFechaPago" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
             </div>
 
             <div>
@@ -523,7 +520,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=2"></script>
+<script src="js/cobranza.js?v=3"></script>
 
 </body>
 </html>

@@ -91,6 +91,21 @@ function formatearFechaDDMMYYYY(fecha) {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
+function formatearFechaInputISO(fecha) {
+    if (!fecha) return '';
+    if (fecha instanceof Date && !isNaN(fecha.getTime())) {
+        return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+    }
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
+    const matchMX = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (matchMX) return `${matchMX[3]}-${matchMX[2]}-${matchMX[1]}`;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function parsearFechaDDMMYYYYaISO(fechaTxt) {
     const str = String(fechaTxt || '').trim();
     if (!str) return null;
@@ -119,7 +134,7 @@ function normalizarRegistroCobranza(r) {
         siniestro: (r.Siniestro ?? r.siniestro ?? r.FolioAseguradora ?? r.SINIESTRO ?? '').toUpperCase(),
         ajusteId: r.AjusteID ?? r.ajuste_id ?? r.ajusteId ?? null,
         ajustesIds: r.AjustesIDs ?? r.ajustes_ids ?? r.siniestros_ids ?? [],
-        factura: (r.Factura ?? r.factura ?? r.FACTURA ?? '').toUpperCase(),
+        factura: String(r.Factura ?? r.factura ?? r.numero_factura ?? r.FACTURA ?? '').trim().toUpperCase(),
         folioFiscal: (r.FolioFiscal ?? r.folio_fiscal ?? r.UUID ?? r.uuid ?? '').toUpperCase(),
         km: parseFloat(r.KM ?? r.Kilometros ?? r.km ?? 0) || 0,
         subtotal: parseFloat(r.Subtotal ?? r.subtotal ?? 0) || 0,
@@ -556,7 +571,7 @@ function abrirModalRegistrarFactura() {
     const form = document.getElementById('formRegistrarFactura');
     if (form) form.reset();
     siniestrosSeleccionadosFactura = [];
-    document.getElementById('facFecha').value = formatearFechaDDMMYYYY(new Date());
+    document.getElementById('facFecha').value = formatearFechaInputISO(new Date());
     renderizarListaSiniestrosModal('');
     renderizarChipsSiniestros();
     document.getElementById('modalRegistrarFactura').style.display = 'flex';
@@ -617,7 +632,7 @@ if (inputXmlFactura) {
 
                 if (numFactura) document.getElementById('facNumero').value = numFactura;
                 if (uuid) document.getElementById('facUuid').value = uuid.toUpperCase();
-                if (fecha) document.getElementById('facFecha').value = formatearFechaDDMMYYYY(fecha);
+                if (fecha) document.getElementById('facFecha').value = formatearFechaInputISO(fecha);
                 if (subTotal > 0) document.getElementById('facSubtotal').value = subTotal.toFixed(2);
                 document.getElementById('facIva').value = iva.toFixed(2);
                 document.getElementById('facTotal').value = (total > 0 ? total : (subTotal + iva)).toFixed(2);
@@ -701,7 +716,7 @@ if (formRegistrarFactura) {
     formRegistrarFactura.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('facFecha').value);
-        if (!fechaISO) return mostrarToast("⚠️ Fecha de factura debe tener formato DD/MM/YYYY.", "warning");
+        if (!fechaISO) return mostrarToast("⚠️ Selecciona una fecha de factura válida.", "warning");
 
         const formData = new FormData();
         formData.append('clave', document.getElementById('facClave').value.trim().toUpperCase());
@@ -757,9 +772,11 @@ function abrirModalConciliar(id) {
     if (!reg) return;
 
     document.getElementById('conciliarId').value = reg.id;
-    document.getElementById('conciliarSubtitulo').innerText = `Factura ${reg.factura || reg.id} — ${reg.compania} (${fmtMXN(reg.total)})`;
+    const tieneFactura = reg.factura && reg.factura !== 'NULL';
+    const textoFactura = tieneFactura ? `Factura ${reg.factura}` : 'Sin factura asignada';
+    document.getElementById('conciliarSubtitulo').innerText = `${textoFactura} — ${reg.compania || 'Sin compañía'} (${fmtMXN(reg.total)})`;
     document.getElementById('conciliarEstatus').value = reg.estatus || 'PENDIENTE';
-    document.getElementById('conciliarFechaPago').value = reg.fechaPago ? formatearFechaDDMMYYYY(reg.fechaPago) : '';
+    document.getElementById('conciliarFechaPago').value = reg.fechaPago ? formatearFechaInputISO(reg.fechaPago) : '';
     document.getElementById('conciliarTransaccion').value = reg.numeroTransaccion || '';
     document.getElementById('conciliarComplemento').value = reg.complemento || '';
     document.getElementById('conciliarObservaciones').value = reg.observaciones || '';
@@ -771,10 +788,6 @@ function cerrarModalConciliar() {
     document.getElementById('modalConciliarCobro').style.display = 'none';
 }
 
-function ponerFechaHoyPago() {
-    document.getElementById('conciliarFechaPago').value = formatearFechaDDMMYYYY(new Date());
-}
-
 const formConciliarCobro = document.getElementById('formConciliarCobro');
 if (formConciliarCobro) {
     formConciliarCobro.addEventListener('submit', async (e) => {
@@ -782,9 +795,6 @@ if (formConciliarCobro) {
         const id = document.getElementById('conciliarId').value;
         const fechaPagoRaw = document.getElementById('conciliarFechaPago').value.trim();
         const fechaPagoISO = fechaPagoRaw ? parsearFechaDDMMYYYYaISO(fechaPagoRaw) : null;
-        if (fechaPagoRaw && !fechaPagoISO) {
-            return mostrarToast("⚠️ Fecha de pago debe tener formato DD/MM/YYYY.", "warning");
-        }
 
         const payload = {
             estatus: document.getElementById('conciliarEstatus').value,
