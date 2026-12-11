@@ -106,7 +106,7 @@
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
         <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;">⚙️ Gerencia y Usuarios</a>
-        <a href="rastreo.html" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
+        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
 
         <script>
             const mostrarMenu = (id) => {
@@ -149,7 +149,7 @@
             const urlActual = window.location.pathname.split('/').pop() || 'index.html';
             document.querySelectorAll('#navMenu a').forEach(enlace => {
                 const href = enlace.getAttribute('href');
-                if (href === urlActual || (urlActual === 'rastreo' && href === 'rastreo.html')) {
+                if (href === urlActual || (href === '/rastreo' && (urlActual === 'rastreo' || urlActual === 'rastreo.html'))) {
                     enlace.style.color = 'var(--primary-color)';
                     enlace.style.fontWeight = 'bold';
                 }
