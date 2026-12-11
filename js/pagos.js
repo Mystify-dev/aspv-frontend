@@ -280,7 +280,6 @@ function cargarTablaPagos() {
                     <th style="padding: 12px 8px; text-align: right;">COSTO ATENCIÓN LOCAL</th>
                     <th style="padding: 12px 8px; text-align: right;">COSTO ATENCIÓN FORÁNEO</th>
                     <th style="padding: 12px 8px; text-align: right;">COSTO POR KM</th>
-                    <th style="padding: 12px 8px; text-align: right;">COSTO KM INBURSA</th>
                     <th style="padding: 12px 8px; text-align: center;">CONCLUIDOS</th>
                     <th style="padding: 12px 8px; text-align: right; color: var(--primary-color);">PAGO GENERADO</th>
                     <th style="padding: 12px 8px; text-align: center;">TARIFAS</th>
@@ -297,7 +296,6 @@ function cargarTablaPagos() {
         const cLocal = parseFloat(aj.CostoLocal) || 0;
         const cForaneo = parseFloat(aj.CostoForaneo) || 0;
         const cKm = parseFloat(aj.CostoKm) || 0;
-        const cKmInb = parseFloat(aj.CostoKmInbursa) || 0;
 
         htmlTabuladorAjustadores += `
             <tr style="border-bottom: 1px solid var(--border-color);">
@@ -307,7 +305,6 @@ function cargarTablaPagos() {
                 <td style="padding: 12px 8px; text-align: right;">${fmtMXN(cLocal)}</td>
                 <td style="padding: 12px 8px; text-align: right;">${fmtMXN(cForaneo)}</td>
                 <td style="padding: 12px 8px; text-align: right;">${cKm > 0 ? fmtMXN(cKm) : '$ -'}</td>
-                <td style="padding: 12px 8px; text-align: right;">${cKmInb > 0 ? fmtMXN(cKmInb) : '$ -'}</td>
                 <td style="padding: 12px 8px; text-align: center; font-weight: bold; color: #2ecc71;">${misSiniestrosConcluidos.length}</td>
                 <td style="padding: 12px 8px; text-align: right; font-weight: bold; color: #2ecc71;">${fmtMXN(sumaComisiones)}</td>
                 <td style="padding: 12px 8px; text-align: center;">
@@ -343,7 +340,6 @@ function cargarTablaPagos() {
         const cLocal = ajObj ? (parseFloat(ajObj.CostoLocal) || 230) : 230;
         const cForaneo = ajObj ? (parseFloat(ajObj.CostoForaneo) || 230) : 230;
         const cKm = ajObj ? (parseFloat(ajObj.CostoKm) || 3) : 3;
-        const cKmInbursa = ajObj ? (parseFloat(ajObj.CostoKmInbursa) || 0) : 0;
 
         let htmlTabla = `
             <div class="bloque-ajustador detalle-expedientes-ajustador">
@@ -351,7 +347,7 @@ function cargarTablaPagos() {
                     <div>
                         <h4 style="margin: 0; color: var(--primary-color); font-size: 1.05em;">📁 Siniestros de: ${ajustador}</h4>
                         <span style="font-size: 0.75em; color: var(--text-muted);">
-                            Tarifas en BD: Local ${fmtMXN(cLocal)} | Foráneo ${fmtMXN(cForaneo)} | KM ${fmtMXN(cKm)} | KM Inbursa ${fmtMXN(cKmInbursa)}
+                            Tarifas en BD: Local ${fmtMXN(cLocal)} | Foráneo ${fmtMXN(cForaneo)} | KM ${fmtMXN(cKm)}
                         </span>
                     </div>
                     <div class="resumen-nomina-bar">
@@ -370,7 +366,6 @@ function cargarTablaPagos() {
                         <th style="padding: 12px 10px;">Lugar</th>
                         <th style="padding: 12px 10px;">Cobertura</th>
                         <th style="padding: 12px 10px;">KM</th>
-                        <th style="padding: 12px 10px;">KM Inbursa</th>
                         <th style="padding: 12px 10px;">Estado</th>
                         <th style="padding: 12px 10px;">Comisión</th>
                         <th style="padding: 12px 10px;">Auditoría</th>
@@ -390,14 +385,8 @@ function cargarTablaPagos() {
                 ? `<strong style="color: #2ecc71;">${fmtMXN(pagoSiniestro)}</strong>`
                 : `<span style="color: var(--text-muted); font-size: 0.85em;">Pendiente</span>`;
 
-            const esInbursa = (exp.Seguro || '').toLowerCase().includes('inbursa');
             const kmNum = parseFloat(exp.Kilometros) || 0;
-            const colKm = !esInbursa
-                ? `<span style="color: ${kmNum > 0 ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight: ${kmNum > 0 ? 'bold' : 'normal'};">${exp.Kilometros || 0} km</span>`
-                : `<span style="color: var(--text-muted);">0 km</span>`;
-            const colKmInbursa = esInbursa
-                ? `<span style="color: ${kmNum > 0 ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight: ${kmNum > 0 ? 'bold' : 'normal'};">${exp.Kilometros || 0} km</span>`
-                : `<span style="color: var(--text-muted);">0 km</span>`;
+            const colKm = `<span style="color: ${kmNum > 0 ? 'var(--primary-color)' : 'var(--text-muted)'}; font-weight: ${kmNum > 0 ? 'bold' : 'normal'};">${exp.Kilometros || 0} km</span>`;
 
             htmlTabla += `
                 <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
@@ -409,7 +398,6 @@ function cargarTablaPagos() {
                     <td style="padding: 12px 10px;">${exp.Lugar || 'N/A'}</td>
                     <td style="padding: 12px 10px;">${exp.TipoCobertura || 'Local'}</td>
                     <td style="padding: 12px 10px;">${colKm}</td>
-                    <td style="padding: 12px 10px;">${colKmInbursa}</td>
                     <td style="padding: 12px 10px;">
                         <span class="badge-estado-pago" style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold;">
                             ${exp.Estado}
@@ -432,6 +420,12 @@ function cargarTablaPagos() {
 // ==========================================
 // LÓGICA DEL MODAL PARA ASIGNAR SUELDO O TARIFAS
 // ==========================================
+const bloquearPuestoCiudad = rolUsuario !== 'SuperAdmin' && (
+    rolUsuario === 'Analista de Pagos' ||
+    (rolUsuario || '').toLowerCase().includes('pagos') ||
+    (rolUsuario || '').toLowerCase().includes('cobranza')
+);
+
 function abrirModalNomina(usuarioId) {
     const u = baseUsuarios.find(user => user.UsuarioID === usuarioId);
     if (!u) return;
@@ -439,14 +433,23 @@ function abrirModalNomina(usuarioId) {
     document.getElementById('nominaUsuarioID').value = u.UsuarioID;
     document.getElementById('nominaRolEmpleado').value = u.Rol;
     document.getElementById('nominaNombreEmpleado').innerText = u.Nombre;
-    document.getElementById('nominaPuesto').value = u.Puesto || u.Rol || '';
-    document.getElementById('nominaCiudad').value = u.Ciudad || 'MÉRIDA';
+
+    const inputPuesto = document.getElementById('nominaPuesto');
+    const inputCiudad = document.getElementById('nominaCiudad');
+    inputPuesto.value = u.Puesto || u.Rol || '';
+    inputCiudad.value = u.Ciudad || 'MÉRIDA';
+
+    [inputPuesto, inputCiudad].forEach(inp => {
+        inp.disabled = bloquearPuestoCiudad;
+        inp.required = !bloquearPuestoCiudad;
+        inp.style.opacity = bloquearPuestoCiudad ? '0.65' : '1';
+        inp.style.cursor = bloquearPuestoCiudad ? 'not-allowed' : 'text';
+    });
 
     document.getElementById('nominaSueldoMensual').value = parseFloat(u.SueldoMensual) || 0;
     document.getElementById('nominaCostoLocal').value = parseFloat(u.CostoLocal) || 230;
     document.getElementById('nominaCostoForaneo').value = parseFloat(u.CostoForaneo) || 230;
     document.getElementById('nominaCostoKm').value = parseFloat(u.CostoKm) || 0;
-    document.getElementById('nominaCostoKmInbursa').value = parseFloat(u.CostoKmInbursa) || 0;
 
     const esAjustadorHibrido = u.EsAjustador === 1 || u.EsAjustador === true;
     const mostrarFijo = u.Rol !== 'Ajustador' || (parseFloat(u.SueldoMensual) || 0) > 0;
@@ -469,14 +472,16 @@ if (formEditarNomina) {
         const id = document.getElementById('nominaUsuarioID').value;
 
         const payload = {
-            puesto: document.getElementById('nominaPuesto').value.trim(),
-            ciudad: document.getElementById('nominaCiudad').value.trim(),
             sueldoMensual: document.getElementById('nominaSueldoMensual').value,
             costoLocal: document.getElementById('nominaCostoLocal').value,
             costoForaneo: document.getElementById('nominaCostoForaneo').value,
-            costoKm: document.getElementById('nominaCostoKm').value,
-            costoKmInbursa: document.getElementById('nominaCostoKmInbursa').value
+            costoKm: document.getElementById('nominaCostoKm').value
         };
+
+        if (!bloquearPuestoCiudad) {
+            payload.puesto = document.getElementById('nominaPuesto').value.trim();
+            payload.ciudad = document.getElementById('nominaCiudad').value.trim();
+        }
 
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/usuarios/${id}/nomina`, {
