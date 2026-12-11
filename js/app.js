@@ -109,6 +109,13 @@ socket.on("updateUnreadBadge", (data) => {
 // ==========================================
 // LÓGICA DE NEGOCIO ASPV (CON 2DA ATENCIÓN)
 // ==========================================
+function obtenerFolioReal(exp) {
+    const f = exp && (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || exp.NumeroSiniestro);
+    if (f && String(f).trim() !== '') return String(f).trim().toUpperCase();
+    const id = exp ? (exp.AjusteID ?? exp.ajusteId ?? exp.id ?? '') : '';
+    return `SIN-${String(id).padStart(3, '0')}`;
+}
+
 function formatearFechaDDMMYYYY(fecha) {
     if (!fecha) return 'N/A';
     const str = String(fecha).trim();
@@ -295,7 +302,8 @@ async function cargarTablaExpedientes() {
             tbody.innerHTML = '';
 
             misExpedientes.forEach((exp, index) => {
-                const folioPersonal = misExpedientes.length - index;
+                const folioReal = obtenerFolioReal(exp);
+                const folioRealEsc = folioReal.replace(/'/g, "\\'");
 
                 const fechaOcurrencia = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
                 const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
@@ -306,7 +314,7 @@ async function cargarTablaExpedientes() {
 
                 tbody.innerHTML += `
                     <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
-                        <td style="padding: 15px 10px; font-weight: bold;"># ${folioPersonal} ${badgeComp}</td>
+                        <td style="padding: 15px 10px; font-weight: bold;">${folioReal} ${badgeComp}</td>
                         <td style="padding: 15px 10px;">${aseguradoTxt}</td>
                         <td style="padding: 15px 10px; color: var(--text-muted);">${fechaOcurrencia}</td>
                         <td style="padding: 15px 10px;">
@@ -315,7 +323,7 @@ async function cargarTablaExpedientes() {
                             </span>
                         </td>
                         <td style="padding: 15px 10px;">
-                            <button onclick="folioVisualApp = ${folioPersonal}; verDetalle(${exp.AjusteID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 0.85em;">
+                            <button onclick="folioVisualApp = '${folioRealEsc}'; verDetalle(${exp.AjusteID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 0.85em;">
                                 Ver detalle
                             </button>
                         </td>
@@ -343,7 +351,7 @@ async function verDetalle(ajusteId) {
         tarjetaModal.style.maxWidth = '90%';
     }
 
-    document.getElementById('modalExpId').innerText = folioVisualApp ? `#${folioVisualApp}` : `#${ajusteId}`;
+    document.getElementById('modalExpId').innerText = folioVisualApp || `SIN-${String(ajusteId).padStart(3, '0')}`;
     modal.style.display = 'flex';
     modalContenido.innerHTML = '<p style="color: var(--text-muted); text-align: center;">Cargando información...</p>';
 

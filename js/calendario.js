@@ -96,9 +96,11 @@ function inicializarCalendario() {
                             if (exp.Estado === 'Concluido') colorEvento = '#2ecc71';
                             if (exp.Estado === 'En Análisis') colorEvento = '#f39c12';
 
+                            const folioReal = (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || `SIN-${String(exp.AjusteID).padStart(3, '0')}`).toString().trim().toUpperCase();
+
                             eventosVisuales.push({
                                 id: `sin-${exp.AjusteID}`,
-                                title: `SIN-${String(exp.AjusteID).padStart(3, '0')} - ${exp.Lugar || 'Sin lugar'}`,
+                                title: `${folioReal} - ${exp.Lugar || 'Sin lugar'}`,
                                 start: exp.FechaOcurrencia.split('T')[0],
                                 allDay: true,
                                 backgroundColor: colorEvento,

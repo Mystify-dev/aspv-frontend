@@ -77,6 +77,7 @@ async function cargarMuro() {
 
         for (const exp of expedientes) {
             const folio = exp.AjusteID;
+            const folioReal = (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || `SIN-${String(folio).padStart(3, '0')}`).toString().trim().toUpperCase();
             const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
             const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
             const autor = exp.AjustadorNombre || 'Usuario Desconocido';
@@ -107,7 +108,7 @@ async function cargarMuro() {
 
                     <div>
                         <strong style="font-size: 1.1em; color: var(--text-color);">${autor}</strong>
-                        <div style="color: var(--text-muted); font-size: 0.85em;">Subió el siniestro <strong>SIN-${folio.toString().padStart(3, '0')}</strong> • ${fecha}</div>
+                        <div style="color: var(--text-muted); font-size: 0.85em;">Subió el siniestro <strong>${folioReal}</strong> • ${fecha}</div>
                     </div>
                     <div style="margin-left: auto;">
                         <span style="background: ${exp.Estado === 'Concluido' ? '#2ecc7120' : '#3498db20'}; color: ${exp.Estado === 'Concluido' ? '#2ecc71' : '#3498db'}; padding: 5px 12px; border-radius: 20px; font-size: 0.8em; font-weight: bold;">

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Cobranza y Facturación</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=2">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -131,6 +131,24 @@
                     enlace.style.color = 'var(--primary-color)';
                     enlace.style.fontWeight = 'bold';
                 }
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const sidebar = document.querySelector('.sidebar');
+                const topbar = document.querySelector('.topbar');
+                if (!sidebar || !topbar || topbar.querySelector('.btn-menu-hamburguesa')) return;
+                const overlay = document.createElement('div');
+                overlay.className = 'sidebar-overlay';
+                document.body.appendChild(overlay);
+                const btnMenu = document.createElement('button');
+                btnMenu.type = 'button';
+                btnMenu.className = 'btn-menu-hamburguesa';
+                btnMenu.setAttribute('aria-label', 'Abrir menú');
+                btnMenu.innerText = '☰';
+                topbar.insertBefore(btnMenu, topbar.firstChild);
+                const toggleMenu = () => { sidebar.classList.toggle('sidebar-open'); overlay.classList.toggle('active'); };
+                btnMenu.addEventListener('click', toggleMenu);
+                overlay.addEventListener('click', toggleMenu);
             });
         </script>
 
@@ -456,11 +474,11 @@
 
             <div>
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">ESTATUS *</label>
-                <select id="conciliarEstatus" required style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); background-color: #1f2937; color: #ffffff; color-scheme: dark; margin-top: 4px; box-sizing: border-box; font-weight: bold;">
-                    <option value="PENDIENTE" style="background-color: #1f2937; color: #ffffff;">🟠 PENDIENTE</option>
-                    <option value="PAGADO" style="background-color: #1f2937; color: #ffffff;">🟢 PAGADO</option>
-                    <option value="PENALIZACION" style="background-color: #1f2937; color: #ffffff;">🔶 PENALIZACION</option>
-                    <option value="CANCELADO" style="background-color: #1f2937; color: #ffffff;">🔴 CANCELADO</option>
+                <select id="conciliarEstatus" required style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); background-color: #1e293b !important; color: #ffffff !important; color-scheme: dark; margin-top: 4px; box-sizing: border-box; font-weight: bold;">
+                    <option value="PENDIENTE" style="background-color: #1e293b !important; color: #ffffff !important;">🟠 PENDIENTE</option>
+                    <option value="PAGADO" style="background-color: #1e293b !important; color: #ffffff !important;">🟢 PAGADO</option>
+                    <option value="PENALIZACION" style="background-color: #1e293b !important; color: #ffffff !important;">🔶 PENALIZACION</option>
+                    <option value="CANCELADO" style="background-color: #1e293b !important; color: #ffffff !important;">🔴 CANCELADO</option>
                 </select>
             </div>
 
@@ -520,7 +538,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=3"></script>
+<script src="js/cobranza.js?v=4"></script>
 
 </body>
 </html>

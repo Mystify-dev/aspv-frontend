@@ -125,6 +125,13 @@ let pendientesFacturarLista = [];
 let pendientesSeleccionados = new Set();
 let siniestrosSeleccionadosFactura = [];
 
+function obtenerFolioRealExp(exp) {
+    const f = exp && (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || exp.NumeroSiniestro);
+    if (f && String(f).trim() !== '') return String(f).trim().toUpperCase();
+    const id = exp ? (exp.AjusteID ?? exp.ajusteId ?? exp.id ?? '') : '';
+    return `SIN-${String(id).padStart(3, '0')}`;
+}
+
 function normalizarRegistroCobranza(r) {
     return {
         id: r.ID ?? r.CobranzaID ?? r.FacturaID ?? r.id,
@@ -315,7 +322,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
 
     tbody.innerHTML = pendientesFacturarLista.map(exp => {
         const idStr = String(exp.AjusteID);
-        const folioMostrar = (exp.FolioAseguradora || `SIN-${idStr.padStart(3, '0')}`).toUpperCase();
+        const folioMostrar = obtenerFolioRealExp(exp);
         const fechaTxt = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
         const aseguradora = (exp.Seguro || 'N/A').toUpperCase();
         const asegurado = (exp.nombre_asegurado || exp.NombreAsegurado || 'N/A').toUpperCase();
@@ -393,7 +400,7 @@ function facturarSiniestrosDirecto(idsArray) {
     abrirModalRegistrarFactura();
     siniestrosSeleccionadosFactura = [...seleccionados];
 
-    const folios = seleccionados.map(s => (s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`).toUpperCase());
+    const folios = seleccionados.map(s => obtenerFolioRealExp(s));
     document.getElementById('facSiniestro').value = folios.join(', ');
 
     const sumaKm = seleccionados.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
@@ -663,7 +670,7 @@ function renderizarListaSiniestrosModal(filtro) {
 
     cont.innerHTML = candidatos.map(exp => {
         const checked = siniestrosSeleccionadosFactura.some(s => String(s.AjusteID) === String(exp.AjusteID));
-        const folio = exp.FolioAseguradora || `SIN-${String(exp.AjusteID).padStart(3, '0')}`;
+        const folio = obtenerFolioRealExp(exp);
         return `
             <label class="sin-selector-item">
                 <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
@@ -684,7 +691,7 @@ function toggleSiniestroFactura(ajusteId) {
     renderizarChipsSiniestros();
 
     if (siniestrosSeleccionadosFactura.length > 0) {
-        const folios = siniestrosSeleccionadosFactura.map(s => s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`);
+        const folios = siniestrosSeleccionadosFactura.map(s => obtenerFolioRealExp(s));
         document.getElementById('facSiniestro').value = folios.join(', ').toUpperCase();
         const sumaKm = siniestrosSeleccionadosFactura.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
         document.getElementById('facKm').value = sumaKm;
@@ -701,7 +708,7 @@ function renderizarChipsSiniestros() {
     const cont = document.getElementById('chipsSiniestrosSeleccionados');
     if (!cont) return;
     cont.innerHTML = siniestrosSeleccionadosFactura.map(s => {
-        const folio = s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`;
+        const folio = obtenerFolioRealExp(s);
         return `<span class="sin-chip">${folio} <button type="button" onclick="toggleSiniestroFactura(${s.AjusteID})" style="background:none;border:none;color:#e74c3c;cursor:pointer;font-weight:bold;">×</button></span>`;
     }).join('');
 }

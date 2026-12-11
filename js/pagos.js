@@ -52,6 +52,13 @@ let baseExpedientes = [];
 
 const fmtMXN = (valor) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(valor) || 0);
 
+function obtenerFolioReal(exp) {
+    const f = exp && (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || exp.NumeroSiniestro);
+    if (f && String(f).trim() !== '') return String(f).trim().toUpperCase();
+    const id = exp ? (exp.AjusteID ?? exp.ajusteId ?? exp.id ?? '') : '';
+    return `SIN-${String(id).padStart(3, '0')}`;
+}
+
 function formatearFechaDDMMYYYY(fecha) {
     if (!fecha) return 'N/A';
     const str = String(fecha).trim();
@@ -361,7 +368,7 @@ function cargarTablaPagos() {
                 <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 10px;">
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                        <th style="padding: 12px 10px;">ID Siniestro</th>
+                        <th style="padding: 12px 10px;">Folio Siniestro</th>
                         <th style="padding: 12px 10px;">Asegurado</th>
                         <th style="padding: 12px 10px;">Lugar</th>
                         <th style="padding: 12px 10px;">Cobertura</th>
@@ -375,7 +382,8 @@ function cargarTablaPagos() {
         `;
 
         lista.forEach((exp, index) => {
-            const folioPersonal = exp.AjusteID || (index + 1);
+            const folioReal = obtenerFolioReal(exp);
+            const folioRealEsc = folioReal.replace(/'/g, "\\'");
             const fechaMx = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
             const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
             let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
@@ -391,7 +399,7 @@ function cargarTablaPagos() {
             htmlTabla += `
                 <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                     <td style="padding: 12px 10px; font-weight: bold;">
-                        SIN-${folioPersonal.toString().padStart(3, '0')}
+                        ${folioReal}
                         <div style="font-size: 0.75em; color: var(--text-muted); font-weight: normal;">${fechaMx}</div>
                     </td>
                     <td style="padding: 12px 10px;">${aseguradoTxt}</td>
@@ -405,7 +413,7 @@ function cargarTablaPagos() {
                     </td>
                     <td style="padding: 12px 10px;">${txtPago}</td>
                     <td style="padding: 12px 10px;">
-                        <button onclick="abrirModalPagos(${exp.AjusteID}, ${folioPersonal})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                        <button onclick="abrirModalPagos(${exp.AjusteID}, '${folioRealEsc}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                             👁️ Ver Docs
                         </button>
                     </td>
@@ -506,11 +514,11 @@ if (formEditarNomina) {
 // ==========================================
 // MODAL DE SOLO LECTURA DE EXPEDIENTES
 // ==========================================
-async function abrirModalPagos(ajusteId, folioPersonal) {
+async function abrirModalPagos(ajusteId, folioReal) {
     const modal = document.getElementById('modalPagos');
     const modalContenido = document.getElementById('modalPagosContenido');
 
-    document.getElementById('modalPagosExpId').innerText = `SIN-${folioPersonal.toString().padStart(3, '0')}`;
+    document.getElementById('modalPagosExpId').innerText = folioReal || `SIN-${String(ajusteId).padStart(3, '0')}`;
     modal.style.display = 'flex';
     modalContenido.innerHTML = '<p style="text-align: center;">Cargando auditoría de documentos...</p>';
 
