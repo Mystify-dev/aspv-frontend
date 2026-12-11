@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASPV - Rastreo en Vivo</title>
+    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
+    <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .rastreo-layout {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 16px;
+            height: calc(100vh - 150px);
+            min-height: 480px;
+        }
+        #mapaRastreo {
+            width: 100%;
+            height: 100%;
+            min-height: 440px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            z-index: 1;
+        }
+        .panel-ajustadores {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            height: 100%;
+        }
+        .lista-ajustadores-campo {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ajustador-card {
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+        .ajustador-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+        }
+        .ajustador-card.activo {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+        .ajustador-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .leaflet-tooltip.aspv-tooltip {
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #3b82f6;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+        @media (max-width: 1024px) {
+            .rastreo-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            #mapaRastreo {
+                height: 460px;
+            }
+            .panel-ajustadores {
+                max-height: 360px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Menú Lateral Unificado -->
+<aside class="sidebar">
+    <img src="assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 110px; margin-bottom: 15px; margin-top: 5px; border-radius: 12px;">
+    <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 40px;">GESTIÓN DE SINIESTROS</p>
+
+    <nav style="display: flex; flex-direction: column; gap: 15px;" id="navMenu">
+        <strong>Menú Principal</strong>
+
+        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;">📊 Panel de Análisis</a>
+        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;">💰 Panel de Pagos</a>
+        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;">🧾 Cobranza y Facturación</a>
+        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;">📁 Mis Expedientes</a>
+        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
+        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
+        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;">⚙️ Gerencia y Usuarios</a>
+        <a href="rastreo.html" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
+
+        <script>
+            const mostrarMenu = (id) => {
+                const elemento = document.getElementById(id);
+                if (elemento) elemento.style.display = 'block';
+            };
+
+            const rolActual = localStorage.getItem('aspv_rol');
+            const esAjustadorActual = localStorage.getItem('aspv_es_ajustador') === '1' || localStorage.getItem('aspv_es_ajustador') === 'true';
+            const correoActual = (localStorage.getItem('aspv_correo') || '').trim().toLowerCase();
+            const nombreNorm = (localStorage.getItem('aspv_nombre') || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+
+            if (rolActual === 'SuperAdmin' || rolActual === 'Analista de Pagos' || nombreNorm.includes('ELENA') || nombreNorm.includes('LLERGOS')) {
+                mostrarMenu('btnCobranza');
+            }
+            if (rolActual === 'SuperAdmin' || correoActual === 'kevinarmando.nah@aspv.com.mx' || correoActual === 'josellergos.tejero@aspv.com.mx' || (nombreNorm.includes('KEVIN') && nombreNorm.includes('NAH')) || nombreNorm.includes('LLERGOS')) {
+                mostrarMenu('btnRastreo');
+            }
+            mostrarMenu('btnMuro');
+
+            if (rolActual === 'SuperAdmin' || rolActual === 'Admin') {
+                mostrarMenu('btnAdmin');
+                mostrarMenu('btnAnalista');
+                mostrarMenu('btnPagos');
+                mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
+            } else if (rolActual === 'Analista') {
+                mostrarMenu('btnAnalista');
+                mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
+            } else if (rolActual === 'Analista de Pagos') {
+                mostrarMenu('btnPagos');
+                mostrarMenu('btnCalendario');
+                if (esAjustadorActual) mostrarMenu('btnAjustador');
+            } else if (rolActual === 'Ajustador') {
+                mostrarMenu('btnAjustador');
+                mostrarMenu('btnCalendario');
+            }
+
+            const urlActual = window.location.pathname.split('/').pop() || 'index.html';
+            document.querySelectorAll('#navMenu a').forEach(enlace => {
+                const href = enlace.getAttribute('href');
+                if (href === urlActual || (urlActual === 'rastreo' && href === 'rastreo.html')) {
+                    enlace.style.color = 'var(--primary-color)';
+                    enlace.style.fontWeight = 'bold';
+                }
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const sidebar = document.querySelector('.sidebar');
+                const topbar = document.querySelector('.topbar');
+                if (!sidebar || !topbar || topbar.querySelector('.btn-menu-hamburguesa')) return;
+                const overlay = document.createElement('div');
+                overlay.className = 'sidebar-overlay';
+                document.body.appendChild(overlay);
+                const btnMenu = document.createElement('button');
+                btnMenu.type = 'button';
+                btnMenu.className = 'btn-menu-hamburguesa';
+                btnMenu.setAttribute('aria-label', 'Abrir menú');
+                btnMenu.innerText = '☰';
+                topbar.insertBefore(btnMenu, topbar.firstChild);
+                const toggleMenu = () => { sidebar.classList.toggle('sidebar-open'); overlay.classList.toggle('active'); };
+                btnMenu.addEventListener('click', toggleMenu);
+                overlay.addEventListener('click', toggleMenu);
+            });
+        </script>
+
+        <div style="margin-top: 40px;">
+            <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 8px;">Apariencia:</p>
+            <div style="display: flex; gap: 5px; margin-bottom: 12px;">
+                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">☀️</button>
+                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">🌙</button>
+            </div>
+            <div class="font-scale-control">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 0.78em; color: var(--text-muted);">Tamaño de texto</span>
+                    <strong id="valorEscalaTexto" style="font-size: 0.78em; color: var(--primary-color);">100%</strong>
+                </div>
+                <input type="range" id="sliderTamanoTexto" class="font-scale-slider" min="0" max="5" step="1" value="1" oninput="aplicarEscalaTexto(this.value)" aria-label="Tamaño de texto">
+                <div class="font-scale-labels">
+                    <span style="font-size: 0.75em;">A</span>
+                    <span style="font-size: 0.95em;">A</span>
+                    <span style="font-size: 1.2em;">A</span>
+                </div>
+            </div>
+            <script>
+                window.ESCALAS_TEXTO = [90, 100, 110, 120, 135, 150];
+                window.aplicarEscalaTexto = function(indice) {
+                    const idx = Math.max(0, Math.min(window.ESCALAS_TEXTO.length - 1, Number(indice)));
+                    const pct = window.ESCALAS_TEXTO[idx];
+                    document.documentElement.style.fontSize = ((16 * pct) / 100) + 'px';
+                    localStorage.setItem('aspv_font_scale', String(pct));
+                    const lbl = document.getElementById('valorEscalaTexto');
+                    const sld = document.getElementById('sliderTamanoTexto');
+                    if (lbl) lbl.innerText = pct + '%';
+                    if (sld) sld.value = String(idx);
+                };
+                (function() {
+                    const guardado = parseInt(localStorage.getItem('aspv_font_scale') || '100', 10);
+                    const idx = window.ESCALAS_TEXTO.indexOf(guardado);
+                    window.aplicarEscalaTexto(idx >= 0 ? idx : 1);
+                })();
+            </script>
+        </div>
+    </nav>
+</aside>
+
+<main class="main-content">
+    <header class="topbar">
+        <div class="topbar-filters">
+            <input type="text" id="buscadorRastreo" class="topbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad..." style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <button type="button" onclick="cargarUbicacionesIniciales()" title="Actualizar ubicaciones" style="border-radius: 6px; border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
+            <button type="button" onclick="centrarTodosAjustadores()" title="Ver todos en el mapa" style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span id="estadoSocketRastreo" style="font-size: 0.8em; font-weight: bold; color: #f39c12; white-space: nowrap;">🟡 Conectando...</span>
+
+            <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
+                <span style="font-size: 1.4em;">💬</span>
+                <span id="mensaje-badge" style="display: none; position: absolute; top: -5px; right: -8px; background: #e74c3c; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7em; font-weight: bold; border: 2px solid var(--panel-bg);">0</span>
+            </div>
+
+            <div class="user-profile" style="display: flex; align-items: center; gap: 12px;">
+                <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
+                <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
+                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">👤 Mi Perfil</button>
+                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Salir 🚪</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard" style="padding: 18px 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div>
+                <h1 style="margin: 0; font-size: 1.4em;">📍 Rastreo en Vivo — Ajustadores en Campo</h1>
+                <p style="margin: 3px 0 0 0; font-size: 0.85em; color: var(--text-muted);">Monitoreo GPS en tiempo real vía Socket.IO (sala <code>rastreo-gerencia</code>). Pasa el cursor sobre un punto o haz clic en un ajustador.</p>
+            </div>
+            <span id="contadorAjustadoresMapa" style="font-size: 0.85em; font-weight: bold; color: #2ecc71; background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35); padding: 6px 12px; border-radius: 20px;">
+                0 ajustadores ubicados
+            </span>
+        </div>
+
+        <div class="rastreo-layout">
+            <!-- Mapa interactivo Leaflet -->
+            <div id="mapaRastreo"></div>
+
+            <!-- Panel lateral derecho: Lista de ajustadores en campo -->
+            <aside class="panel-ajustadores">
+                <div style="padding: 12px 14px; border-bottom: 1px solid var(--border-color); background: var(--panel-bg); display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="font-size: 0.92em;">🚗 Ajustadores en Campo</strong>
+                    <span id="contadorListaCampo" style="font-size: 0.78em; color: var(--text-muted);">0</span>
+                </div>
+                <div id="listaAjustadoresCampo" class="lista-ajustadores-campo">
+                    <p style="text-align: center; color: var(--text-muted); font-size: 0.85em; margin-top: 20px;">Cargando ubicaciones...</p>
+                </div>
+            </aside>
+        </div>
+    </div>
+</main>
+
+<!-- MODAL DE PERFIL DE USUARIO -->
+<div id="modalPerfil" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
+    <div class="card" style="width: 400px; max-width: 90%; background: var(--panel-bg); border-radius: 12px; padding: 20px; position: relative; text-align: center;">
+        <button onclick="cerrarModalPerfil()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
+        <h3 style="margin-top: 0;">Mi Perfil</h3>
+        <p style="color: var(--text-muted); font-size: 0.9em; margin-top: -10px;">Actualiza tu foto y número de contacto.</p>
+        <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+        <form id="formPerfil" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+            <div style="text-align: center;">
+                <img id="previewFotoPerfil" src="assets/img/LogoASPV.jpg" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color); margin-bottom: 10px;">
+                <input type="file" id="inputFotoPerfil" accept="image/*" style="width: 100%; font-size: 0.8em; color: var(--text-color);">
+            </div>
+            <div>
+                <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Correo (No editable)</label>
+                <input type="text" id="correoPerfil" disabled style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-muted); margin-top: 5px; box-sizing: border-box; opacity: 0.7;">
+            </div>
+            <div>
+                <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Teléfono Celular</label>
+                <input type="text" id="telefonoPerfil" placeholder="Ej. 999 123 4567" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+            </div>
+            <button type="submit" style="background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;">💾 Guardar Cambios</button>
+        </form>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script src="js/rastreo.js?v=1"></script>
+
+</body>
+</html>

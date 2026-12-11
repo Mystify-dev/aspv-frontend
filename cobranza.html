@@ -91,6 +91,7 @@
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
         <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;">⚙️ Gerencia y Usuarios</a>
+        <a href="rastreo.html" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
 
         <script>
             const mostrarMenu = (id) => {
@@ -105,6 +106,10 @@
 
             mostrarMenu('btnMuro');
             if (tieneAccesoCobranza) mostrarMenu('btnCobranza');
+            const correoActual = (localStorage.getItem('aspv_correo') || '').trim().toLowerCase();
+            if (rolActual === 'SuperAdmin' || correoActual === 'kevinarmando.nah@aspv.com.mx' || correoActual === 'josellergos.tejero@aspv.com.mx' || (nombreNorm.includes('KEVIN') && nombreNorm.includes('NAH')) || nombreNorm.includes('LLERGOS')) {
+                mostrarMenu('btnRastreo');
+            }
 
             if (rolActual === 'SuperAdmin' || rolActual === 'Admin') {
                 mostrarMenu('btnAdmin');

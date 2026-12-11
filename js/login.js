@@ -45,6 +45,7 @@ document.getElementById('formLogin').addEventListener('submit', async (e) => {
             localStorage.setItem('aspv_nombre', datos.usuario.Nombre);
             localStorage.setItem('aspv_rol', datos.usuario.Rol);
             localStorage.setItem('aspv_id', datos.usuario.UsuarioID);
+            localStorage.setItem('aspv_correo', datos.usuario.Correo || datos.usuario.correo || '');
             const esAjustador = Boolean(datos.usuario.EsAjustador || datos.usuario.es_ajustador || datos.usuario.esAjustador);
             localStorage.setItem('aspv_es_ajustador', esAjustador ? '1' : '0');
 

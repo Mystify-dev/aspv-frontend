@@ -258,6 +258,7 @@
         localStorage.setItem('aspv_id', usuario.UsuarioID);
         localStorage.setItem('aspv_nombre', usuario.Nombre);
         localStorage.setItem('aspv_rol', usuario.Rol);
+        localStorage.setItem('aspv_correo', usuario.Correo || usuario.correo || '');
         const esAjustador = Boolean(usuario.EsAjustador || usuario.es_ajustador || usuario.esAjustador);
         localStorage.setItem('aspv_es_ajustador', esAjustador ? '1' : '0');
 
