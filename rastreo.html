@@ -4,25 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Rastreo en Vivo</title>
-    <link rel="stylesheet" href="css/style.css?v=4">
-    <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
-    <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
+    <link rel="stylesheet" href="/css/style.css?v=4">
+    <link rel="icon" type="image/jpeg" href="/assets/img/LogoASPV.jpg?v=1" />
+    <link rel="apple-touch-icon" href="/assets/img/LogoASPV.jpg?v=1" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Aplicar tema oscuro/claro de inmediato antes de pintar el DOM
+        (function() {
+            const tema = localStorage.getItem('aspv_tema');
+            if (tema === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.classList.add('dark-mode');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                document.documentElement.classList.remove('dark-mode');
+            }
+        })();
+    </script>
     <style>
         .rastreo-layout {
             display: grid;
             grid-template-columns: 1fr 320px;
             gap: 16px;
-            height: calc(100vh - 150px);
-            min-height: 480px;
+            min-height: 520px;
+            align-items: stretch;
         }
         #mapaRastreo {
             width: 100%;
-            height: 100%;
-            min-height: 440px;
+            height: calc(100vh - 180px);
+            min-height: 520px;
             border-radius: 12px;
             border: 1px solid var(--border-color);
+            background: var(--panel-bg);
             z-index: 1;
         }
         .panel-ajustadores {
@@ -32,7 +46,8 @@
             border: 1px solid var(--border-color);
             border-radius: 12px;
             overflow: hidden;
-            height: 100%;
+            height: calc(100vh - 180px);
+            min-height: 520px;
         }
         .lista-ajustadores-campo {
             flex: 1;
@@ -93,7 +108,7 @@
 
 <!-- Menú Lateral Unificado -->
 <aside class="sidebar">
-    <img src="assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 110px; margin-bottom: 15px; margin-top: 5px; border-radius: 12px;">
+    <img src="/assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 110px; margin-bottom: 15px; margin-top: 5px; border-radius: 12px;">
     <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 40px;">GESTIÓN DE SINIESTROS</p>
 
     <nav style="display: flex; flex-direction: column; gap: 15px;" id="navMenu">
@@ -231,7 +246,7 @@
             </div>
 
             <div class="user-profile" style="display: flex; align-items: center; gap: 12px;">
-                <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
+                <img id="avatarHeader" src="/assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
                 <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
                 <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">👤 Mi Perfil</button>
                 <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Salir 🚪</button>
@@ -246,7 +261,7 @@
                 <p style="margin: 3px 0 0 0; font-size: 0.85em; color: var(--text-muted);">Monitoreo GPS en tiempo real vía Socket.IO (sala <code>rastreo-gerencia</code>). Pasa el cursor sobre un punto o haz clic en un ajustador.</p>
             </div>
             <span id="contadorAjustadoresMapa" style="font-size: 0.85em; font-weight: bold; color: #2ecc71; background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35); padding: 6px 12px; border-radius: 20px;">
-                0 ajustadores ubicados
+                0 ajustadores con GPS activo
             </span>
         </div>
 
@@ -277,7 +292,7 @@
         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
         <form id="formPerfil" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
             <div style="text-align: center;">
-                <img id="previewFotoPerfil" src="assets/img/LogoASPV.jpg" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color); margin-bottom: 10px;">
+                <img id="previewFotoPerfil" src="/assets/img/LogoASPV.jpg" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color); margin-bottom: 10px;">
                 <input type="file" id="inputFotoPerfil" accept="image/*" style="width: 100%; font-size: 0.8em; color: var(--text-color);">
             </div>
             <div>
@@ -296,7 +311,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/rastreo.js?v=1"></script>
+<script src="/js/rastreo.js?v=2"></script>
 
 </body>
 </html>

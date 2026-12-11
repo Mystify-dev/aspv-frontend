@@ -53,6 +53,8 @@ async function authFetch(url, options = {}) {
     return res;
 }
 
+const API_URL = 'https://api.aspv.com.mx';
+
 // ==========================================
 // TEMA Y CAPA DE MAPA (OSCURO / CLARO)
 // ==========================================
@@ -63,32 +65,42 @@ let ajustadorSeleccionadoId = null;
 
 function aplicarPreferencias() {
     const temaGuardado = localStorage.getItem('aspv_tema');
-    if (temaGuardado === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-    else document.documentElement.removeAttribute('data-theme');
+    if (temaGuardado === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.classList.add('dark-mode');
+        if (document.body) document.body.classList.add('dark-mode');
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+        document.documentElement.classList.remove('dark-mode');
+        if (document.body) document.body.classList.remove('dark-mode');
+    }
 }
 aplicarPreferencias();
 
 function actualizarCapaMapa() {
-    if (!mapa) return;
+    if (!mapa || typeof L === 'undefined') return;
     const esOscuro = document.documentElement.getAttribute('data-theme') === 'dark';
     const urlTiles = esOscuro
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const opciones = esOscuro
+        ? { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19 }
+        : { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 };
 
     if (capaTiles) mapa.removeLayer(capaTiles);
-    capaTiles = L.tileLayer(urlTiles, {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 19
-    }).addTo(mapa);
+    capaTiles = L.tileLayer(urlTiles, opciones).addTo(mapa);
 }
 
 function cambiarTema(tema) {
     if (tema === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.classList.add('dark-mode');
+        if (document.body) document.body.classList.add('dark-mode');
         localStorage.setItem('aspv_tema', 'dark');
     } else {
         document.documentElement.removeAttribute('data-theme');
+        document.documentElement.classList.remove('dark-mode');
+        if (document.body) document.body.classList.remove('dark-mode');
         localStorage.setItem('aspv_tema', 'light');
     }
     actualizarCapaMapa();
@@ -150,12 +162,22 @@ function construirTooltipHTML(info) {
 // MAPA LEAFLET Y MARCADORES
 // ==========================================
 function inicializarMapa() {
-    mapa = L.map('mapaRastreo', {
-        center: [19.5, -89.5], // Sureste de México (Campeche / Yucatán / Q. Roo / Tabasco)
-        zoom: 7,
-        zoomControl: true
-    });
-    actualizarCapaMapa();
+    try {
+        if (typeof L === 'undefined') {
+            console.error('Leaflet no cargó correctamente.');
+            return;
+        }
+        mapa = L.map('mapaRastreo', {
+            center: [20.9674, -89.5926], // México / Península de Yucatán
+            zoom: 6,
+            zoomControl: true
+        });
+        actualizarCapaMapa();
+        setTimeout(() => { if (mapa) mapa.invalidateSize(); }, 250);
+        window.addEventListener('resize', () => { if (mapa) mapa.invalidateSize(); });
+    } catch (error) {
+        console.error('Error inicializando mapa Leaflet:', error);
+    }
 }
 
 function crearOActualizarMarcador(info) {
@@ -195,32 +217,29 @@ function crearOActualizarMarcador(info) {
 
 async function cargarUbicacionesIniciales() {
     try {
-        const res = await authFetch('https://api.aspv.com.mx/api/ubicacion/ajustadores');
-        if (!res.ok) throw new Error('No se pudieron cargar ubicaciones');
-        const data = await res.json();
-        const lista = Array.isArray(data) ? data : (data.ajustadores || data.ubicaciones || data.data || []);
-
-        lista.forEach(item => {
-            const norm = normalizarUbicacion(item);
-            if (norm) crearOActualizarMarcador(norm);
-        });
-
+        const res = await authFetch(`${API_URL}/api/ubicacion/ajustadores`);
+        if (res.ok) {
+            const data = await res.json();
+            const lista = Array.isArray(data) ? data : (data.ajustadores || data.ubicaciones || data.data || []);
+            lista.forEach(item => {
+                const norm = normalizarUbicacion(item);
+                if (norm) crearOActualizarMarcador(norm);
+            });
+        }
+    } catch (error) {
+        console.error('Error cargando ubicaciones:', error);
+    } finally {
         renderizarListaAjustadores();
         if (marcadoresMap.size > 0) {
             centrarTodosAjustadores();
         }
-    } catch (error) {
-        console.error('Error cargando ubicaciones:', error);
-        const cont = document.getElementById('listaAjustadoresCampo');
-        if (cont && marcadoresMap.size === 0) {
-            cont.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.85em; margin-top:20px;">Sin ubicaciones registradas aún. Esperando señal GPS en vivo...</p>';
-        }
+        if (mapa) setTimeout(() => mapa.invalidateSize(), 150);
     }
 }
 
 function centrarTodosAjustadores() {
     if (!mapa || marcadoresMap.size === 0) {
-        if (mapa) mapa.setView([19.5, -89.5], 7);
+        if (mapa) mapa.setView([20.9674, -89.5926], 6);
         return;
     }
     const coords = Array.from(marcadoresMap.values()).map(e => [e.info.lat, e.info.lng]);
@@ -251,7 +270,9 @@ function renderizarListaAjustadores() {
     const q = (document.getElementById('buscadorRastreo')?.value || '').trim().toLowerCase();
 
     const todos = Array.from(marcadoresMap.values()).map(e => e.info);
-    if (badgeMapa) badgeMapa.innerText = `${todos.length} ajustador(es) ubicados`;
+    if (badgeMapa) {
+        badgeMapa.innerText = todos.length === 1 ? '1 ajustador con GPS activo' : `${todos.length} ajustadores con GPS activo`;
+    }
 
     const filtrados = todos.filter(a =>
         !q || a.nombre.toLowerCase().includes(q) || a.ciudad.toLowerCase().includes(q)
@@ -260,7 +281,7 @@ function renderizarListaAjustadores() {
 
     if (!cont) return;
     if (filtrados.length === 0) {
-        cont.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:0.85em; margin-top:20px;">No hay ajustadores con señal GPS activa.</p>';
+        cont.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:0.85em; margin-top:20px;">${todos.length === 0 ? '0 ajustadores con GPS activo' : 'Sin coincidencias para tu búsqueda'}</p>`;
         return;
     }
 
@@ -289,49 +310,63 @@ function renderizarListaAjustadores() {
 // SOCKET.IO: SALA rastreo-gerencia EN TIEMPO REAL
 // ==========================================
 function inicializarSocketRastreo() {
-    if (typeof io === 'undefined') return;
-    const socket = window.socket || io("https://api.aspv.com.mx", { auth: { token: localStorage.getItem('token') } });
-    window.socket = socket;
-
     const estadoEl = document.getElementById('estadoSocketRastreo');
-
-    const registrarYUnirse = () => {
-        if (miUsuarioIdGbl) socket.emit("registerUser", miUsuarioIdGbl);
-        socket.emit("join", "rastreo-gerencia");
-        socket.emit("unirseRastreo", "rastreo-gerencia");
-        if (estadoEl) {
-            estadoEl.innerText = '🟢 En vivo';
-            estadoEl.style.color = '#2ecc71';
+    try {
+        if (typeof io === 'undefined') {
+            if (estadoEl) { estadoEl.innerText = '⚪ Solo consulta'; estadoEl.style.color = 'var(--text-muted)'; }
+            return;
         }
-    };
+        const socket = window.socket || io(API_URL, { auth: { token: localStorage.getItem('token') } });
+        window.socket = socket;
 
-    socket.on("connect", registrarYUnirse);
-    if (socket.connected) registrarYUnirse();
+        const registrarYUnirse = () => {
+            if (miUsuarioIdGbl) socket.emit("registerUser", miUsuarioIdGbl);
+            socket.emit("join", "rastreo-gerencia");
+            socket.emit("unirseRastreo", "rastreo-gerencia");
+            if (estadoEl) {
+                estadoEl.innerText = '🟢 En vivo';
+                estadoEl.style.color = '#2ecc71';
+            }
+        };
 
-    socket.on("disconnect", () => {
-        if (estadoEl) {
-            estadoEl.innerText = '🔴 Reconectando...';
-            estadoEl.style.color = '#e74c3c';
-        }
-    });
+        socket.on("connect", registrarYUnirse);
+        if (socket.connected) registrarYUnirse();
 
-    socket.on('ubicacion:ajustador-movimiento', (data) => {
-        const norm = normalizarUbicacion(data);
-        if (!norm) return;
-        crearOActualizarMarcador(norm);
-        renderizarListaAjustadores();
-        if (ajustadorSeleccionadoId === norm.id && mapa) {
-            mapa.panTo([norm.lat, norm.lng], { animate: true });
-        }
-    });
+        socket.on("connect_error", () => {
+            if (estadoEl) {
+                estadoEl.innerText = '🟡 En espera de señal';
+                estadoEl.style.color = '#f39c12';
+            }
+        });
 
-    socket.on('nuevaNotificacion', (noti) => {
-        const mensaje = (noti && (noti.Mensaje || noti.mensaje)) || 'Tienes una nueva alerta operativa';
-        mostrarToast(mensaje, 'info');
-        if (window.Notification && Notification.permission === 'granted') {
-            new Notification('ASPV - Nueva Notificación', { body: mensaje });
-        }
-    });
+        socket.on("disconnect", () => {
+            if (estadoEl) {
+                estadoEl.innerText = '🔴 Reconectando...';
+                estadoEl.style.color = '#e74c3c';
+            }
+        });
+
+        socket.on('ubicacion:ajustador-movimiento', (data) => {
+            const norm = normalizarUbicacion(data);
+            if (!norm) return;
+            crearOActualizarMarcador(norm);
+            renderizarListaAjustadores();
+            if (ajustadorSeleccionadoId === norm.id && mapa) {
+                mapa.panTo([norm.lat, norm.lng], { animate: true });
+            }
+        });
+
+        socket.on('nuevaNotificacion', (noti) => {
+            const mensaje = (noti && (noti.Mensaje || noti.mensaje)) || 'Tienes una nueva alerta operativa';
+            mostrarToast(mensaje, 'info');
+            if (window.Notification && Notification.permission === 'granted') {
+                new Notification('ASPV - Nueva Notificación', { body: mensaje });
+            }
+        });
+    } catch (error) {
+        console.error('Error conectando Socket.IO de rastreo:', error);
+        if (estadoEl) { estadoEl.innerText = '🟡 Sin conexión en vivo'; estadoEl.style.color = '#f39c12'; }
+    }
 }
 
 // ==========================================
@@ -387,8 +422,9 @@ if (formPerfil) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    aplicarPreferencias();
     const nombreUI = document.getElementById('nombreUsuarioUI');
-    if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario}`;
+    if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario || 'Usuario'}`;
     inicializarMapa();
     cargarDatosPerfil();
     cargarUbicacionesIniciales();
