@@ -21,6 +21,7 @@
         <!-- Enlaces: Orden unificado para evitar que los botones "brinquen" al cambiar de página -->
         <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;">📊 Panel de Análisis</a>
         <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;">💰 Panel de Pagos</a>
+        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;">🧾 Cobranza y Facturación</a>
         <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;">📁 Mis Expedientes</a>
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
@@ -36,6 +37,10 @@
 
             const rolActual = localStorage.getItem('aspv_rol');
             const esAjustadorActual = localStorage.getItem('aspv_es_ajustador') === '1' || localStorage.getItem('aspv_es_ajustador') === 'true';
+            const nombreNorm = (localStorage.getItem('aspv_nombre') || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+            if (rolActual === 'SuperAdmin' || rolActual === 'Analista de Pagos' || nombreNorm.includes('ELENA') || nombreNorm.includes('LLERGOS')) {
+                mostrarMenu('btnCobranza');
+            }
 
             // TODOS los roles pueden ver el muro
             mostrarMenu('btnMuro');

@@ -1,0 +1,716 @@
+// ==========================================
+// FUNCIÓN GLOBAL: TOASTS ANIMADOS
+// ==========================================
+function mostrarToast(mensaje, tipo = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = `toast ${tipo}`;
+    let icono = 'ℹ️';
+    if (tipo === 'success') icono = '✅';
+    if (tipo === 'error') icono = '❌';
+    if (tipo === 'warning') icono = '⚠️';
+    toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
+}
+
+// ==========================================
+// SEGURIDAD Y CONTROL DE ACCESO (ELENA, JOSÉ LLERGOS Y SUPERADMIN)
+// ==========================================
+const rolUsuario = localStorage.getItem('aspv_rol');
+const nombreUsuario = localStorage.getItem('aspv_nombre') || '';
+const miUsuarioIdGbl = localStorage.getItem('aspv_id');
+const nombreNormalizado = nombreUsuario.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+
+const permitidoCobranza = rolUsuario === 'SuperAdmin' ||
+    rolUsuario === 'Analista de Pagos' ||
+    nombreNormalizado.includes('ELENA') ||
+    nombreNormalizado.includes('LLERGOS');
+
+if (!rolUsuario || !permitidoCobranza) {
+    window.location.href = 'login.html';
+}
+
+function cerrarSesion() {
+    localStorage.clear();
+    window.location.href = 'login.html';
+}
+
+async function authFetch(url, options = {}) {
+    const headers = {
+        ...(options.headers || {}),
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+    };
+    const res = await fetch(url, { ...options, headers });
+    if (res.status === 401) {
+        localStorage.clear();
+        window.location.href = 'login.html';
+        throw new Error('Sesión expirada');
+    }
+    return res;
+}
+
+// ==========================================
+// ACCESIBILIDAD Y UTILIDADES
+// ==========================================
+function aplicarPreferencias() {
+    const temaGuardado = localStorage.getItem('aspv_tema');
+    const textoGuardado = localStorage.getItem('aspv_texto');
+    if (temaGuardado === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    if (textoGuardado) document.documentElement.setAttribute('data-text', textoGuardado);
+}
+aplicarPreferencias();
+
+function cambiarTema(tema) {
+    if (tema === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        localStorage.setItem('aspv_tema', 'dark');
+    } else {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.setItem('aspv_tema', 'light');
+    }
+}
+function cambiarTexto(tamano) {
+    document.documentElement.setAttribute('data-text', tamano);
+    localStorage.setItem('aspv_texto', tamano);
+}
+
+const fmtMXN = (valor) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(valor) || 0);
+
+function formatearFechaDDMMYYYY(fecha) {
+    if (!fecha) return '-';
+    const str = String(fecha).trim();
+    const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (matchISO) return `${matchISO[3]}/${matchISO[2]}/${matchISO[1]}`;
+    const matchMX = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (matchMX) return str;
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+function parsearFechaDDMMYYYYaISO(fechaTxt) {
+    const str = String(fechaTxt || '').trim();
+    if (!str) return null;
+    const m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+    return null;
+}
+
+// ==========================================
+// DATOS GLOBALES DE COBRANZA Y EXPEDIENTES
+// ==========================================
+let baseCobranza = [];
+let baseExpedientes = [];
+let cobranzaFiltrada = [];
+let siniestrosSeleccionadosFactura = [];
+
+function normalizarRegistroCobranza(r) {
+    return {
+        id: r.ID ?? r.CobranzaID ?? r.FacturaID ?? r.id,
+        clave: r.Clave ?? r.clave ?? r.CLAVE ?? '',
+        fechaFactura: r.FechaFactura ?? r.fecha_factura ?? r.fechaFactura ?? '',
+        compania: (r.Compania ?? r.compania ?? r.Seguro ?? r.COMPAÑÍA ?? '').toUpperCase(),
+        siniestro: (r.Siniestro ?? r.siniestro ?? r.FolioAseguradora ?? r.SINIESTRO ?? '').toUpperCase(),
+        ajusteId: r.AjusteID ?? r.ajuste_id ?? r.ajusteId ?? null,
+        ajustesIds: r.AjustesIDs ?? r.ajustes_ids ?? r.siniestros_ids ?? [],
+        factura: (r.Factura ?? r.factura ?? r.FACTURA ?? '').toUpperCase(),
+        folioFiscal: (r.FolioFiscal ?? r.folio_fiscal ?? r.UUID ?? r.uuid ?? '').toUpperCase(),
+        km: parseFloat(r.KM ?? r.Kilometros ?? r.km ?? 0) || 0,
+        subtotal: parseFloat(r.Subtotal ?? r.subtotal ?? 0) || 0,
+        iva: parseFloat(r.IVA ?? r.iva ?? 0) || 0,
+        total: parseFloat(r.Total ?? r.total ?? 0) || 0,
+        tramite: (r.Tramite ?? r.tramite ?? '').toUpperCase(),
+        analista: (r.Analista ?? r.analista ?? '').toUpperCase(),
+        sipac: (r.Sipac ?? r.SIPAC ?? r.sipac ?? '').toUpperCase(),
+        estatus: (r.Estatus ?? r.estatus ?? 'PENDIENTE').toUpperCase(),
+        fechaPago: r.FechaPago ?? r.fecha_pago ?? r.fechaPago ?? '',
+        numeroTransaccion: (r.NumeroTransaccion ?? r.numero_transaccion ?? r.transaccion ?? '').toUpperCase(),
+        complemento: (r.Complemento ?? r.complemento ?? '').toUpperCase(),
+        observaciones: r.Observaciones ?? r.observaciones ?? '',
+        evidenciaCompleta: r.EvidenciaCompleta ?? r.evidencia_completa ?? null,
+        totalFotos: r.TotalFotos ?? r.total_fotos ?? null
+    };
+}
+
+function evaluarIndicadorExpediente(reg) {
+    // 1. Si el backend ya entrega EvidenciaCompleta o TotalFotos
+    if (reg.evidenciaCompleta === true || reg.evidenciaCompleta === 1) {
+        return { ok: true, title: 'Expediente completo (15+ fotos y documentos)' };
+    }
+    if (reg.evidenciaCompleta === false || reg.evidenciaCompleta === 0) {
+        return { ok: false, title: 'Falta evidencia o documentos pendientes del ajustador' };
+    }
+
+    // 2. Cruzar con lista de expedientes cargada
+    const exp = baseExpedientes.find(e =>
+        (reg.ajusteId && String(e.AjusteID) === String(reg.ajusteId)) ||
+        (reg.siniestro && (
+            String(e.FolioAseguradora || '').toUpperCase() === reg.siniestro ||
+            `SIN-${String(e.AjusteID).padStart(3, '0')}` === reg.siniestro
+        ))
+    );
+
+    if (!exp) {
+        return { ok: null, title: 'Sin expediente vinculado en lista' };
+    }
+
+    const fotosCount = Number(exp.TotalFotos ?? exp.total_fotos ?? exp.CantidadFotos ?? -1);
+    const docsPendientes = Number(exp.DocumentosPendientes ?? exp.docs_pendientes ?? 0);
+
+    if (fotosCount >= 0) {
+        if (fotosCount >= 15 && docsPendientes === 0) {
+            return { ok: true, title: `Expediente completo (${fotosCount} fotos y documentos OK)` };
+        }
+        return { ok: false, title: `Evidencia incompleta (${fotosCount}/15 fotos${docsPendientes > 0 ? `, ${docsPendientes} docs pendientes` : ''})` };
+    }
+
+    if (exp.Estado === 'Concluido') {
+        return { ok: true, title: 'Expediente concluido y validado por auditoría' };
+    }
+    return { ok: false, title: `Expediente en estado "${exp.Estado}" — revisar evidencia/documentos` };
+}
+
+async function cargarDatosCobranza() {
+    try {
+        const [resCobranza, resExp] = await Promise.all([
+            authFetch('https://api.aspv.com.mx/api/cobranza').catch(() => null),
+            authFetch('https://api.aspv.com.mx/api/lista-expedientes').catch(() => null)
+        ]);
+
+        if (resExp && resExp.ok) {
+            const dataExp = await resExp.json();
+            baseExpedientes = Array.isArray(dataExp) ? dataExp : [];
+        }
+
+        if (resCobranza && resCobranza.ok) {
+            const dataCob = await resCobranza.json();
+            const lista = Array.isArray(dataCob) ? dataCob : (dataCob.facturas || dataCob.data || []);
+            baseCobranza = lista.map(normalizarRegistroCobranza);
+        } else {
+            baseCobranza = [];
+        }
+
+        aplicarFiltrosCobranza();
+    } catch (error) {
+        console.error("Error cargando cobranza:", error);
+        const tbody = document.getElementById('tbodyCobranza');
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:#e74c3c;">Error al conectar con el módulo de cobranza.</td></tr>';
+        }
+    }
+}
+
+function aplicarFiltrosCobranza() {
+    const q = (document.getElementById('buscadorCobranza')?.value || '').trim().toLowerCase();
+    const comp = (document.getElementById('filtroCompania')?.value || '').toUpperCase();
+    const est = (document.getElementById('filtroEstatus')?.value || 'TODOS').toUpperCase();
+
+    cobranzaFiltrada = baseCobranza.filter(r => {
+        if (comp && r.compania !== comp) return false;
+        if (est !== 'TODOS' && r.estatus !== est) return false;
+        if (q) {
+            const haystack = `${r.clave} ${r.compania} ${r.siniestro} ${r.factura} ${r.folioFiscal} ${r.tramite} ${r.analista} ${r.observaciones}`.toLowerCase();
+            if (!haystack.includes(q)) return false;
+        }
+        return true;
+    });
+
+    actualizarKPIsCobranza(cobranzaFiltrada);
+    renderizarTablaCobranza(cobranzaFiltrada);
+}
+
+function limpiarFiltrosCobranza() {
+    document.getElementById('buscadorCobranza').value = '';
+    document.getElementById('filtroCompania').value = '';
+    document.getElementById('filtroEstatus').value = 'TODOS';
+    aplicarFiltrosCobranza();
+}
+
+function actualizarKPIsCobranza(lista) {
+    const activas = lista.filter(r => r.estatus !== 'CANCELADO');
+    const pagadas = lista.filter(r => r.estatus === 'PAGADO');
+    const pendientes = lista.filter(r => r.estatus === 'PENDIENTE');
+    const incidencias = lista.filter(r => r.estatus === 'PENALIZACION' || r.estatus === 'CANCELADO');
+
+    const sum = (arr) => arr.reduce((acc, r) => acc + (Number(r.total) || 0), 0);
+
+    document.getElementById('kpiFacturado').innerText = fmtMXN(sum(activas));
+    document.getElementById('kpiFacturadoSub').innerText = `${activas.length} factura(s) activa(s)`;
+
+    document.getElementById('kpiPagado').innerText = fmtMXN(sum(pagadas));
+    document.getElementById('kpiPagadoSub').innerText = `${pagadas.length} pagada(s)`;
+
+    document.getElementById('kpiPendiente').innerText = fmtMXN(sum(pendientes));
+    document.getElementById('kpiPendienteSub').innerText = `${pendientes.length} por cobrar`;
+
+    document.getElementById('kpiPenalizado').innerText = fmtMXN(sum(incidencias));
+    document.getElementById('kpiPenalizadoSub').innerText = `${incidencias.length} incidencia(s)`;
+}
+
+function renderizarTablaCobranza(lista) {
+    const tbody = document.getElementById('tbodyCobranza');
+    const contador = document.getElementById('contadorRegistrosCobranza');
+    if (contador) contador.innerText = `${lista.length} registro(s)`;
+    if (!tbody) return;
+
+    if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:var(--text-muted);">No hay facturas registradas con los filtros actuales.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = lista.map(r => {
+        const claseBadge = r.estatus === 'PAGADO' ? 'badge-pagado'
+            : (r.estatus === 'PENALIZACION' ? 'badge-penalizacion'
+                : (r.estatus === 'CANCELADO' ? 'badge-cancelado' : 'badge-pendiente'));
+        const claseFila = r.estatus === 'CANCELADO' ? 'row-cancelado' : '';
+
+        const ind = evaluarIndicadorExpediente(r);
+        const iconoExp = ind.ok === true
+            ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🟢</span>`
+            : (ind.ok === false
+                ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🔴</span>`
+                : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">⚪</span>`);
+
+        const uuidCorto = r.folioFiscal ? (r.folioFiscal.length > 14 ? `${r.folioFiscal.slice(0, 8)}…${r.folioFiscal.slice(-4)}` : r.folioFiscal) : '-';
+        const obsCompleta = [
+            r.numeroTransaccion ? `[TX: ${r.numeroTransaccion}]` : '',
+            r.observaciones || ''
+        ].filter(Boolean).join(' ');
+
+        return `
+            <tr class="${claseFila}">
+                <td style="font-weight: bold;">${r.clave || '-'}</td>
+                <td>${formatearFechaDDMMYYYY(r.fechaFactura)}</td>
+                <td>${r.compania || '-'}</td>
+                <td>${iconoExp}<strong>${r.siniestro || '-'}</strong></td>
+                <td style="font-weight: bold; color: var(--primary-color);">${r.factura || '-'}</td>
+                <td title="${r.folioFiscal || ''}" style="font-family: monospace; color: var(--text-muted);">${uuidCorto}</td>
+                <td style="text-align: right;">${r.km > 0 ? `${r.km} km` : '0'}</td>
+                <td style="text-align: right;">${fmtMXN(r.subtotal)}</td>
+                <td style="text-align: right;">${fmtMXN(r.iva)}</td>
+                <td style="text-align: right; font-weight: bold;">${fmtMXN(r.total)}</td>
+                <td>${r.tramite || '-'}</td>
+                <td>${r.analista || '-'}</td>
+                <td>${r.sipac || '-'}</td>
+                <td class="no-strike"><span class="badge-estatus ${claseBadge}">${r.estatus}</span></td>
+                <td>${r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-'}</td>
+                <td>${r.complemento || '-'}</td>
+                <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obsCompleta || '-'}</td>
+                <td class="no-strike" style="text-align: center;">
+                    <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                        💳 Conciliar
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// ==========================================
+// EXPORTAR EXCEL COBRANZA (17 COLUMNAS OFICIALES)
+// ==========================================
+async function exportarExcelCobranza() {
+    const comp = document.getElementById('filtroCompania')?.value || '';
+    const est = document.getElementById('filtroEstatus')?.value || 'TODOS';
+    const q = document.getElementById('buscadorCobranza')?.value || '';
+
+    mostrarToast("⏳ Generando Excel oficial de cobranza...", "info");
+
+    // 1. Intentar descarga directa del backend si el endpoint existe
+    try {
+        const params = new URLSearchParams({ compania: comp, estatus: est, q });
+        const res = await authFetch(`https://api.aspv.com.mx/api/cobranza/exportar-excel?${params.toString()}`);
+        if (res.ok && (res.headers.get('content-type') || '').includes('spreadsheet')) {
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Cobranza_ASPV_${formatearFechaDDMMYYYY(new Date()).replace(/\//g, '-')}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+            mostrarToast("✅ Excel de cobranza descargado.", "success");
+            return;
+        }
+    } catch (e) {}
+
+    // 2. Fallback cliente con SheetJS respetando exactamente las 17 columnas oficiales
+    if (typeof XLSX === 'undefined') {
+        return mostrarToast("❌ No se pudo cargar el generador de Excel.", "error");
+    }
+
+    const filas = cobranzaFiltrada.map(r => ({
+        'CLAVE': r.clave || '',
+        'FECHA FACTURA': formatearFechaDDMMYYYY(r.fechaFactura),
+        'COMPAÑÍA': r.compania || '',
+        'SINIESTRO': r.siniestro || '',
+        'FACTURA': r.factura || '',
+        'FOLIO FISCAL': r.folioFiscal || '',
+        'KM': r.km || 0,
+        'SUBTOTAL': r.subtotal || 0,
+        'IVA': r.iva || 0,
+        'TOTAL': r.total || 0,
+        'TRAMITE': r.tramite || '',
+        'ANALISTA': r.analista || '',
+        'SIPAC': r.sipac || '',
+        'ESTATUS': r.estatus || 'PENDIENTE',
+        'FECHA DE PAGO': r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '',
+        'COMPLEMENTO': r.complemento || '',
+        'OBSERVACIONES': [r.numeroTransaccion ? `[TX: ${r.numeroTransaccion}]` : '', r.observaciones || ''].filter(Boolean).join(' ')
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(filas, {
+        header: ['CLAVE', 'FECHA FACTURA', 'COMPAÑÍA', 'SINIESTRO', 'FACTURA', 'FOLIO FISCAL', 'KM', 'SUBTOTAL', 'IVA', 'TOTAL', 'TRAMITE', 'ANALISTA', 'SIPAC', 'ESTATUS', 'FECHA DE PAGO', 'COMPLEMENTO', 'OBSERVACIONES']
+    });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Cobranza ASPV');
+    XLSX.writeFile(wb, `Cobranza_ASPV_${formatearFechaDDMMYYYY(new Date()).replace(/\//g, '-')}.xlsx`);
+    mostrarToast("✅ Excel de cobranza exportado (17 columnas).", "success");
+}
+
+// ==========================================
+// MODAL 1: REGISTRAR FACTURA + LECTURA DE XML CFDI
+// ==========================================
+function abrirModalRegistrarFactura() {
+    const form = document.getElementById('formRegistrarFactura');
+    if (form) form.reset();
+    siniestrosSeleccionadosFactura = [];
+    document.getElementById('facFecha').value = formatearFechaDDMMYYYY(new Date());
+    renderizarListaSiniestrosModal('');
+    renderizarChipsSiniestros();
+    document.getElementById('modalRegistrarFactura').style.display = 'flex';
+}
+
+function cerrarModalRegistrarFactura() {
+    document.getElementById('modalRegistrarFactura').style.display = 'none';
+}
+
+function recalcularMontosFactura() {
+    const sub = parseFloat(document.getElementById('facSubtotal').value) || 0;
+    const iva = Number((sub * 0.16).toFixed(2));
+    const total = Number((sub + iva).toFixed(2));
+    document.getElementById('facIva').value = iva.toFixed(2);
+    document.getElementById('facTotal').value = total.toFixed(2);
+}
+
+// Lector de XML CFDI (3.3 y 4.0) en navegador
+const inputXmlFactura = document.getElementById('inputXmlFactura');
+if (inputXmlFactura) {
+    inputXmlFactura.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(ev.target.result, 'text/xml');
+                const comprobante = xmlDoc.getElementsByTagNameNS('*', 'Comprobante')[0] || xmlDoc.getElementsByTagName('cfdi:Comprobante')[0];
+                const timbre = xmlDoc.getElementsByTagNameNS('*', 'TimbreFiscalDigital')[0] || xmlDoc.getElementsByTagName('tfd:TimbreFiscalDigital')[0];
+                const impuestos = xmlDoc.getElementsByTagNameNS('*', 'Impuestos');
+
+                if (!comprobante) {
+                    return mostrarToast("⚠️ El XML no parece ser un CFDI válido.", "warning");
+                }
+
+                const serie = comprobante.getAttribute('Serie') || '';
+                const folio = comprobante.getAttribute('Folio') || '';
+                const fecha = comprobante.getAttribute('Fecha') || '';
+                const subTotal = parseFloat(comprobante.getAttribute('SubTotal') || '0') || 0;
+                const total = parseFloat(comprobante.getAttribute('Total') || '0') || 0;
+
+                let iva = 0;
+                for (let i = 0; i < impuestos.length; i++) {
+                    const tras = impuestos[i].getAttribute('TotalImpuestosTrasladados');
+                    if (tras !== null) {
+                        iva = parseFloat(tras) || 0;
+                        break;
+                    }
+                }
+                if (iva === 0 && subTotal > 0) {
+                    iva = Number((subTotal * 0.16).toFixed(2));
+                }
+
+                const uuid = timbre ? (timbre.getAttribute('UUID') || '') : '';
+                const numFactura = [serie, folio].filter(Boolean).join('-').toUpperCase();
+
+                if (numFactura) document.getElementById('facNumero').value = numFactura;
+                if (uuid) document.getElementById('facUuid').value = uuid.toUpperCase();
+                if (fecha) document.getElementById('facFecha').value = formatearFechaDDMMYYYY(fecha);
+                if (subTotal > 0) document.getElementById('facSubtotal').value = subTotal.toFixed(2);
+                document.getElementById('facIva').value = iva.toFixed(2);
+                document.getElementById('facTotal').value = (total > 0 ? total : (subTotal + iva)).toFixed(2);
+
+                mostrarToast("✅ XML leído: Factura, UUID, Fecha y montos autocompletados.", "success");
+            } catch (err) {
+                mostrarToast("❌ No se pudo leer el archivo XML.", "error");
+            }
+        };
+        reader.readAsText(file);
+    });
+}
+
+function renderizarListaSiniestrosModal(filtro) {
+    const cont = document.getElementById('listaSiniestrosSeleccion');
+    if (!cont) return;
+    const q = filtro.trim().toLowerCase();
+
+    const candidatos = baseExpedientes.filter(exp => {
+        const texto = `SIN-${String(exp.AjusteID).padStart(3, '0')} ${exp.FolioAseguradora || ''} ${exp.Seguro || ''} ${exp.nombre_asegurado || exp.NombreAsegurado || ''}`.toLowerCase();
+        return q === '' || texto.includes(q);
+    }).slice(0, 40);
+
+    if (candidatos.length === 0) {
+        cont.innerHTML = '<div style="padding: 10px; text-align: center; font-size: 0.8em; color: var(--text-muted);">No hay expedientes coincidentes.</div>';
+        return;
+    }
+
+    cont.innerHTML = candidatos.map(exp => {
+        const checked = siniestrosSeleccionadosFactura.some(s => String(s.AjusteID) === String(exp.AjusteID));
+        const folio = exp.FolioAseguradora || `SIN-${String(exp.AjusteID).padStart(3, '0')}`;
+        return `
+            <label class="sin-selector-item">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
+                <span style="flex: 1;"><strong>${folio}</strong> — ${exp.Seguro || 'N/A'} (${exp.Kilometros || 0} km) • <span style="color: var(--text-muted);">${exp.Estado}</span></span>
+            </label>
+        `;
+    }).join('');
+}
+
+function toggleSiniestroFactura(ajusteId) {
+    const idx = siniestrosSeleccionadosFactura.findIndex(s => String(s.AjusteID) === String(ajusteId));
+    if (idx > -1) {
+        siniestrosSeleccionadosFactura.splice(idx, 1);
+    } else {
+        const exp = baseExpedientes.find(e => String(e.AjusteID) === String(ajusteId));
+        if (exp) siniestrosSeleccionadosFactura.push(exp);
+    }
+    renderizarChipsSiniestros();
+
+    if (siniestrosSeleccionadosFactura.length > 0) {
+        const folios = siniestrosSeleccionadosFactura.map(s => s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`);
+        document.getElementById('facSiniestro').value = folios.join(', ').toUpperCase();
+        const sumaKm = siniestrosSeleccionadosFactura.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
+        document.getElementById('facKm').value = sumaKm;
+
+        const primeraComp = (siniestrosSeleccionadosFactura[0].Seguro || '').toUpperCase();
+        const selComp = document.getElementById('facCompania');
+        if (selComp && Array.from(selComp.options).some(o => o.value === primeraComp)) {
+            selComp.value = primeraComp;
+        }
+    }
+}
+
+function renderizarChipsSiniestros() {
+    const cont = document.getElementById('chipsSiniestrosSeleccionados');
+    if (!cont) return;
+    cont.innerHTML = siniestrosSeleccionadosFactura.map(s => {
+        const folio = s.FolioAseguradora || `SIN-${String(s.AjusteID).padStart(3, '0')}`;
+        return `<span class="sin-chip">${folio} <button type="button" onclick="toggleSiniestroFactura(${s.AjusteID})" style="background:none;border:none;color:#e74c3c;cursor:pointer;font-weight:bold;">×</button></span>`;
+    }).join('');
+}
+
+const buscadorSinModal = document.getElementById('buscadorSiniestrosModal');
+if (buscadorSinModal) {
+    buscadorSinModal.addEventListener('input', (e) => renderizarListaSiniestrosModal(e.target.value));
+}
+
+const formRegistrarFactura = document.getElementById('formRegistrarFactura');
+if (formRegistrarFactura) {
+    formRegistrarFactura.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('facFecha').value);
+        if (!fechaISO) return mostrarToast("⚠️ Fecha de factura debe tener formato DD/MM/YYYY.", "warning");
+
+        const formData = new FormData();
+        formData.append('clave', document.getElementById('facClave').value.trim().toUpperCase());
+        formData.append('fecha_factura', fechaISO);
+        formData.append('compania', document.getElementById('facCompania').value.toUpperCase());
+        formData.append('siniestro', document.getElementById('facSiniestro').value.trim().toUpperCase());
+        formData.append('siniestros_ids', JSON.stringify(siniestrosSeleccionadosFactura.map(s => s.AjusteID)));
+        if (siniestrosSeleccionadosFactura.length === 1) {
+            formData.append('ajuste_id', siniestrosSeleccionadosFactura[0].AjusteID);
+        }
+        formData.append('factura', document.getElementById('facNumero').value.trim().toUpperCase());
+        formData.append('folio_fiscal', document.getElementById('facUuid').value.trim().toUpperCase());
+        formData.append('km', document.getElementById('facKm').value || 0);
+        formData.append('subtotal', document.getElementById('facSubtotal').value || 0);
+        formData.append('iva', document.getElementById('facIva').value || 0);
+        formData.append('total', document.getElementById('facTotal').value || 0);
+        formData.append('tramite', document.getElementById('facTramite').value.trim().toUpperCase());
+        formData.append('analista', document.getElementById('facAnalista').value.trim().toUpperCase());
+        formData.append('sipac', document.getElementById('facSipac').value.trim().toUpperCase());
+        formData.append('estatus', 'PENDIENTE');
+        formData.append('observaciones', document.getElementById('facObservaciones').value.trim());
+
+        const xmlFile = document.getElementById('inputXmlFactura').files[0];
+        const pdfFile = document.getElementById('inputPdfFactura').files[0];
+        if (xmlFile) formData.append('xml', xmlFile);
+        if (pdfFile) formData.append('pdf', pdfFile);
+
+        try {
+            const res = await authFetch('https://api.aspv.com.mx/api/cobranza', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                mostrarToast("✅ Factura registrada exitosamente.", "success");
+                cerrarModalRegistrarFactura();
+                cargarDatosCobranza();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                mostrarToast(`❌ Error al registrar: ${err.error || 'Verifica los datos.'}`, "error");
+            }
+        } catch (error) {
+            mostrarToast("❌ Error de conexión al registrar factura.", "error");
+        }
+    });
+}
+
+// ==========================================
+// MODAL 2: ACTUALIZAR COBRO / CONCILIACIÓN
+// ==========================================
+function abrirModalConciliar(id) {
+    const reg = baseCobranza.find(r => String(r.id) === String(id));
+    if (!reg) return;
+
+    document.getElementById('conciliarId').value = reg.id;
+    document.getElementById('conciliarSubtitulo').innerText = `Factura ${reg.factura || reg.id} — ${reg.compania} (${fmtMXN(reg.total)})`;
+    document.getElementById('conciliarEstatus').value = reg.estatus || 'PENDIENTE';
+    document.getElementById('conciliarFechaPago').value = reg.fechaPago ? formatearFechaDDMMYYYY(reg.fechaPago) : '';
+    document.getElementById('conciliarTransaccion').value = reg.numeroTransaccion || '';
+    document.getElementById('conciliarComplemento').value = reg.complemento || '';
+    document.getElementById('conciliarObservaciones').value = reg.observaciones || '';
+
+    document.getElementById('modalConciliarCobro').style.display = 'flex';
+}
+
+function cerrarModalConciliar() {
+    document.getElementById('modalConciliarCobro').style.display = 'none';
+}
+
+function ponerFechaHoyPago() {
+    document.getElementById('conciliarFechaPago').value = formatearFechaDDMMYYYY(new Date());
+}
+
+const formConciliarCobro = document.getElementById('formConciliarCobro');
+if (formConciliarCobro) {
+    formConciliarCobro.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('conciliarId').value;
+        const fechaPagoRaw = document.getElementById('conciliarFechaPago').value.trim();
+        const fechaPagoISO = fechaPagoRaw ? parsearFechaDDMMYYYYaISO(fechaPagoRaw) : null;
+        if (fechaPagoRaw && !fechaPagoISO) {
+            return mostrarToast("⚠️ Fecha de pago debe tener formato DD/MM/YYYY.", "warning");
+        }
+
+        const payload = {
+            estatus: document.getElementById('conciliarEstatus').value,
+            fecha_pago: fechaPagoISO,
+            numero_transaccion: document.getElementById('conciliarTransaccion').value.trim().toUpperCase(),
+            complemento: document.getElementById('conciliarComplemento').value.trim().toUpperCase(),
+            observaciones: document.getElementById('conciliarObservaciones').value.trim()
+        };
+
+        try {
+            const res = await authFetch(`https://api.aspv.com.mx/api/cobranza/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                mostrarToast("✅ Cobro y conciliación actualizados.", "success");
+                cerrarModalConciliar();
+                cargarDatosCobranza();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                mostrarToast(`❌ Error al actualizar: ${err.error || 'Intenta nuevamente.'}`, "error");
+            }
+        } catch (error) {
+            mostrarToast("❌ Error de conexión al actualizar cobro.", "error");
+        }
+    });
+}
+
+// ==========================================
+// PERFIL DE USUARIO Y SOCKET.IO
+// ==========================================
+async function cargarDatosPerfil() {
+    if (!miUsuarioIdGbl) return;
+    try {
+        const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`);
+        if (res.ok) {
+            const perfil = await res.json();
+            const avatarUrl = perfil.FotoPerfil ? `https://api.aspv.com.mx/${perfil.FotoPerfil}` : 'assets/img/LogoASPV.jpg';
+            const avatarHeader = document.getElementById('avatarHeader');
+            if (avatarHeader) avatarHeader.src = avatarUrl;
+            const previewFoto = document.getElementById('previewFotoPerfil');
+            if (previewFoto) previewFoto.src = avatarUrl;
+            const correoInput = document.getElementById('correoPerfil');
+            if (correoInput) correoInput.value = perfil.Correo;
+            const telInput = document.getElementById('telefonoPerfil');
+            if (telInput) telInput.value = perfil.Telefono || '';
+        }
+    } catch (error) {}
+}
+
+function abrirModalPerfil() { const m = document.getElementById('modalPerfil'); if (m) m.style.display = 'flex'; }
+function cerrarModalPerfil() { const m = document.getElementById('modalPerfil'); if (m) m.style.display = 'none'; }
+
+const inputFoto = document.getElementById('inputFotoPerfil');
+if (inputFoto) {
+    inputFoto.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(ev) { document.getElementById('previewFotoPerfil').src = ev.target.result; };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    });
+}
+
+const formPerfil = document.getElementById('formPerfil');
+if (formPerfil) {
+    formPerfil.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData();
+        formData.append('telefono', document.getElementById('telefonoPerfil').value.trim());
+        const foto = document.getElementById('inputFotoPerfil').files[0];
+        if (foto) formData.append('fotoPerfil', foto);
+        try {
+            const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
+            if (res.ok) { mostrarToast("✅ Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
+        } catch (error) {}
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const nombreUI = document.getElementById('nombreUsuarioUI');
+    if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario}`;
+    cargarDatosPerfil();
+    cargarDatosCobranza();
+});
+
+if (typeof io !== 'undefined') {
+    const socket = window.socket || io("https://api.aspv.com.mx", { auth: { token: localStorage.getItem('token') } });
+    window.socket = socket;
+
+    const registrarUsuarioSocket = () => {
+        const uid = localStorage.getItem('aspv_id');
+        if (uid) socket.emit("registerUser", uid);
+    };
+    socket.on("connect", registrarUsuarioSocket);
+    if (socket.connected) registrarUsuarioSocket();
+
+    socket.on('nuevaNotificacion', (noti) => {
+        const mensaje = (noti && (noti.Mensaje || noti.mensaje)) || 'Tienes una nueva alerta operativa';
+        mostrarToast(mensaje, 'info');
+        if (window.Notification && Notification.permission === 'granted') {
+            new Notification('ASPV - Nueva Notificación', { body: mensaje });
+        }
+    });
+}
