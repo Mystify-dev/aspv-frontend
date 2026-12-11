@@ -26,10 +26,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const temaGuardado = localStorage.getItem('aspv_tema');
-    const textoGuardado = localStorage.getItem('aspv_texto');
+    const escalaGuardada = parseInt(localStorage.getItem('aspv_font_scale') || '100', 10);
     if (temaGuardado === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
-    if (textoGuardado) document.documentElement.setAttribute('data-text', textoGuardado);
+    if (!isNaN(escalaGuardada) && escalaGuardada >= 90 && escalaGuardada <= 150) {
+        document.documentElement.style.fontSize = `${(16 * escalaGuardada) / 100}px`;
+    }
 
     // ---------------------------------------------------------
     // -1. MOSTRAR LA SESIÓN ACTUAL EN LA BARRA LATERAL

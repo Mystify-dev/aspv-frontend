@@ -7,7 +7,7 @@
     --primary-hover: #1e40af;
     --panel-bg: #f3f4f6;
     --border-color: #e5e7eb;
-    --base-font-size: 14px;
+    --base-font-size: 0.875rem;
 }
 
 /* Variables de Tema Oscuro */
@@ -21,9 +21,39 @@
     --border-color: #333333;
 }
 
-/* Clases de Accesibilidad */
-[data-text="grande"] { --base-font-size: 16px; }
-[data-text="enorme"] { --base-font-size: 18px; }
+/* Escalado tipográfico relativo (regulador de accesibilidad) */
+input, select, textarea, button {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+button {
+    flex-shrink: 0;
+}
+
+.font-scale-control {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--panel-bg);
+}
+
+.font-scale-slider {
+    width: 100%;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+    margin: 2px 0;
+}
+
+.font-scale-labels {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    color: var(--text-muted);
+    font-weight: bold;
+    line-height: 1;
+    margin-top: 2px;
+}
 
 /* Reseteo y Base */
 * {

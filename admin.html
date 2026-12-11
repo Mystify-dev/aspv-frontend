@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Gerencia y Usuarios</title>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=3">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
 </head>
@@ -88,12 +88,40 @@
 
         <div style="margin-top: 40px;">
             <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 8px;">Apariencia:</p>
-            <div style="display: flex; gap: 5px;">
-                <button onclick="cambiarTema('light')" style="cursor: pointer; padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">☀️</button>
-                <button onclick="cambiarTema('dark')" style="cursor: pointer; padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">🌙</button>
-                <button onclick="cambiarTexto('normal')" style="cursor: pointer; padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color); font-weight: bold;">A</button>
-                <button onclick="cambiarTexto('grande')" style="cursor: pointer; padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color); font-weight: bold;">A+</button>
+            <div style="display: flex; gap: 5px; margin-bottom: 12px;">
+                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">☀️</button>
+                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">🌙</button>
             </div>
+            <div class="font-scale-control">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 0.78em; color: var(--text-muted);">Tamaño de texto</span>
+                    <strong id="valorEscalaTexto" style="font-size: 0.78em; color: var(--primary-color);">100%</strong>
+                </div>
+                <input type="range" id="sliderTamanoTexto" class="font-scale-slider" min="0" max="5" step="1" value="1" oninput="aplicarEscalaTexto(this.value)" aria-label="Tamaño de texto">
+                <div class="font-scale-labels">
+                    <span style="font-size: 0.75em;">A</span>
+                    <span style="font-size: 0.95em;">A</span>
+                    <span style="font-size: 1.2em;">A</span>
+                </div>
+            </div>
+            <script>
+                window.ESCALAS_TEXTO = [90, 100, 110, 120, 135, 150];
+                window.aplicarEscalaTexto = function(indice) {
+                    const idx = Math.max(0, Math.min(window.ESCALAS_TEXTO.length - 1, Number(indice)));
+                    const pct = window.ESCALAS_TEXTO[idx];
+                    document.documentElement.style.fontSize = ((16 * pct) / 100) + 'px';
+                    localStorage.setItem('aspv_font_scale', String(pct));
+                    const lbl = document.getElementById('valorEscalaTexto');
+                    const sld = document.getElementById('sliderTamanoTexto');
+                    if (lbl) lbl.innerText = pct + '%';
+                    if (sld) sld.value = String(idx);
+                };
+                (function() {
+                    const guardado = parseInt(localStorage.getItem('aspv_font_scale') || '100', 10);
+                    const idx = window.ESCALAS_TEXTO.indexOf(guardado);
+                    window.aplicarEscalaTexto(idx >= 0 ? idx : 1);
+                })();
+            </script>
         </div>
     </nav>
 </aside>
