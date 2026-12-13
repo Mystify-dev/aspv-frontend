@@ -297,11 +297,11 @@
 
         <!-- Leyenda rápida -->
         <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px; font-size: 0.8em; color: var(--text-muted);">
+            <span><span class="cat-dot" style="background: #2563eb;"></span> Evento / Reunión</span>
+            <span><span class="cat-dot" style="background: #f59e0b;"></span> Recordatorio</span>
             <span><span class="cat-dot" style="background: #3498db;"></span> Siniestro (En Ajuste)</span>
-            <span><span class="cat-dot" style="background: #f39c12;"></span> Siniestro (En Análisis)</span>
+            <span><span class="cat-dot" style="background: #e67e22;"></span> Siniestro (En Análisis)</span>
             <span><span class="cat-dot" style="background: #2ecc71;"></span> Siniestro (Concluido)</span>
-            <span><span class="cat-dot" style="background: #9b59b6;"></span> Evento / Reunión</span>
-            <span><span class="cat-dot" style="background: #e74c3c;"></span> Recordatorio / Urgente</span>
         </div>
 
         <!-- Aquí es donde la librería dibujará el calendario mágicamente -->
@@ -317,8 +317,8 @@
 
         <!-- Selector segmentado Evento | Recordatorio -->
         <div class="segmented-control">
-            <button type="button" id="segBtnEvento" class="segmented-btn active" onclick="cambiarTipoCalendario('Evento')">Evento / Reunión</button>
-            <button type="button" id="segBtnRecordatorio" class="segmented-btn" onclick="cambiarTipoCalendario('Recordatorio')">Recordatorio</button>
+            <button type="button" id="segBtnEvento" class="segmented-btn active" onclick="cambiarTipoCalendario('Evento')">🔵 Evento</button>
+            <button type="button" id="segBtnRecordatorio" class="segmented-btn" onclick="cambiarTipoCalendario('Recordatorio')">🟠 Recordatorio</button>
         </div>
 
         <form id="formNuevoEvento" style="display: flex; flex-direction: column; gap: 12px;">
@@ -327,6 +327,15 @@
             <div>
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Título *</label>
                 <input type="text" id="evTitulo" required placeholder="Ej. Junta de revisión semanal" style="width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+            </div>
+
+            <!-- Visibilidad (Global o Personal) -->
+            <div>
+                <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Visibilidad *</label>
+                <select id="evVisibilidad" style="width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; font-weight: 600;">
+                    <option value="global">🌐 Global para todo el equipo</option>
+                    <option value="personal">🔒 Solo para mí</option>
+                </select>
             </div>
 
             <div>
@@ -340,15 +349,19 @@
                 <input type="checkbox" id="evTodoElDia" onchange="toggleTodoElDia()" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary-color);">
             </div>
 
-            <!-- Fechas / Horas -->
+            <!-- Fecha y Hora exacta -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <div style="flex: 1; min-width: 180px;">
-                    <label id="lblFechaInicio" style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Empieza *</label>
-                    <input type="datetime-local" id="evFechaInicio" required style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+                <div style="flex: 1; min-width: 150px;">
+                    <label id="lblFechaInicio" style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Fecha *</label>
+                    <input type="date" id="evFecha" required style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
                 </div>
-                <div id="bloqueFechaFin" style="flex: 1; min-width: 180px;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Termina</label>
-                    <input type="datetime-local" id="evFechaFin" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+                <div id="bloqueHoraInicio" style="flex: 1; min-width: 130px;">
+                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Hora *</label>
+                    <input type="time" id="evHora" required value="09:00" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
+                </div>
+                <div id="bloqueHoraFin" style="flex: 1; min-width: 130px;">
+                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Hora fin</label>
+                    <input type="time" id="evHoraFin" value="10:00" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
                 </div>
             </div>
 
@@ -451,7 +464,7 @@
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 
 <!-- Tu script base DESPUÉS -->
-<script src="js/calendario.js?v=5"></script>
+<script src="js/calendario.js?v=6"></script>
 <script src="js/chat-badge.js?v=1"></script>
 
 </body>

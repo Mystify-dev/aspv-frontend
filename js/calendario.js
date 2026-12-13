@@ -51,13 +51,10 @@ function formatearFechaDDMMYYYY(fecha) {
 }
 
 function obtenerColorEventoCalendario(ev) {
-    if (ev.Completado) return '#7f8c8d';
-    if (ev.Urgente || ev.Tipo === 'Recordatorio') return '#e74c3c';
-    const cat = (ev.Categoria || '').toLowerCase();
-    if (cat === 'guardia') return '#e67e22';
-    if (cat === 'personal') return '#1abc9c';
-    if (cat === 'trabajo') return '#8e44ad';
-    return '#9b59b6';
+    if (ev.Completado) return '#64748b';
+    const tipo = (ev.Tipo || ev.tipo || 'Evento').toLowerCase();
+    if (tipo === 'recordatorio') return '#f59e0b';
+    return '#2563eb';
 }
 
 function inicializarCalendario() {
@@ -125,31 +122,36 @@ function inicializarCalendario() {
                     const listaCal = Array.isArray(dataCal) ? dataCal : (dataCal.eventos || dataCal.data || []);
 
                     listaCal.forEach(ev => {
-                        if (!ev.FechaInicio) return;
-                        const color = obtenerColorEventoCalendario(ev);
-                        const prefijo = ev.Urgente ? '🚨 ' : (ev.Tipo === 'Recordatorio' ? '☑️ ' : '📅 ');
-                        const tituloFinal = ev.Completado ? `✔ ${ev.Titulo || 'Sin título'}` : `${prefijo}${ev.Titulo || 'Sin título'}`;
+                        const fechaInicioRaw = ev.FechaInicio || ev.fechaInicio || ev.fecha_inicio;
+                        if (!fechaInicioRaw) return;
+                        const tipoNorm = ((ev.Tipo || ev.tipo || 'Evento').toLowerCase() === 'recordatorio') ? 'Recordatorio' : 'Evento';
+                        const color = obtenerColorEventoCalendario({ ...ev, Tipo: tipoNorm });
+                        const tituloBase = ev.Titulo || ev.titulo || 'Sin título';
+                        const tituloFinal = ev.Completado ? `✔ ${tituloBase}` : tituloBase;
 
                         eventosVisuales.push({
                             id: `cal-${ev.ID ?? ev.EventoID ?? ev.id}`,
                             title: tituloFinal,
-                            start: ev.FechaInicio,
-                            end: ev.FechaFin || undefined,
-                            allDay: Boolean(ev.TodoElDia),
+                            start: fechaInicioRaw,
+                            end: ev.FechaFin || ev.fechaFin || ev.fecha_fin || undefined,
+                            allDay: Boolean(ev.TodoElDia ?? ev.todoElDia),
                             backgroundColor: color,
-                            borderColor: color,
+                            borderColor: tipoNorm === 'Recordatorio' ? '#d97706' : '#1d4ed8',
+                            textColor: tipoNorm === 'Recordatorio' && !ev.Completado ? '#1f2937' : '#ffffff',
                             extendedProps: {
                                 origen: 'calendario',
                                 eventoId: ev.ID ?? ev.EventoID ?? ev.id,
-                                tipo: ev.Tipo || 'Evento',
-                                tituloRaw: ev.Titulo || '',
-                                notas: ev.Notas || ev.Descripcion || '',
-                                ubicacion: ev.Ubicacion || '',
-                                categoria: ev.Categoria || 'Reunión',
-                                repetir: ev.Repetir || 'Nunca',
-                                urgente: Boolean(ev.Urgente),
-                                completado: Boolean(ev.Completado),
-                                todoElDia: Boolean(ev.TodoElDia),
+                                tipo: tipoNorm,
+                                tituloRaw: tituloBase,
+                                notas: ev.Notas || ev.notas || ev.Descripcion || '',
+                                ubicacion: ev.Ubicacion || ev.ubicacion || '',
+                                categoria: ev.Categoria || ev.categoria || (tipoNorm === 'Recordatorio' ? 'Recordatorio' : 'Reunión'),
+                                repetir: ev.Repetir || ev.repetir || 'Nunca',
+                                visibilidad: ev.Visibilidad || ev.visibilidad || (ev.EsGlobal || ev.esGlobal ? 'global' : 'personal'),
+                                esGlobal: Boolean(ev.EsGlobal ?? ev.esGlobal ?? (ev.Visibilidad === 'global' || ev.visibilidad === 'global')),
+                                urgente: Boolean(ev.Urgente ?? ev.urgente),
+                                completado: Boolean(ev.Completado ?? ev.completado),
+                                todoElDia: Boolean(ev.TodoElDia ?? ev.todoElDia),
                                 invitados: Array.isArray(ev.Invitados) ? ev.Invitados : [],
                                 creador: ev.CreadorNombre || ''
                             }
@@ -162,6 +164,21 @@ function inicializarCalendario() {
                 console.error("Error al cargar eventos:", error);
                 failureCallback(error);
             }
+        },
+        eventContent: function(arg) {
+            const props = arg.event.extendedProps || {};
+            if (props.origen !== 'calendario') return undefined;
+
+            const esRec = props.tipo === 'Recordatorio';
+            const badgeBg = esRec ? '#b45309' : '#1e40af';
+            const badgeColor = '#ffffff';
+            const badgeTexto = esRec ? (props.urgente ? '🚨 REC' : 'REC') : 'EVENTO';
+            const horaTxt = arg.timeText ? `<span style="opacity: 0.9; font-weight: 600; margin-right: 4px;">${arg.timeText}</span>` : '';
+
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 3px; font-size: 0.85em;';
+            wrapper.innerHTML = `<span style="background: ${badgeBg}; color: ${badgeColor}; font-size: 0.72em; font-weight: 800; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.02em;">${badgeTexto}</span>${horaTxt}<span style="overflow: hidden; text-overflow: ellipsis; font-weight: 600;">${arg.event.title}</span>`;
+            return { domNodes: [wrapper] };
         },
         dateClick: function(info) {
             abrirModalNuevoEvento(info.dateStr);
@@ -198,9 +215,21 @@ async function cargarUsuariosInvitados() {
     }
 }
 
-function formatearFechaLocalInput(fechaObj) {
+function formatearSoloFecha(fechaObj) {
     const pad = (n) => String(n).padStart(2, '0');
-    return `${fechaObj.getFullYear()}-${pad(fechaObj.getMonth() + 1)}-${pad(fechaObj.getDate())}T${pad(fechaObj.getHours())}:${pad(fechaObj.getMinutes())}`;
+    return `${fechaObj.getFullYear()}-${pad(fechaObj.getMonth() + 1)}-${pad(fechaObj.getDate())}`;
+}
+
+function formatearSoloHora(fechaObj) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(fechaObj.getHours())}:${pad(fechaObj.getMinutes())}`;
+}
+
+function combinarFechaHoraSQL(fecha, hora, todoElDia = false) {
+    if (!fecha) return null;
+    if (todoElDia) return `${fecha} 00:00:00`;
+    const h = (hora && /^\d{2}:\d{2}/.test(hora)) ? hora.slice(0, 5) : '09:00';
+    return `${fecha} ${h}:00`;
 }
 
 function abrirModalNuevoEvento(fechaStr = null) {
@@ -216,6 +245,9 @@ function abrirModalNuevoEvento(fechaStr = null) {
     cambiarTipoCalendario('Evento');
     seleccionarCategoria('Reunión');
 
+    const selVis = document.getElementById('evVisibilidad');
+    if (selVis) selVis.value = 'global';
+
     const inputTodoElDia = document.getElementById('evTodoElDia');
     if (inputTodoElDia) inputTodoElDia.checked = false;
     toggleTodoElDia();
@@ -230,8 +262,12 @@ function abrirModalNuevoEvento(fechaStr = null) {
     }
     const fin = new Date(inicio.getTime() + 60 * 60 * 1000);
 
-    document.getElementById('evFechaInicio').value = formatearFechaLocalInput(inicio);
-    document.getElementById('evFechaFin').value = formatearFechaLocalInput(fin);
+    const inputFecha = document.getElementById('evFecha');
+    const inputHora = document.getElementById('evHora');
+    const inputHoraFin = document.getElementById('evHoraFin');
+    if (inputFecha) inputFecha.value = formatearSoloFecha(inicio);
+    if (inputHora) inputHora.value = formatearSoloHora(inicio);
+    if (inputHoraFin) inputHoraFin.value = formatearSoloHora(fin);
 
     if (modal) modal.style.display = 'flex';
 }
@@ -248,47 +284,52 @@ function cambiarTipoCalendario(tipo) {
     const camposEvento = document.getElementById('camposEvento');
     const camposRec = document.getElementById('camposRecordatorio');
     const bloqueTodoElDia = document.getElementById('bloqueTodoElDia');
-    const bloqueFechaFin = document.getElementById('bloqueFechaFin');
-    const lblInicio = document.getElementById('lblFechaInicio');
+    const bloqueHoraInicio = document.getElementById('bloqueHoraInicio');
+    const bloqueHoraFin = document.getElementById('bloqueHoraFin');
+    const inputHora = document.getElementById('evHora');
 
     if (tipo === 'Recordatorio') {
         btnEvento.classList.remove('active');
         btnRec.classList.add('active');
+        btnRec.style.background = '#f59e0b';
+        btnRec.style.color = '#1f2937';
+        btnEvento.style.background = '';
+        btnEvento.style.color = '';
         camposEvento.style.display = 'none';
         camposRec.style.display = 'block';
         bloqueTodoElDia.style.display = 'none';
-        bloqueFechaFin.style.display = 'none';
-        lblInicio.innerText = 'Fecha y hora *';
-        document.getElementById('evFechaInicio').type = 'datetime-local';
+        if (bloqueHoraInicio) bloqueHoraInicio.style.display = 'block';
+        if (bloqueHoraFin) bloqueHoraFin.style.display = 'none';
+        if (inputHora) inputHora.required = true;
     } else {
         btnEvento.classList.add('active');
         btnRec.classList.remove('active');
+        btnEvento.style.background = '#2563eb';
+        btnEvento.style.color = '#ffffff';
+        btnRec.style.background = '';
+        btnRec.style.color = '';
         camposEvento.style.display = 'flex';
         camposRec.style.display = 'none';
         bloqueTodoElDia.style.display = 'flex';
-        bloqueFechaFin.style.display = 'block';
-        lblInicio.innerText = 'Empieza *';
         toggleTodoElDia();
     }
 }
 
 function toggleTodoElDia() {
-    const todoElDia = document.getElementById('evTodoElDia').checked;
-    const inputInicio = document.getElementById('evFechaInicio');
-    const inputFin = document.getElementById('evFechaFin');
-    const valInicio = inputInicio.value;
-    const valFin = inputFin.value;
+    const todoElDia = document.getElementById('evTodoElDia')?.checked;
+    const tipo = document.getElementById('evTipo')?.value || 'Evento';
+    const bloqueHoraInicio = document.getElementById('bloqueHoraInicio');
+    const bloqueHoraFin = document.getElementById('bloqueHoraFin');
+    const inputHora = document.getElementById('evHora');
 
-    if (todoElDia) {
-        inputInicio.type = 'date';
-        inputFin.type = 'date';
-        if (valInicio) inputInicio.value = valInicio.split('T')[0];
-        if (valFin) inputFin.value = valFin.split('T')[0];
+    if (tipo === 'Evento' && todoElDia) {
+        if (bloqueHoraInicio) bloqueHoraInicio.style.display = 'none';
+        if (bloqueHoraFin) bloqueHoraFin.style.display = 'none';
+        if (inputHora) inputHora.required = false;
     } else {
-        inputInicio.type = 'datetime-local';
-        inputFin.type = 'datetime-local';
-        if (valInicio && !valInicio.includes('T')) inputInicio.value = `${valInicio}T09:00`;
-        if (valFin && !valFin.includes('T')) inputFin.value = `${valFin}T10:00`;
+        if (bloqueHoraInicio) bloqueHoraInicio.style.display = 'block';
+        if (bloqueHoraFin) bloqueHoraFin.style.display = tipo === 'Evento' ? 'block' : 'none';
+        if (inputHora) inputHora.required = true;
     }
 }
 
@@ -366,19 +407,29 @@ if (formNuevoEvento) {
         const tipo = document.getElementById('evTipo').value;
         const titulo = document.getElementById('evTitulo').value.trim();
         const notas = document.getElementById('evNotas').value.trim();
-        const fechaInicio = document.getElementById('evFechaInicio').value;
+        const visibilidad = document.getElementById('evVisibilidad')?.value || 'global';
+        const esGlobal = visibilidad === 'global';
+        const fecha = document.getElementById('evFecha').value;
+        const hora = document.getElementById('evHora').value;
+        const horaFin = document.getElementById('evHoraFin')?.value || '';
         const todoElDia = tipo === 'Evento' ? document.getElementById('evTodoElDia').checked : false;
-        const fechaFin = tipo === 'Evento' ? (document.getElementById('evFechaFin').value || null) : null;
 
-        if (!titulo || !fechaInicio) {
-            mostrarToast("⚠️ Completa el título y la fecha.", "warning");
+        if (!titulo || !fecha || (!todoElDia && !hora)) {
+            mostrarToast("⚠️ Completa el título, la fecha y la hora.", "warning");
             return;
         }
+
+        const fechaInicio = combinarFechaHoraSQL(fecha, hora, todoElDia);
+        const fechaFin = (tipo === 'Evento' && !todoElDia && horaFin)
+            ? combinarFechaHoraSQL(fecha, horaFin, false)
+            : null;
 
         const payload = {
             tipo,
             titulo,
             notas,
+            visibilidad,
+            esGlobal,
             fechaInicio,
             fechaFin,
             todoElDia,
@@ -474,9 +525,18 @@ function abrirModalDetalleEvento(fcEvent) {
             `;
         }
 
+        const esRecDetalle = props.tipo === 'Recordatorio';
+        const badgeTipoHtml = esRecDetalle
+            ? `<span style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;">🟠 Recordatorio</span>`
+            : `<span style="background: rgba(37, 99, 235, 0.18); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;">🔵 Evento • ${props.categoria}</span>`;
+        const badgeVisibilidadHtml = props.esGlobal
+            ? `<span style="background: rgba(46, 204, 113, 0.14); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.35); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;">🌐 Global</span>`
+            : `<span style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid var(--border-color); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;">🔒 Solo para mí</span>`;
+
         contenidoEl.innerHTML = `
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <span style="background: rgba(155,89,182,0.15); color: #9b59b6; padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;">${props.tipo} • ${props.categoria}</span>
+                ${badgeTipoHtml}
+                ${badgeVisibilidadHtml}
                 ${badgeUrgente}
             </div>
             <div><strong>🕒 Inicio:</strong> ${fechaInicioTxt}</div>
