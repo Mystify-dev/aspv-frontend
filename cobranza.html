@@ -231,7 +231,7 @@
         </div>
 
         <div class="page-toolbar">
-            <input type="text" id="buscadorCobranza" class="page-toolbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <input type="text" id="buscadorCobranza" class="page-toolbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite, Ajustador..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
 
             <select id="filtroCompania" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
                 <option value="">🏢 Todas las Compañías</option>
@@ -251,6 +251,10 @@
                 <option value="NOVA MUTUALISTA">NOVA MUTUALISTA</option>
                 <option value="KIN MUTUALISTA">KIN MUTUALISTA</option>
                 <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
+            </select>
+
+            <select id="filtroAjustador" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
+                <option value="">👷 Todos los Ajustadores</option>
             </select>
 
             <select id="filtroEstatus" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
@@ -315,13 +319,14 @@
                         <th>FOLIO</th>
                         <th>ASEGURADORA</th>
                         <th>ASEGURADO</th>
+                        <th>AJUSTADOR</th>
                         <th style="text-align: right;">KM</th>
                         <th>SIPAC</th>
                         <th style="text-align: center;">ACCIÓN</th>
                     </tr>
                     </thead>
                     <tbody id="tbodyPendientesFacturar">
-                        <tr><td colspan="7" style="text-align: center; padding: 18px; color: var(--text-muted);">Buscando siniestros concluidos pendientes...</td></tr>
+                        <tr><td colspan="8" style="text-align: center; padding: 18px; color: var(--text-muted);">Buscando siniestros concluidos pendientes...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -336,10 +341,15 @@
                         Indicador de expediente: <span style="color: #2ecc71; font-weight: bold;">🟢 Evidencia completa (15+ fotos y docs)</span> &nbsp;|&nbsp; <span style="color: #e74c3c; font-weight: bold;">🔴 Falta evidencia / docs pendientes</span>
                     </p>
                 </div>
-                <span id="contadorRegistrosCobranza" style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">0 registros</span>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="btnAgruparAjustador" onclick="toggleAgruparPorAjustador()" style="background: transparent; color: var(--text-color); border: 1px solid var(--border-color); padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.84em; white-space: nowrap;">
+                        📁 Agrupar por Ajustador
+                    </button>
+                    <span id="contadorRegistrosCobranza" style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">0 registros</span>
+                </div>
             </div>
 
-            <div style="overflow-x: auto;">
+            <div id="vistaPlanaCobranza" style="overflow-x: auto;">
                 <table class="cobranza-table" style="width: 100%; text-align: left; border-collapse: collapse; background: var(--bg-color);">
                     <thead>
                     <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.12);">
@@ -354,6 +364,7 @@
                         <th style="text-align: right;">IVA</th>
                         <th style="text-align: right;">TOTAL</th>
                         <th>TRAMITE</th>
+                        <th>AJUSTADOR</th>
                         <th>ANALISTA</th>
                         <th>SIPAC</th>
                         <th>ESTATUS</th>
@@ -364,10 +375,12 @@
                     </tr>
                     </thead>
                     <tbody id="tbodyCobranza">
-                        <tr><td colspan="18" style="text-align: center; padding: 25px; color: var(--text-muted);">Cargando registros de cobranza...</td></tr>
+                        <tr><td colspan="19" style="text-align: center; padding: 25px; color: var(--text-muted);">Cargando registros de cobranza...</td></tr>
                     </tbody>
                 </table>
             </div>
+
+            <div id="vistaAgrupadaCobranza" style="display: none; flex-direction: column; gap: 14px;"></div>
         </div>
     </div>
 </main>
@@ -571,7 +584,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=4"></script>
+<script src="js/cobranza.js?v=5"></script>
 <script src="js/chat-badge.js?v=1"></script>
 
 </body>

@@ -124,6 +124,12 @@ let cobranzaFiltrada = [];
 let pendientesFacturarLista = [];
 let pendientesSeleccionados = new Set();
 let siniestrosSeleccionadosFactura = [];
+let agruparPorAjustador = false;
+
+function obtenerAjustadorExpediente(exp) {
+    const nombre = exp && (exp.AjustadorNombre || exp.ajustador_nombre || exp.Ajustador || exp.ajustador);
+    return nombre && String(nombre).trim() !== '' ? String(nombre).trim().toUpperCase() : 'SIN ASIGNAR';
+}
 
 function obtenerFolioRealExp(exp) {
     const f = exp && (exp.FolioAseguradora || exp.folioAseguradora || exp.folio || exp.Folio || exp.NumeroSiniestro);
@@ -148,6 +154,7 @@ function normalizarRegistroCobranza(r) {
         iva: parseFloat(r.IVA ?? r.iva ?? 0) || 0,
         total: parseFloat(r.Total ?? r.total ?? 0) || 0,
         tramite: (r.Tramite ?? r.tramite ?? '').toUpperCase(),
+        ajustador: (r.AjustadorNombre ?? r.ajustador_nombre ?? r.Ajustador ?? r.ajustador ?? '').toString().trim().toUpperCase(),
         analista: (r.Analista ?? r.analista ?? '').toUpperCase(),
         sipac: (r.Sipac ?? r.SIPAC ?? r.sipac ?? '').toUpperCase(),
         estatus: (r.Estatus ?? r.estatus ?? 'PENDIENTE').toUpperCase(),
@@ -158,6 +165,66 @@ function normalizarRegistroCobranza(r) {
         evidenciaCompleta: r.EvidenciaCompleta ?? r.evidencia_completa ?? null,
         totalFotos: r.TotalFotos ?? r.total_fotos ?? null
     };
+}
+
+function resolverAjustadorCobranza(reg) {
+    if (reg.ajustador && reg.ajustador !== 'SIN ASIGNAR') return reg.ajustador;
+
+    const encontrados = new Set();
+    const idsBuscados = new Set();
+    if (reg.ajusteId !== null && reg.ajusteId !== undefined && reg.ajusteId !== '') {
+        idsBuscados.add(String(reg.ajusteId));
+    }
+    let arrIds = reg.ajustesIds;
+    if (typeof arrIds === 'string' && arrIds.trim()) {
+        try { arrIds = JSON.parse(arrIds); } catch (e) { arrIds = arrIds.split(','); }
+    }
+    if (Array.isArray(arrIds)) {
+        arrIds.forEach(id => { if (id !== null && id !== undefined && String(id).trim()) idsBuscados.add(String(id).trim()); });
+    }
+
+    const foliosBuscados = new Set(
+        (reg.siniestro || '').split(',').map(f => f.trim().toUpperCase()).filter(Boolean)
+    );
+
+    baseExpedientes.forEach(e => {
+        const idStr = String(e.AjusteID);
+        const folioAseg = String(e.FolioAseguradora || '').trim().toUpperCase();
+        const folioSin = `SIN-${idStr.padStart(3, '0')}`;
+        if (idsBuscados.has(idStr) || (folioAseg && foliosBuscados.has(folioAseg)) || foliosBuscados.has(folioSin)) {
+            const aj = obtenerAjustadorExpediente(e);
+            if (aj && aj !== 'SIN ASIGNAR') encontrados.add(aj);
+        }
+    });
+
+    if (encontrados.size > 0) return Array.from(encontrados).join(', ');
+    return reg.ajustador || 'SIN ASIGNAR';
+}
+
+function poblarFiltroAjustadores() {
+    const sel = document.getElementById('filtroAjustador');
+    if (!sel) return;
+    const valorPrevio = sel.value;
+    const nombres = new Set();
+
+    baseExpedientes.forEach(e => {
+        const aj = obtenerAjustadorExpediente(e);
+        if (aj && aj !== 'SIN ASIGNAR') nombres.add(aj);
+    });
+    baseCobranza.forEach(r => {
+        (r.ajustador || '').split(',').forEach(part => {
+            const limpio = part.trim().toUpperCase();
+            if (limpio && limpio !== 'SIN ASIGNAR') nombres.add(limpio);
+        });
+    });
+
+    const ordenados = Array.from(nombres).sort((a, b) => a.localeCompare(b, 'es'));
+    sel.innerHTML = '<option value="">👷 Todos los Ajustadores</option>' +
+        ordenados.map(n => `<option value="${n}">${n}</option>`).join('');
+
+    if (valorPrevio && ordenados.includes(valorPrevio)) {
+        sel.value = valorPrevio;
+    }
 }
 
 function evaluarIndicadorExpediente(reg) {
@@ -213,17 +280,22 @@ async function cargarDatosCobranza() {
         if (resCobranza && resCobranza.ok) {
             const dataCob = await resCobranza.json();
             const lista = Array.isArray(dataCob) ? dataCob : (dataCob.facturas || dataCob.data || []);
-            baseCobranza = lista.map(normalizarRegistroCobranza);
+            baseCobranza = lista.map(r => {
+                const norm = normalizarRegistroCobranza(r);
+                norm.ajustador = resolverAjustadorCobranza(norm);
+                return norm;
+            });
         } else {
             baseCobranza = [];
         }
 
+        poblarFiltroAjustadores();
         aplicarFiltrosCobranza();
     } catch (error) {
         console.error("Error cargando cobranza:", error);
         const tbody = document.getElementById('tbodyCobranza');
         if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:#e74c3c;">Error al conectar con el módulo de cobranza.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="19" style="text-align:center; padding:25px; color:#e74c3c;">Error al conectar con el módulo de cobranza.</td></tr>';
         }
     }
 }
@@ -231,13 +303,18 @@ async function cargarDatosCobranza() {
 function aplicarFiltrosCobranza() {
     const q = (document.getElementById('buscadorCobranza')?.value || '').trim().toLowerCase();
     const comp = (document.getElementById('filtroCompania')?.value || '').toUpperCase();
+    const aj = (document.getElementById('filtroAjustador')?.value || '').toUpperCase();
     const est = (document.getElementById('filtroEstatus')?.value || 'TODOS').toUpperCase();
 
     cobranzaFiltrada = baseCobranza.filter(r => {
         if (comp && r.compania !== comp) return false;
         if (est !== 'TODOS' && r.estatus !== est) return false;
+        if (aj) {
+            const listaAj = (r.ajustador || '').split(',').map(s => s.trim().toUpperCase());
+            if (!listaAj.includes(aj)) return false;
+        }
         if (q) {
-            const haystack = `${r.clave} ${r.compania} ${r.siniestro} ${r.factura} ${r.folioFiscal} ${r.tramite} ${r.analista} ${r.observaciones}`.toLowerCase();
+            const haystack = `${r.clave} ${r.compania} ${r.siniestro} ${r.factura} ${r.folioFiscal} ${r.tramite} ${r.ajustador} ${r.analista} ${r.observaciones}`.toLowerCase();
             if (!haystack.includes(q)) return false;
         }
         return true;
@@ -245,7 +322,7 @@ function aplicarFiltrosCobranza() {
 
     actualizarKPIsCobranza(cobranzaFiltrada);
     renderizarTablaCobranza(cobranzaFiltrada);
-    renderizarPendientesFacturar(comp, q);
+    renderizarPendientesFacturar(comp, q, aj);
 }
 
 // ==========================================
@@ -278,7 +355,7 @@ function obtenerIdsYFoliosFacturados() {
     return { ids, folios };
 }
 
-function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
+function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '', filtroAjustador = '') {
     const tbody = document.getElementById('tbodyPendientesFacturar');
     const contador = document.getElementById('contadorPendientesFacturar');
     const checkAll = document.getElementById('checkTodosPendientes');
@@ -300,8 +377,11 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
         const compExp = (exp.Seguro || '').toUpperCase();
         if (filtroCompania && compExp !== filtroCompania) return false;
 
+        const ajustadorExp = obtenerAjustadorExpediente(exp);
+        if (filtroAjustador && ajustadorExp !== filtroAjustador) return false;
+
         if (filtroTexto) {
-            const hay = `${folioAseg} ${folioSin} ${compExp} ${exp.nombre_asegurado || exp.NombreAsegurado || ''} ${exp.SIPAC || exp.Sipac || exp.sipac || ''}`.toLowerCase();
+            const hay = `${folioAseg} ${folioSin} ${compExp} ${exp.nombre_asegurado || exp.NombreAsegurado || ''} ${ajustadorExp} ${exp.SIPAC || exp.Sipac || exp.sipac || ''}`.toLowerCase();
             if (!hay.includes(filtroTexto)) return false;
         }
         return true;
@@ -316,7 +396,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
     if (contador) contador.innerText = `${pendientesFacturarLista.length} pendiente(s)`;
 
     if (pendientesFacturarLista.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;">✅ Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;">✅ Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
         return;
     }
 
@@ -326,6 +406,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
         const fechaTxt = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
         const aseguradora = (exp.Seguro || 'N/A').toUpperCase();
         const asegurado = (exp.nombre_asegurado || exp.NombreAsegurado || 'N/A').toUpperCase();
+        const ajustador = obtenerAjustadorExpediente(exp);
         const km = parseFloat(exp.Kilometros) || 0;
         const sipac = (exp.SIPAC || exp.Sipac || exp.sipac || '-').toString().toUpperCase();
         const checked = pendientesSeleccionados.has(idStr) ? 'checked' : '';
@@ -341,6 +422,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '') {
                 </td>
                 <td>${aseguradora}</td>
                 <td>${asegurado}</td>
+                <td style="font-weight: 600;">${ajustador}</td>
                 <td style="text-align: right; font-weight: bold; color: ${km > 0 ? 'var(--primary-color)' : 'var(--text-muted)'};">${km} km</td>
                 <td>${sipac}</td>
                 <td style="text-align: center;">
@@ -371,7 +453,8 @@ function toggleTodosPendientes(checked) {
     }
     renderizarPendientesFacturar(
         (document.getElementById('filtroCompania')?.value || '').toUpperCase(),
-        (document.getElementById('buscadorCobranza')?.value || '').trim().toLowerCase()
+        (document.getElementById('buscadorCobranza')?.value || '').trim().toLowerCase(),
+        (document.getElementById('filtroAjustador')?.value || '').toUpperCase()
     );
 }
 
@@ -424,8 +507,29 @@ function facturarSiniestrosDirecto(idsArray) {
 function limpiarFiltrosCobranza() {
     document.getElementById('buscadorCobranza').value = '';
     document.getElementById('filtroCompania').value = '';
+    const selAj = document.getElementById('filtroAjustador');
+    if (selAj) selAj.value = '';
     document.getElementById('filtroEstatus').value = 'TODOS';
     aplicarFiltrosCobranza();
+}
+
+function toggleAgruparPorAjustador() {
+    agruparPorAjustador = !agruparPorAjustador;
+    const btn = document.getElementById('btnAgruparAjustador');
+    if (btn) {
+        if (agruparPorAjustador) {
+            btn.innerText = '📂 Agrupado por Ajustador';
+            btn.style.background = 'var(--primary-color)';
+            btn.style.color = '#ffffff';
+            btn.style.borderColor = 'var(--primary-color)';
+        } else {
+            btn.innerText = '📁 Agrupar por Ajustador';
+            btn.style.background = 'transparent';
+            btn.style.color = 'var(--text-color)';
+            btn.style.borderColor = 'var(--border-color)';
+        }
+    }
+    renderizarTablaCobranza(cobranzaFiltrada);
 }
 
 function actualizarKPIsCobranza(lista) {
@@ -449,70 +553,157 @@ function actualizarKPIsCobranza(lista) {
     document.getElementById('kpiPenalizadoSub').innerText = `${incidencias.length} incidencia(s)`;
 }
 
+function construirFilaCobranzaHTML(r) {
+    const claseBadge = r.estatus === 'PAGADO' ? 'badge-pagado'
+        : (r.estatus === 'PENALIZACION' ? 'badge-penalizacion'
+            : (r.estatus === 'CANCELADO' ? 'badge-cancelado' : 'badge-pendiente'));
+    const claseFila = r.estatus === 'CANCELADO' ? 'row-cancelado' : '';
+
+    const ind = evaluarIndicadorExpediente(r);
+    const iconoExp = ind.ok === true
+        ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🟢</span>`
+        : (ind.ok === false
+            ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🔴</span>`
+            : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">⚪</span>`);
+
+    const uuidCorto = r.folioFiscal ? (r.folioFiscal.length > 14 ? `${r.folioFiscal.slice(0, 8)}…${r.folioFiscal.slice(-4)}` : r.folioFiscal) : '-';
+    const obsCompleta = [
+        r.numeroTransaccion ? `[TX: ${r.numeroTransaccion}]` : '',
+        r.observaciones || ''
+    ].filter(Boolean).join(' ');
+
+    return `
+        <tr class="${claseFila}">
+            <td style="font-weight: bold;">${r.clave || '-'}</td>
+            <td>${formatearFechaDDMMYYYY(r.fechaFactura)}</td>
+            <td>${r.compania || '-'}</td>
+            <td>${iconoExp}<strong>${r.siniestro || '-'}</strong></td>
+            <td style="font-weight: bold; color: var(--primary-color);">${r.factura || '-'}</td>
+            <td title="${r.folioFiscal || ''}" style="font-family: monospace; color: var(--text-muted);">${uuidCorto}</td>
+            <td style="text-align: right;">${r.km > 0 ? `${r.km} km` : '0'}</td>
+            <td style="text-align: right;">${fmtMXN(r.subtotal)}</td>
+            <td style="text-align: right;">${fmtMXN(r.iva)}</td>
+            <td style="text-align: right; font-weight: bold;">${fmtMXN(r.total)}</td>
+            <td>${r.tramite || '-'}</td>
+            <td style="font-weight: 600;">${r.ajustador || 'SIN ASIGNAR'}</td>
+            <td>${r.analista || '-'}</td>
+            <td>${r.sipac || '-'}</td>
+            <td class="no-strike"><span class="badge-estatus ${claseBadge}">${r.estatus}</span></td>
+            <td>${r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-'}</td>
+            <td>${r.complemento || '-'}</td>
+            <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obsCompleta || '-'}</td>
+            <td class="no-strike" style="text-align: center;">
+                <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                    💳 Conciliar
+                </button>
+            </td>
+        </tr>
+    `;
+}
+
 function renderizarTablaCobranza(lista) {
     const tbody = document.getElementById('tbodyCobranza');
+    const vistaPlana = document.getElementById('vistaPlanaCobranza');
+    const vistaAgrupada = document.getElementById('vistaAgrupadaCobranza');
     const contador = document.getElementById('contadorRegistrosCobranza');
     if (contador) contador.innerText = `${lista.length} registro(s)`;
     if (!tbody) return;
 
-    if (lista.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:var(--text-muted);">No hay facturas registradas con los filtros actuales.</td></tr>';
+    if (!agruparPorAjustador) {
+        if (vistaPlana) vistaPlana.style.display = 'block';
+        if (vistaAgrupada) vistaAgrupada.style.display = 'none';
+
+        if (lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="19" style="text-align:center; padding:25px; color:var(--text-muted);">No hay facturas registradas con los filtros actuales.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = lista.map(construirFilaCobranzaHTML).join('');
         return;
     }
 
-    tbody.innerHTML = lista.map(r => {
-        const claseBadge = r.estatus === 'PAGADO' ? 'badge-pagado'
-            : (r.estatus === 'PENALIZACION' ? 'badge-penalizacion'
-                : (r.estatus === 'CANCELADO' ? 'badge-cancelado' : 'badge-pendiente'));
-        const claseFila = r.estatus === 'CANCELADO' ? 'row-cancelado' : '';
+    // Vista agrupada por carpetas de Ajustador
+    if (vistaPlana) vistaPlana.style.display = 'none';
+    if (vistaAgrupada) vistaAgrupada.style.display = 'flex';
+    if (!vistaAgrupada) return;
 
-        const ind = evaluarIndicadorExpediente(r);
-        const iconoExp = ind.ok === true
-            ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🟢</span>`
-            : (ind.ok === false
-                ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🔴</span>`
-                : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">⚪</span>`);
+    if (lista.length === 0) {
+        vistaAgrupada.innerHTML = '<div style="text-align:center; padding:25px; color:var(--text-muted); border: 1px solid var(--border-color); border-radius: 8px;">No hay facturas registradas con los filtros actuales.</div>';
+        return;
+    }
 
-        const uuidCorto = r.folioFiscal ? (r.folioFiscal.length > 14 ? `${r.folioFiscal.slice(0, 8)}…${r.folioFiscal.slice(-4)}` : r.folioFiscal) : '-';
-        const obsCompleta = [
-            r.numeroTransaccion ? `[TX: ${r.numeroTransaccion}]` : '',
-            r.observaciones || ''
-        ].filter(Boolean).join(' ');
+    const grupos = lista.reduce((acc, r) => {
+        const key = r.ajustador || 'SIN ASIGNAR';
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(r);
+        return acc;
+    }, {});
 
-        return `
-            <tr class="${claseFila}">
-                <td style="font-weight: bold;">${r.clave || '-'}</td>
-                <td>${formatearFechaDDMMYYYY(r.fechaFactura)}</td>
-                <td>${r.compania || '-'}</td>
-                <td>${iconoExp}<strong>${r.siniestro || '-'}</strong></td>
-                <td style="font-weight: bold; color: var(--primary-color);">${r.factura || '-'}</td>
-                <td title="${r.folioFiscal || ''}" style="font-family: monospace; color: var(--text-muted);">${uuidCorto}</td>
-                <td style="text-align: right;">${r.km > 0 ? `${r.km} km` : '0'}</td>
-                <td style="text-align: right;">${fmtMXN(r.subtotal)}</td>
-                <td style="text-align: right;">${fmtMXN(r.iva)}</td>
-                <td style="text-align: right; font-weight: bold;">${fmtMXN(r.total)}</td>
-                <td>${r.tramite || '-'}</td>
-                <td>${r.analista || '-'}</td>
-                <td>${r.sipac || '-'}</td>
-                <td class="no-strike"><span class="badge-estatus ${claseBadge}">${r.estatus}</span></td>
-                <td>${r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-'}</td>
-                <td>${r.complemento || '-'}</td>
-                <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obsCompleta || '-'}</td>
-                <td class="no-strike" style="text-align: center;">
-                    <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                        💳 Conciliar
-                    </button>
-                </td>
+    const encabezadosTabla = `
+        <thead>
+            <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.12);">
+                <th>CLAVE</th>
+                <th>FECHA FACTURA</th>
+                <th>COMPAÑÍA</th>
+                <th>SINIESTRO</th>
+                <th>FACTURA</th>
+                <th>FOLIO FISCAL</th>
+                <th style="text-align: right;">KM</th>
+                <th style="text-align: right;">SUBTOTAL</th>
+                <th style="text-align: right;">IVA</th>
+                <th style="text-align: right;">TOTAL</th>
+                <th>TRAMITE</th>
+                <th>AJUSTADOR</th>
+                <th>ANALISTA</th>
+                <th>SIPAC</th>
+                <th>ESTATUS</th>
+                <th>FECHA DE PAGO</th>
+                <th>COMPLEMENTO</th>
+                <th>OBSERVACIONES</th>
+                <th style="text-align: center;">ACCIONES</th>
             </tr>
-        `;
-    }).join('');
+        </thead>
+    `;
+
+    vistaAgrupada.innerHTML = Object.entries(grupos)
+        .sort(([a], [b]) => a.localeCompare(b, 'es'))
+        .map(([ajustador, items]) => {
+            const activas = items.filter(x => x.estatus !== 'CANCELADO');
+            const sumSubtotal = activas.reduce((acc, x) => acc + (Number(x.subtotal) || 0), 0);
+            const sumTotal = activas.reduce((acc, x) => acc + (Number(x.total) || 0), 0);
+            const sumPagado = items.filter(x => x.estatus === 'PAGADO').reduce((acc, x) => acc + (Number(x.total) || 0), 0);
+
+            return `
+                <details open style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--bg-color);">
+                    <summary style="cursor: pointer; list-style: none; padding: 12px 16px; background: rgba(52, 152, 219, 0.1); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <strong style="font-size: 0.95em; color: var(--text-color);">📁 ${ajustador}</strong>
+                            <span style="font-size: 0.78em; padding: 2px 8px; border-radius: 12px; background: rgba(52, 152, 219, 0.18); color: var(--primary-color); font-weight: bold;">${items.length} factura(s)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.84em;">
+                            <span style="color: var(--text-muted);">Subtotal: <strong style="color: var(--text-color);">${fmtMXN(sumSubtotal)}</strong></span>
+                            <span style="color: var(--text-muted);">Facturado: <strong style="color: var(--primary-color);">${fmtMXN(sumTotal)}</strong></span>
+                            <span style="color: var(--text-muted);">Cobrado: <strong style="color: #2ecc71;">${fmtMXN(sumPagado)}</strong></span>
+                        </div>
+                    </summary>
+                    <div style="overflow-x: auto;">
+                        <table class="cobranza-table" style="width: 100%; text-align: left; border-collapse: collapse; background: var(--bg-color);">
+                            ${encabezadosTabla}
+                            <tbody>
+                                ${items.map(construirFilaCobranzaHTML).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            `;
+        }).join('');
 }
 
 // ==========================================
-// EXPORTAR EXCEL COBRANZA (17 COLUMNAS OFICIALES)
+// EXPORTAR EXCEL COBRANZA (CON AJUSTADOR)
 // ==========================================
 async function exportarExcelCobranza() {
     const comp = document.getElementById('filtroCompania')?.value || '';
+    const aj = document.getElementById('filtroAjustador')?.value || '';
     const est = document.getElementById('filtroEstatus')?.value || 'TODOS';
     const q = document.getElementById('buscadorCobranza')?.value || '';
 
@@ -520,7 +711,7 @@ async function exportarExcelCobranza() {
 
     // 1. Intentar descarga directa del backend si el endpoint existe
     try {
-        const params = new URLSearchParams({ compania: comp, estatus: est, q });
+        const params = new URLSearchParams({ compania: comp, ajustador: aj, estatus: est, q });
         const res = await authFetch(`https://api.aspv.com.mx/api/cobranza/exportar-excel?${params.toString()}`);
         if (res.ok && (res.headers.get('content-type') || '').includes('spreadsheet')) {
             const blob = await res.blob();
@@ -537,7 +728,7 @@ async function exportarExcelCobranza() {
         }
     } catch (e) {}
 
-    // 2. Fallback cliente con SheetJS respetando exactamente las 17 columnas oficiales
+    // 2. Fallback cliente con SheetJS incluyendo la columna AJUSTADOR
     if (typeof XLSX === 'undefined') {
         return mostrarToast("❌ No se pudo cargar el generador de Excel.", "error");
     }
@@ -554,6 +745,7 @@ async function exportarExcelCobranza() {
         'IVA': r.iva || 0,
         'TOTAL': r.total || 0,
         'TRAMITE': r.tramite || '',
+        'AJUSTADOR': r.ajustador || 'SIN ASIGNAR',
         'ANALISTA': r.analista || '',
         'SIPAC': r.sipac || '',
         'ESTATUS': r.estatus || 'PENDIENTE',
@@ -563,12 +755,12 @@ async function exportarExcelCobranza() {
     }));
 
     const ws = XLSX.utils.json_to_sheet(filas, {
-        header: ['CLAVE', 'FECHA FACTURA', 'COMPAÑÍA', 'SINIESTRO', 'FACTURA', 'FOLIO FISCAL', 'KM', 'SUBTOTAL', 'IVA', 'TOTAL', 'TRAMITE', 'ANALISTA', 'SIPAC', 'ESTATUS', 'FECHA DE PAGO', 'COMPLEMENTO', 'OBSERVACIONES']
+        header: ['CLAVE', 'FECHA FACTURA', 'COMPAÑÍA', 'SINIESTRO', 'FACTURA', 'FOLIO FISCAL', 'KM', 'SUBTOTAL', 'IVA', 'TOTAL', 'TRAMITE', 'AJUSTADOR', 'ANALISTA', 'SIPAC', 'ESTATUS', 'FECHA DE PAGO', 'COMPLEMENTO', 'OBSERVACIONES']
     });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Cobranza ASPV');
     XLSX.writeFile(wb, `Cobranza_ASPV_${formatearFechaDDMMYYYY(new Date()).replace(/\//g, '-')}.xlsx`);
-    mostrarToast("✅ Excel de cobranza exportado (17 columnas).", "success");
+    mostrarToast("✅ Excel de cobranza exportado.", "success");
 }
 
 // ==========================================
