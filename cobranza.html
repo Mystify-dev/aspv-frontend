@@ -8,6 +8,10 @@
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link id="flatpickrDarkTheme" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/es.js"></script>
     <style>
         .cobranza-table th, .cobranza-table td {
             padding: 10px 8px;
@@ -442,7 +446,7 @@
                 </div>
                 <div style="width: 175px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FECHA FACTURA *</label>
-                    <input type="date" id="facFecha" lang="es-MX" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
+                    <input type="text" id="facFecha" placeholder="DD/MM/AAAA" autocomplete="off" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
                 </div>
             </div>
 
@@ -589,7 +593,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=7"></script>
+<script src="js/cobranza.js?v=8"></script>
 <script src="js/chat-badge.js?v=1"></script>
 
 </body>

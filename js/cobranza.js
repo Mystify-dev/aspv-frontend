@@ -54,11 +54,18 @@ async function authFetch(url, options = {}) {
 // ==========================================
 // ACCESIBILIDAD Y UTILIDADES
 // ==========================================
+function sincronizarTemaFlatpickr(esOscuro) {
+    const linkDark = document.getElementById('flatpickrDarkTheme');
+    if (linkDark) linkDark.disabled = !esOscuro;
+}
+
 function aplicarPreferencias() {
     const temaGuardado = localStorage.getItem('aspv_tema');
     const textoGuardado = localStorage.getItem('aspv_texto');
-    if (temaGuardado === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    const esOscuro = temaGuardado === 'dark';
+    if (esOscuro) document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
+    sincronizarTemaFlatpickr(esOscuro);
     if (textoGuardado) document.documentElement.setAttribute('data-text', textoGuardado);
 }
 aplicarPreferencias();
@@ -67,9 +74,11 @@ function cambiarTema(tema) {
     if (tema === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
         localStorage.setItem('aspv_tema', 'dark');
+        sincronizarTemaFlatpickr(true);
     } else {
         document.documentElement.removeAttribute('data-theme');
         localStorage.setItem('aspv_tema', 'light');
+        sincronizarTemaFlatpickr(false);
     }
 }
 function cambiarTexto(tamano) {
@@ -775,11 +784,41 @@ async function exportarExcelCobranza() {
 // ==========================================
 // MODAL 1: REGISTRAR FACTURA + LECTURA DE XML CFDI
 // ==========================================
+let fpFechaFactura = null;
+
+function inicializarFlatpickrFactura() {
+    const inputFecha = document.getElementById('facFecha');
+    if (!inputFecha) return;
+    if (typeof flatpickr !== 'undefined') {
+        if (fpFechaFactura) return;
+        fpFechaFactura = flatpickr(inputFecha, {
+            locale: 'es',
+            dateFormat: 'd/m/Y',
+            defaultDate: new Date(),
+            allowInput: true
+        });
+    } else if (!inputFecha.value) {
+        inputFecha.value = formatearFechaDDMMYYYY(new Date());
+    }
+}
+
+function establecerFechaFacturaUI(valorFecha) {
+    inicializarFlatpickrFactura();
+    const fechaISO = formatearFechaInputISO(valorFecha);
+    const inputFecha = document.getElementById('facFecha');
+    if (!fechaISO || !inputFecha) return;
+    if (fpFechaFactura) {
+        fpFechaFactura.setDate(fechaISO, true, 'Y-m-d');
+    } else {
+        inputFecha.value = formatearFechaDDMMYYYY(fechaISO);
+    }
+}
+
 function abrirModalRegistrarFactura() {
     const form = document.getElementById('formRegistrarFactura');
     if (form) form.reset();
     siniestrosSeleccionadosFactura = [];
-    document.getElementById('facFecha').value = formatearFechaInputISO(new Date());
+    establecerFechaFacturaUI(new Date());
     poblarFiltroCompaniaModal();
     const selCompModal = document.getElementById('filtroCompaniaModal');
     if (selCompModal) selCompModal.value = '';
@@ -864,7 +903,7 @@ if (inputXmlFactura) {
 
                 if (numFactura) document.getElementById('facNumero').value = numFactura;
                 if (uuid) document.getElementById('facUuid').value = uuid.toUpperCase();
-                if (fecha) document.getElementById('facFecha').value = formatearFechaInputISO(fecha);
+                if (fecha) establecerFechaFacturaUI(fecha);
                 if (subTotal > 0) document.getElementById('facSubtotal').value = subTotal.toFixed(2);
                 document.getElementById('facIva').value = iva.toFixed(2);
                 document.getElementById('facTotal').value = (total > 0 ? total : (subTotal + iva)).toFixed(2);
@@ -1200,6 +1239,8 @@ if (formPerfil) {
 document.addEventListener("DOMContentLoaded", () => {
     const nombreUI = document.getElementById('nombreUsuarioUI');
     if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario}`;
+    sincronizarTemaFlatpickr(localStorage.getItem('aspv_tema') === 'dark');
+    inicializarFlatpickrFactura();
     cargarDatosPerfil();
     cargarDatosCobranza();
 });
