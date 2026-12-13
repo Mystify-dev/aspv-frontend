@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Rastreo en Vivo</title>
-    <link rel="stylesheet" href="/css/style.css?v=4">
+    <link rel="stylesheet" href="/css/style.css?v=5">
     <link rel="icon" type="image/jpeg" href="/assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="/assets/img/LogoASPV.jpg?v=1" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -234,14 +234,8 @@
 </aside>
 
 <main class="main-content">
-    <header class="topbar" style="justify-content: space-between; gap: 12px;">
-        <div class="topbar-filters" style="flex: 1 1 auto; min-width: 0;">
-            <input type="text" id="buscadorRastreo" class="topbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad..." style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
-            <button type="button" onclick="cargarUbicacionesIniciales()" title="Actualizar ubicaciones" style="border-radius: 6px; border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
-            <button type="button" onclick="centrarTodosAjustadores()" title="Ver todos en el mapa" style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
-        </div>
-
-        <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; flex-shrink: 0;">
+    <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
             <span id="estadoSocketRastreo" style="font-size: 0.8em; font-weight: bold; color: #f39c12; white-space: nowrap;">🟡 Conectando...</span>
 
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
@@ -249,7 +243,7 @@
                 <span id="mensaje-badge" style="display: none; position: absolute; top: -5px; right: -8px; background: #e74c3c; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7em; font-weight: bold; border: 2px solid var(--panel-bg);">0</span>
             </div>
 
-            <div class="user-profile" style="display: flex; align-items: center; gap: 12px;">
+            <div class="user-profile">
                 <img id="avatarHeader" src="/assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
                 <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
                 <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">👤 Mi Perfil</button>
@@ -267,6 +261,12 @@
             <span id="contadorAjustadoresMapa" style="font-size: 0.85em; font-weight: bold; color: #2ecc71; background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(46, 204, 113, 0.35); padding: 6px 12px; border-radius: 20px;">
                 0 ajustadores con GPS activo
             </span>
+        </div>
+
+        <div class="page-toolbar">
+            <input type="text" id="buscadorRastreo" class="page-toolbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <button type="button" onclick="cargarUbicacionesIniciales()" title="Actualizar ubicaciones" style="border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
+            <button type="button" onclick="centrarTodosAjustadores()" title="Ver todos en el mapa" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
         </div>
 
         <div class="rastreo-layout">

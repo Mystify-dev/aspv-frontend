@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Muro Global</title>
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
 </head>
@@ -142,11 +142,8 @@
 <!-- Contenido Principal -->
 <main class="main-content" style="background-color: var(--panel-bg); display: flex; flex-direction: column;">
     <header class="topbar">
-        <h2 style="margin: 0; color: var(--text-color);">🌐 Foro de Siniestros</h2>
-        <div style="flex: 1;"></div>
-
         <!-- HEADER ACTUALIZADO CON FOTO DE PERFIL E ÍCONO DE CHAT -->
-        <div class="user-profile" style="display: flex; align-items: center; gap: 15px;">
+        <div class="user-profile">
             <!-- Ícono de Mensajes / Chat (Redirige a chat.html) -->
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
                 <span style="font-size: 1.5em;">💬</span>
@@ -155,8 +152,8 @@
 
             <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
             <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
-            <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">👤 Mi Perfil</button>
-            <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir 🚪</button>
+            <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">👤 Mi Perfil</button>
+            <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir 🚪</button>
         </div>
     </header>
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Panel de Análisis y Pagos</title>
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
 </head>
@@ -142,22 +142,8 @@
 <!-- Contenido Principal -->
 <main class="main-content">
     <header class="topbar">
-        <!-- Grupo de Filtros Avanzados -->
-        <div class="topbar-filters">
-            <input type="text" id="buscadorAdmin" class="topbar-search" onkeyup="filtrarTablaAdmin()" placeholder="🔍 Buscar ID, Fecha..." style="border-radius: 8px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
-
-            <select id="filtroEstado" onchange="filtrarTablaAdmin()" style="padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
-                <option value="">📋 Todos los estados</option>
-                <option value="En Análisis">🟠 En Análisis</option>
-                <option value="En Ajuste">🔵 En Ajuste</option>
-                <option value="Concluido">🟢 Concluido</option>
-            </select>
-        </div>
-
-        <div style="flex: 1;"></div>
-
         <!-- Campana y Panel de Notificaciones Flotante -->
-        <div style="display: flex; align-items: center; gap: 20px; position: relative;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: relative;">
 
             <!-- Ícono de Mensajes / Chat (Redirige a chat.html) -->
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
@@ -187,11 +173,11 @@
             </div>
 
             <!-- PERFIL DE USUARIO DINÁMICO CON BOTÓN DE SALIR -->
-            <div class="user-profile" style="display: flex; align-items: center; gap: 15px;">
+            <div class="user-profile">
                 <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
                 <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
-                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">👤 Mi Perfil</button>
-                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir 🚪</button>
+                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">👤 Mi Perfil</button>
+                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir 🚪</button>
             </div>
         </div>
     </header>
@@ -199,6 +185,17 @@
     <div class="dashboard">
         <h1 id="tituloPanelUI" style="margin-top: 0;">Panel de Administración y Revisión</h1>
         <p id="subtituloPanelUI" style="color: var(--text-muted);">Monitorea los KPIs globales y autoriza el cierre de siniestros.</p>
+
+        <div class="page-toolbar">
+            <input type="text" id="buscadorAdmin" class="page-toolbar-search" onkeyup="filtrarTablaAdmin()" placeholder="🔍 Buscar Folio, Asegurado, Fecha..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+
+            <select id="filtroEstado" onchange="filtrarTablaAdmin()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
+                <option value="">📋 Todos los estados</option>
+                <option value="En Análisis">🟠 En Análisis</option>
+                <option value="En Ajuste">🔵 En Ajuste</option>
+                <option value="Concluido">🟢 Concluido</option>
+            </select>
+        </div>
 
         <!-- Tarjetas Superiores (KPIs de Oficina) -->
         <div class="kpi-grid">
