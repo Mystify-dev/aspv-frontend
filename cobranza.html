@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -353,7 +353,6 @@
                 <table class="cobranza-table" style="width: 100%; text-align: left; border-collapse: collapse; background: var(--bg-color);">
                     <thead>
                     <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.12);">
-                        <th>CLAVE</th>
                         <th>FECHA FACTURA</th>
                         <th>COMPAÑÍA</th>
                         <th>SINIESTRO</th>
@@ -375,7 +374,7 @@
                     </tr>
                     </thead>
                     <tbody id="tbodyCobranza">
-                        <tr><td colspan="19" style="text-align: center; padding: 25px; color: var(--text-muted);">Cargando registros de cobranza...</td></tr>
+                        <tr><td colspan="18" style="text-align: center; padding: 25px; color: var(--text-muted);">Cargando registros de cobranza...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -420,11 +419,7 @@
             </div>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <div style="width: 110px;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">CLAVE</label>
-                    <input type="text" id="facClave" placeholder="ASPV-01" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
-                </div>
-                <div style="flex: 1; min-width: 160px;">
+                <div style="flex: 1; min-width: 180px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">COMPAÑÍA *</label>
                     <select id="facCompania" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
                         <option value="SEGUROS INBURSA">SEGUROS INBURSA</option>
@@ -445,9 +440,9 @@
                         <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
                     </select>
                 </div>
-                <div style="width: 155px;">
+                <div style="width: 175px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FECHA FACTURA *</label>
-                    <input type="date" id="facFecha" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
+                    <input type="date" id="facFecha" lang="es-MX" required style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); color-scheme: dark; margin-top: 4px; box-sizing: border-box;">
                 </div>
             </div>
 
@@ -474,7 +469,7 @@
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <div style="flex: 1;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">SUBTOTAL ($) *</label>
-                    <input type="number" step="0.01" id="facSubtotal" required oninput="recalcularMontosFactura()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+                    <input type="number" step="0.01" id="facSubtotal" required oninput="recalcularMontosFactura()" onchange="recalcularMontosFactura()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
                 </div>
                 <div style="flex: 1;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">IVA 16% ($)</label>
@@ -487,11 +482,15 @@
             </div>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <div style="flex: 1;">
+                <div style="flex: 1; min-width: 150px;">
+                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">AJUSTADOR</label>
+                    <input type="text" id="facAjustador" placeholder="Se autocompleta al vincular..." style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
+                </div>
+                <div style="flex: 1; min-width: 120px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">TRÁMITE</label>
                     <input type="text" id="facTramite" placeholder="Núm. trámite" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
-                <div style="flex: 1;">
+                <div style="flex: 1; min-width: 120px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">ANALISTA</label>
                     <input type="text" id="facAnalista" placeholder="Nombre analista" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
@@ -590,7 +589,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=6"></script>
+<script src="js/cobranza.js?v=7"></script>
 <script src="js/chat-badge.js?v=1"></script>
 
 </body>

@@ -295,7 +295,7 @@ async function cargarDatosCobranza() {
         console.error("Error cargando cobranza:", error);
         const tbody = document.getElementById('tbodyCobranza');
         if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="19" style="text-align:center; padding:25px; color:#e74c3c;">Error al conectar con el módulo de cobranza.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:#e74c3c;">Error al conectar con el módulo de cobranza.</td></tr>';
         }
     }
 }
@@ -510,6 +510,7 @@ function facturarSiniestrosDirecto(idsArray) {
         document.getElementById('facSipac').value = [...new Set(sipacs)].join(', ');
     }
 
+    actualizarAjustadorModalDesdeSeleccion();
     renderizarListaSiniestrosModal('');
     renderizarChipsSiniestros();
 }
@@ -584,7 +585,6 @@ function construirFilaCobranzaHTML(r) {
 
     return `
         <tr class="${claseFila}">
-            <td style="font-weight: bold;">${r.clave || '-'}</td>
             <td>${formatearFechaDDMMYYYY(r.fechaFactura)}</td>
             <td>${r.compania || '-'}</td>
             <td>${iconoExp}<strong>${r.siniestro || '-'}</strong></td>
@@ -624,7 +624,7 @@ function renderizarTablaCobranza(lista) {
         if (vistaAgrupada) vistaAgrupada.style.display = 'none';
 
         if (lista.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="19" style="text-align:center; padding:25px; color:var(--text-muted);">No hay facturas registradas con los filtros actuales.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="18" style="text-align:center; padding:25px; color:var(--text-muted);">No hay facturas registradas con los filtros actuales.</td></tr>';
             return;
         }
         tbody.innerHTML = lista.map(construirFilaCobranzaHTML).join('');
@@ -651,7 +651,6 @@ function renderizarTablaCobranza(lista) {
     const encabezadosTabla = `
         <thead>
             <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: rgba(0,0,0,0.12);">
-                <th>CLAVE</th>
                 <th>FECHA FACTURA</th>
                 <th>COMPAÑÍA</th>
                 <th>SINIESTRO</th>
@@ -794,11 +793,32 @@ function cerrarModalRegistrarFactura() {
 }
 
 function recalcularMontosFactura() {
-    const sub = parseFloat(document.getElementById('facSubtotal').value) || 0;
+    const raw = document.getElementById('facSubtotal').value;
+    if (raw === '' || raw === null || raw === undefined) {
+        document.getElementById('facIva').value = '';
+        document.getElementById('facTotal').value = '';
+        return;
+    }
+    const sub = parseFloat(raw) || 0;
     const iva = Number((sub * 0.16).toFixed(2));
-    const total = Number((sub + iva).toFixed(2));
+    const total = Number((sub * 1.16).toFixed(2));
     document.getElementById('facIva').value = iva.toFixed(2);
     document.getElementById('facTotal').value = total.toFixed(2);
+}
+
+function actualizarAjustadorModalDesdeSeleccion() {
+    const inputAj = document.getElementById('facAjustador');
+    if (!inputAj) return;
+    if (siniestrosSeleccionadosFactura.length === 0) {
+        inputAj.value = '';
+        return;
+    }
+    const nombres = [...new Set(
+        siniestrosSeleccionadosFactura
+            .map(s => obtenerAjustadorExpediente(s))
+            .filter(n => n && n !== 'SIN ASIGNAR')
+    )];
+    inputAj.value = nombres.length > 0 ? nombres.join(', ') : 'SIN ASIGNAR';
 }
 
 // Lector de XML CFDI (3.3 y 4.0) en navegador
@@ -996,6 +1016,7 @@ function toggleSiniestroFactura(ajusteId) {
         document.getElementById('facSiniestro').value = '';
         document.getElementById('facKm').value = 0;
     }
+    actualizarAjustadorModalDesdeSeleccion();
 }
 
 function renderizarChipsSiniestros() {
@@ -1020,7 +1041,6 @@ if (formRegistrarFactura) {
         if (!fechaISO) return mostrarToast("⚠️ Selecciona una fecha de factura válida.", "warning");
 
         const formData = new FormData();
-        formData.append('clave', document.getElementById('facClave').value.trim().toUpperCase());
         formData.append('fecha_factura', fechaISO);
         formData.append('compania', document.getElementById('facCompania').value.toUpperCase());
         formData.append('siniestro', document.getElementById('facSiniestro').value.trim().toUpperCase());
@@ -1034,6 +1054,7 @@ if (formRegistrarFactura) {
         formData.append('subtotal', document.getElementById('facSubtotal').value || 0);
         formData.append('iva', document.getElementById('facIva').value || 0);
         formData.append('total', document.getElementById('facTotal').value || 0);
+        formData.append('ajustador', (document.getElementById('facAjustador')?.value || '').trim().toUpperCase());
         formData.append('tramite', document.getElementById('facTramite').value.trim().toUpperCase());
         formData.append('analista', document.getElementById('facAnalista').value.trim().toUpperCase());
         formData.append('sipac', document.getElementById('facSipac').value.trim().toUpperCase());
