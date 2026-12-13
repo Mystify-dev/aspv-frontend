@@ -90,6 +90,10 @@
             line-height: 1.45;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
         }
+        [data-theme="dark"] #mapaRastreo .leaflet-tile-pane,
+        .dark-mode #mapaRastreo .leaflet-tile-pane {
+            filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+        }
         @media (max-width: 1024px) {
             .rastreo-layout {
                 grid-template-columns: 1fr;
@@ -230,14 +234,14 @@
 </aside>
 
 <main class="main-content">
-    <header class="topbar">
-        <div class="topbar-filters">
+    <header class="topbar" style="justify-content: space-between; gap: 12px;">
+        <div class="topbar-filters" style="flex: 1 1 auto; min-width: 0;">
             <input type="text" id="buscadorRastreo" class="topbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad..." style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
             <button type="button" onclick="cargarUbicacionesIniciales()" title="Actualizar ubicaciones" style="border-radius: 6px; border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
             <button type="button" onclick="centrarTodosAjustadores()" title="Ver todos en el mapa" style="border-radius: 6px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; flex-shrink: 0;">
             <span id="estadoSocketRastreo" style="font-size: 0.8em; font-weight: bold; color: #f39c12; white-space: nowrap;">🟡 Conectando...</span>
 
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
@@ -311,7 +315,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="/js/rastreo.js?v=3"></script>
+<script src="/js/rastreo.js?v=4"></script>
 
 </body>
 </html>

@@ -80,16 +80,11 @@ aplicarPreferencias();
 
 function actualizarCapaMapa() {
     if (!mapa || typeof L === 'undefined') return;
-    const esOscuro = document.documentElement.getAttribute('data-theme') === 'dark';
-    const urlTiles = esOscuro
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const opciones = esOscuro
-        ? { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 19 }
-        : { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 };
-
-    if (capaTiles) mapa.removeLayer(capaTiles);
-    capaTiles = L.tileLayer(urlTiles, opciones).addTo(mapa);
+    if (capaTiles) return;
+    capaTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 19
+    }).addTo(mapa);
 }
 
 function cambiarTema(tema) {
