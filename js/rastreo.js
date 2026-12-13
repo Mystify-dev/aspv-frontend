@@ -1,3 +1,4 @@
+(() => {
 // ==========================================
 // FUNCIÓN GLOBAL: TOASTS ANIMADOS
 // ==========================================
@@ -53,7 +54,7 @@ async function authFetch(url, options = {}) {
     return res;
 }
 
-const API_URL = 'https://api.aspv.com.mx';
+const API_URL = window.API_URL || 'https://api.aspv.com.mx';
 
 // ==========================================
 // TEMA Y CAPA DE MAPA (OSCURO / CLARO)
@@ -430,3 +431,15 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarUbicacionesIniciales();
     inicializarSocketRastreo();
 });
+
+// Exponer handlers invocados desde atributos inline en rastreo.html
+window.mostrarToast = mostrarToast;
+window.cerrarSesion = cerrarSesion;
+window.cambiarTema = cambiarTema;
+window.cargarUbicacionesIniciales = cargarUbicacionesIniciales;
+window.centrarTodosAjustadores = centrarTodosAjustadores;
+window.filtrarListaAjustadores = filtrarListaAjustadores;
+window.enfocarAjustador = enfocarAjustador;
+window.abrirModalPerfil = abrirModalPerfil;
+window.cerrarModalPerfil = cerrarModalPerfil;
+})();
