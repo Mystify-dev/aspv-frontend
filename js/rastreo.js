@@ -211,6 +211,20 @@ function crearOActualizarMarcador(info) {
     }
 }
 
+function eliminarMarcadorAjustador(id) {
+    const key = String(id);
+    const entry = marcadoresMap.get(key);
+    if (!entry) return false;
+    if (mapa && entry.marker) {
+        mapa.removeLayer(entry.marker);
+    }
+    marcadoresMap.delete(key);
+    if (ajustadorSeleccionadoId === key) {
+        ajustadorSeleccionadoId = null;
+    }
+    return true;
+}
+
 let actualizarTimer = null;
 
 async function cargarUbicacionesIniciales(mostrarFeedback = false) {
@@ -225,9 +239,21 @@ async function cargarUbicacionesIniciales(mostrarFeedback = false) {
         if (res.ok) {
             const data = await res.json();
             const lista = Array.isArray(data) ? data : (data.ajustadores || data.ubicaciones || data.data || []);
+            const idsActivos = new Set();
+
             lista.forEach(item => {
                 const norm = normalizarUbicacion(item);
-                if (norm) crearOActualizarMarcador(norm);
+                if (norm) {
+                    idsActivos.add(norm.id);
+                    crearOActualizarMarcador(norm);
+                }
+            });
+
+            // Eliminar marcadores que ya no vienen en la respuesta del backend
+            Array.from(marcadoresMap.keys()).forEach(idExistente => {
+                if (!idsActivos.has(idExistente)) {
+                    eliminarMarcadorAjustador(idExistente);
+                }
             });
         }
     } catch (error) {
@@ -424,6 +450,16 @@ function inicializarSocketRastreo() {
             renderizarListaAjustadores();
             if (ajustadorSeleccionadoId === norm.id && mapa) {
                 mapa.panTo([norm.lat, norm.lng], { animate: true });
+            }
+        });
+
+        socket.on('ubicacion:desconectado', (data) => {
+            const id = (data && typeof data === 'object')
+                ? (data.UsuarioID ?? data.usuarioId ?? data.usuario_id ?? data.ajustadorId ?? data.ajustador_id ?? data.userId ?? data.id)
+                : data;
+            if (id === undefined || id === null || id === '') return;
+            if (eliminarMarcadorAjustador(id)) {
+                renderizarListaAjustadores();
             }
         });
 
