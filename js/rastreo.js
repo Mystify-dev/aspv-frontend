@@ -211,7 +211,15 @@ function crearOActualizarMarcador(info) {
     }
 }
 
-async function cargarUbicacionesIniciales() {
+let actualizarTimer = null;
+
+async function cargarUbicacionesIniciales(mostrarFeedback = false) {
+    const btnActualizar = document.getElementById('btnActualizarRastreo');
+    if (mostrarFeedback && btnActualizar) {
+        if (actualizarTimer) clearTimeout(actualizarTimer);
+        btnActualizar.disabled = true;
+        btnActualizar.innerText = '⏳ Actualizando...';
+    }
     try {
         const res = await authFetch(`${API_URL}/api/ubicacion/ajustadores`);
         if (res.ok) {
@@ -226,16 +234,33 @@ async function cargarUbicacionesIniciales() {
         console.error('Error cargando ubicaciones:', error);
     } finally {
         renderizarListaAjustadores();
-        if (marcadoresMap.size > 0) {
-            centrarTodosAjustadores();
+        if (marcadoresMap.size > 0 && !mostrarFeedback) {
+            centrarTodosAjustadores(false);
         }
         if (mapa) setTimeout(() => mapa.invalidateSize(), 150);
+
+        if (mostrarFeedback && btnActualizar) {
+            btnActualizar.disabled = false;
+            btnActualizar.innerText = 'Actualizado ✓';
+            btnActualizar.style.background = '#2ecc71';
+            actualizarTimer = setTimeout(() => {
+                btnActualizar.innerText = '🔄 Actualizar';
+                btnActualizar.style.background = 'var(--primary-color)';
+            }, 1800);
+        }
     }
 }
 
-function centrarTodosAjustadores() {
-    if (!mapa || marcadoresMap.size === 0) {
-        if (mapa) mapa.setView([20.9674, -89.5926], 6);
+function centrarTodosAjustadores(limpiarBusqueda = true) {
+    if (limpiarBusqueda) {
+        const buscador = document.getElementById('buscadorRastreo');
+        if (buscador) buscador.value = '';
+        ajustadorSeleccionadoId = null;
+        renderizarListaAjustadores();
+    }
+    if (!mapa) return;
+    if (marcadoresMap.size === 0) {
+        mapa.flyTo([20.9674, -89.5926], 6, { duration: 0.8 });
         return;
     }
     const coords = Array.from(marcadoresMap.values()).map(e => [e.info.lat, e.info.lng]);
@@ -243,6 +268,56 @@ function centrarTodosAjustadores() {
         mapa.flyTo(coords[0], 14, { duration: 0.7 });
     } else {
         mapa.fitBounds(L.latLngBounds(coords), { padding: [40, 40], maxZoom: 14 });
+    }
+}
+
+async function buscarCiudadEnMapa(texto) {
+    if (!texto || !mapa) return;
+    try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto + ', Mexico')}&limit=1`;
+        const res = await fetch(url, {
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!res.ok) throw new Error('Error consultando Nominatim');
+        const resultados = await res.json();
+        if (Array.isArray(resultados) && resultados.length > 0) {
+            const lat = parseFloat(resultados[0].lat);
+            const lon = parseFloat(resultados[0].lon);
+            if (!isNaN(lat) && !isNaN(lon)) {
+                mapa.flyTo([lat, lon], 12, { duration: 0.9 });
+                mostrarToast(`📍 Mapa centrado en ${resultados[0].display_name.split(',')[0]}`, 'info');
+                return;
+            }
+        }
+        mostrarToast(`No se encontró "${texto}" en México.`, 'warning');
+    } catch (error) {
+        console.error('Error geocodificando con Nominatim:', error);
+        mostrarToast('No se pudo consultar la ubicación en el mapa.', 'error');
+    }
+}
+
+async function manejarEnterBuscadorRastreo(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const texto = (document.getElementById('buscadorRastreo')?.value || '').trim();
+    if (!texto) {
+        centrarTodosAjustadores(true);
+        return;
+    }
+
+    const q = texto.toLowerCase();
+    const todos = Array.from(marcadoresMap.values()).map(entry => entry.info);
+    const coincidencias = todos.filter(a =>
+        a.nombre.toLowerCase().includes(q) || a.ciudad.toLowerCase().includes(q)
+    );
+
+    if (coincidencias.length === 1) {
+        enfocarAjustador(coincidencias[0].id);
+    } else if (coincidencias.length > 1 && mapa) {
+        const coords = coincidencias.map(a => [a.lat, a.lng]);
+        mapa.fitBounds(L.latLngBounds(coords), { padding: [40, 40], maxZoom: 14 });
+    } else {
+        await buscarCiudadEnMapa(texto);
     }
 }
 
@@ -421,9 +496,13 @@ document.addEventListener("DOMContentLoaded", () => {
     aplicarPreferencias();
     const nombreUI = document.getElementById('nombreUsuarioUI');
     if (nombreUI) nombreUI.innerText = `Hola, ${nombreUsuario || 'Usuario'}`;
+    const buscador = document.getElementById('buscadorRastreo');
+    if (buscador) {
+        buscador.addEventListener('keydown', manejarEnterBuscadorRastreo);
+    }
     inicializarMapa();
     cargarDatosPerfil();
-    cargarUbicacionesIniciales();
+    cargarUbicacionesIniciales(false);
     inicializarSocketRastreo();
 });
 

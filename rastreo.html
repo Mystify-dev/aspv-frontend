@@ -264,9 +264,9 @@
         </div>
 
         <div class="page-toolbar">
-            <input type="text" id="buscadorRastreo" class="page-toolbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
-            <button type="button" onclick="cargarUbicacionesIniciales()" title="Actualizar ubicaciones" style="border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
-            <button type="button" onclick="centrarTodosAjustadores()" title="Ver todos en el mapa" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
+            <input type="text" id="buscadorRastreo" class="page-toolbar-search" onkeyup="filtrarListaAjustadores()" placeholder="🔍 Buscar ajustador o ciudad (Enter para ubicar)..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <button type="button" id="btnActualizarRastreo" onclick="cargarUbicacionesIniciales(true)" title="Actualizar ubicaciones" style="border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄 Actualizar</button>
+            <button type="button" onclick="centrarTodosAjustadores(true)" title="Ver todos en el mapa" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); cursor: pointer; font-weight: bold;">🗺️ Ver todos</button>
         </div>
 
         <div class="rastreo-layout">
@@ -315,7 +315,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="/js/rastreo.js?v=4"></script>
+<script src="/js/rastreo.js?v=5"></script>
 
 </body>
 </html>
