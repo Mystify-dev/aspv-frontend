@@ -88,6 +88,19 @@ document.addEventListener("DOMContentLoaded", () => {
         socket.emit('registerUser', miUsuarioIdGbl);
     }
 
+    // Marcar mensajes como leídos al abrir la ventana de chat
+    async function marcarChatLeido(remitenteId = null) {
+        try {
+            const payload = remitenteId ? { remitenteId } : {};
+            await authFetch('https://api.aspv.com.mx/api/chat/marcar-leido', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } catch (err) {}
+    }
+    marcarChatLeido();
+
     // Normalizar cualquier variante de payload que envíe el backend
     function normalizarDatosEstado(data) {
         if (!data) return null;
@@ -496,6 +509,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Al hacer clic en un contacto de la lista
     window.abrirChatGlobal = (idDestino, nombreDestino) => {
+        marcarChatLeido(idDestino);
         if (pantallaInicio) pantallaInicio.style.display = 'none';
         if (chatActivo) chatActivo.style.display = 'flex';
         if (columnaDetalles) columnaDetalles.style.display = 'none';
