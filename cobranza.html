@@ -408,7 +408,13 @@
             <!-- Selección de uno o varios siniestros -->
             <div>
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Vincular Siniestro(s) (1 a 1 o Factura Global / Centralizada)</label>
-                <input type="text" id="buscadorSiniestrosModal" placeholder="🔍 Filtrar siniestros aprobados por folio, asegurado o compañía..." style="width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+                    <select id="filtroCompaniaModal" onchange="onChangeFiltroCompaniaModal()" style="flex: 0 1 220px; min-width: 170px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-weight: bold; box-sizing: border-box;">
+                        <option value="">🏢 Todas las compañías</option>
+                    </select>
+                    <input type="text" id="buscadorSiniestrosModal" placeholder="🔍 Filtrar siniestros concluidos por folio, asegurado o compañía..." style="flex: 1 1 220px; min-width: 180px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); box-sizing: border-box;">
+                </div>
+                <div id="avisoBloqueoCompaniaModal" style="display: none; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(243, 156, 18, 0.14); border: 1px solid rgba(243, 156, 18, 0.4); color: #f39c12; font-size: 0.78em; font-weight: 600;"></div>
                 <div id="listaSiniestrosSeleccion" class="sin-selector-box"></div>
                 <div id="chipsSiniestrosSeleccionados" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;"></div>
             </div>
@@ -584,7 +590,7 @@
 <div id="toast-container"></div>
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-<script src="js/cobranza.js?v=5"></script>
+<script src="js/cobranza.js?v=6"></script>
 <script src="js/chat-badge.js?v=1"></script>
 
 </body>

@@ -480,6 +480,12 @@ function facturarSiniestrosDirecto(idsArray) {
 
     if (seleccionados.length === 0) return;
 
+    const companiasUnicas = [...new Set(seleccionados.map(s => (s.Seguro || '').trim().toUpperCase()).filter(Boolean))];
+    if (companiasUnicas.length > 1) {
+        mostrarToast(`⚠️ Solo puedes agrupar en una misma factura siniestros de la misma aseguradora (${companiasUnicas.join(' vs ')}).`, 'warning');
+        return;
+    }
+
     abrirModalRegistrarFactura();
     siniestrosSeleccionadosFactura = [...seleccionados];
 
@@ -489,10 +495,14 @@ function facturarSiniestrosDirecto(idsArray) {
     const sumaKm = seleccionados.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
     document.getElementById('facKm').value = sumaKm;
 
-    const primeraComp = (seleccionados[0].Seguro || '').toUpperCase();
+    const primeraComp = (seleccionados[0].Seguro || '').trim().toUpperCase();
     const selComp = document.getElementById('facCompania');
     if (selComp && Array.from(selComp.options).some(o => o.value === primeraComp)) {
         selComp.value = primeraComp;
+    }
+    const selCompModal = document.getElementById('filtroCompaniaModal');
+    if (selCompModal && Array.from(selCompModal.options).some(o => o.value === primeraComp)) {
+        selCompModal.value = primeraComp;
     }
 
     const sipacs = seleccionados.map(s => (s.SIPAC || s.Sipac || s.sipac || '').toString().trim().toUpperCase()).filter(Boolean);
@@ -771,6 +781,9 @@ function abrirModalRegistrarFactura() {
     if (form) form.reset();
     siniestrosSeleccionadosFactura = [];
     document.getElementById('facFecha').value = formatearFechaInputISO(new Date());
+    poblarFiltroCompaniaModal();
+    const selCompModal = document.getElementById('filtroCompaniaModal');
+    if (selCompModal) selCompModal.value = '';
     renderizarListaSiniestrosModal('');
     renderizarChipsSiniestros();
     document.getElementById('modalRegistrarFactura').style.display = 'flex';
@@ -845,28 +858,101 @@ if (inputXmlFactura) {
     });
 }
 
-function renderizarListaSiniestrosModal(filtro) {
-    const cont = document.getElementById('listaSiniestrosSeleccion');
-    if (!cont) return;
-    const q = filtro.trim().toLowerCase();
+function obtenerExpedientesConcluidosParaModal() {
+    const concluidos = baseExpedientes.filter(exp => (exp.Estado || '').toLowerCase() === 'concluido');
+    return concluidos.length > 0 ? concluidos : baseExpedientes;
+}
 
-    const candidatos = baseExpedientes.filter(exp => {
-        const texto = `SIN-${String(exp.AjusteID).padStart(3, '0')} ${exp.FolioAseguradora || ''} ${exp.Seguro || ''} ${exp.nombre_asegurado || exp.NombreAsegurado || ''}`.toLowerCase();
+function poblarFiltroCompaniaModal() {
+    const sel = document.getElementById('filtroCompaniaModal');
+    if (!sel) return;
+    const valorPrevio = sel.value;
+    const { ids, folios } = obtenerIdsYFoliosFacturados();
+
+    const companiasPendientes = new Set();
+    const companiasConcluidas = new Set();
+
+    obtenerExpedientesConcluidosParaModal().forEach(exp => {
+        const comp = (exp.Seguro || '').trim().toUpperCase();
+        if (!comp) return;
+        companiasConcluidas.add(comp);
+
+        const idStr = String(exp.AjusteID);
+        const folioAseg = String(exp.FolioAseguradora || '').trim().toUpperCase();
+        const folioSin = `SIN-${idStr.padStart(3, '0')}`;
+        const yaFacturado = ids.has(idStr) || (folioAseg && folios.has(folioAseg)) || folios.has(folioSin);
+        if (!yaFacturado) {
+            companiasPendientes.add(comp);
+        }
+    });
+
+    const fuente = companiasPendientes.size > 0 ? companiasPendientes : companiasConcluidas;
+    const ordenadas = Array.from(fuente).sort((a, b) => a.localeCompare(b, 'es'));
+
+    sel.innerHTML = '<option value="">🏢 Todas las compañías</option>' +
+        ordenadas.map(c => `<option value="${c}">${c}</option>`).join('');
+
+    if (valorPrevio && ordenadas.includes(valorPrevio)) {
+        sel.value = valorPrevio;
+    }
+}
+
+function onChangeFiltroCompaniaModal() {
+    const compModal = (document.getElementById('filtroCompaniaModal')?.value || '').trim().toUpperCase();
+    if (compModal) {
+        const selComp = document.getElementById('facCompania');
+        if (selComp && Array.from(selComp.options).some(o => o.value === compModal)) {
+            selComp.value = compModal;
+        }
+    }
+    renderizarListaSiniestrosModal();
+}
+
+function renderizarListaSiniestrosModal(filtroOpcional) {
+    const cont = document.getElementById('listaSiniestrosSeleccion');
+    const aviso = document.getElementById('avisoBloqueoCompaniaModal');
+    if (!cont) return;
+
+    const inputBusq = document.getElementById('buscadorSiniestrosModal');
+    const q = (typeof filtroOpcional === 'string' ? filtroOpcional : (inputBusq?.value || '')).trim().toLowerCase();
+    const compFiltro = (document.getElementById('filtroCompaniaModal')?.value || '').trim().toUpperCase();
+    const compBloqueada = siniestrosSeleccionadosFactura.length > 0
+        ? (siniestrosSeleccionadosFactura[0].Seguro || '').trim().toUpperCase()
+        : '';
+
+    if (aviso) {
+        if (compBloqueada) {
+            aviso.style.display = 'block';
+            aviso.innerText = `🔒 Filtrado por ${compBloqueada} (una factura solo puede agrupar servicios de la misma aseguradora)`;
+        } else {
+            aviso.style.display = 'none';
+            aviso.innerText = '';
+        }
+    }
+
+    const candidatos = obtenerExpedientesConcluidosParaModal().filter(exp => {
+        const expComp = (exp.Seguro || '').trim().toUpperCase();
+        if (compFiltro && expComp !== compFiltro) return false;
+        const texto = `SIN-${String(exp.AjusteID).padStart(3, '0')} ${exp.FolioAseguradora || ''} ${expComp} ${exp.nombre_asegurado || exp.NombreAsegurado || ''} ${obtenerAjustadorExpediente(exp)}`.toLowerCase();
         return q === '' || texto.includes(q);
-    }).slice(0, 40);
+    }).slice(0, 60);
 
     if (candidatos.length === 0) {
-        cont.innerHTML = '<div style="padding: 10px; text-align: center; font-size: 0.8em; color: var(--text-muted);">No hay expedientes coincidentes.</div>';
+        cont.innerHTML = '<div style="padding: 10px; text-align: center; font-size: 0.8em; color: var(--text-muted);">No hay expedientes concluidos coincidentes.</div>';
         return;
     }
 
     cont.innerHTML = candidatos.map(exp => {
         const checked = siniestrosSeleccionadosFactura.some(s => String(s.AjusteID) === String(exp.AjusteID));
+        const expComp = (exp.Seguro || '').trim().toUpperCase();
+        const bloqueado = Boolean(compBloqueada && expComp !== compBloqueada);
         const folio = obtenerFolioRealExp(exp);
+        const estiloBloqueo = bloqueado ? 'opacity: 0.45; pointer-events: none;' : '';
+
         return `
-            <label class="sin-selector-item">
-                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
-                <span style="flex: 1;"><strong>${folio}</strong> — ${exp.Seguro || 'N/A'} (${exp.Kilometros || 0} km) • <span style="color: var(--text-muted);">${exp.Estado}</span></span>
+            <label class="sin-selector-item" style="${estiloBloqueo}">
+                <input type="checkbox" ${checked ? 'checked' : ''} ${bloqueado ? 'disabled' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
+                <span style="flex: 1;"><strong>${folio}</strong> — ${expComp || 'N/A'} (${exp.Kilometros || 0} km) • <span style="color: var(--text-muted);">${exp.Estado}</span></span>
             </label>
         `;
     }).join('');
@@ -878,8 +964,21 @@ function toggleSiniestroFactura(ajusteId) {
         siniestrosSeleccionadosFactura.splice(idx, 1);
     } else {
         const exp = baseExpedientes.find(e => String(e.AjusteID) === String(ajusteId));
-        if (exp) siniestrosSeleccionadosFactura.push(exp);
+        if (!exp) return;
+
+        if (siniestrosSeleccionadosFactura.length > 0) {
+            const compActiva = (siniestrosSeleccionadosFactura[0].Seguro || '').trim().toUpperCase();
+            const compNueva = (exp.Seguro || '').trim().toUpperCase();
+            if (compActiva && compNueva && compActiva !== compNueva) {
+                mostrarToast(`🔒 Solo puedes agrupar siniestros de ${compActiva} en esta factura.`, 'warning');
+                renderizarListaSiniestrosModal();
+                return;
+            }
+        }
+        siniestrosSeleccionadosFactura.push(exp);
     }
+
+    renderizarListaSiniestrosModal();
     renderizarChipsSiniestros();
 
     if (siniestrosSeleccionadosFactura.length > 0) {
@@ -888,11 +987,14 @@ function toggleSiniestroFactura(ajusteId) {
         const sumaKm = siniestrosSeleccionadosFactura.reduce((acc, s) => acc + (parseFloat(s.Kilometros) || 0), 0);
         document.getElementById('facKm').value = sumaKm;
 
-        const primeraComp = (siniestrosSeleccionadosFactura[0].Seguro || '').toUpperCase();
+        const primeraComp = (siniestrosSeleccionadosFactura[0].Seguro || '').trim().toUpperCase();
         const selComp = document.getElementById('facCompania');
         if (selComp && Array.from(selComp.options).some(o => o.value === primeraComp)) {
             selComp.value = primeraComp;
         }
+    } else {
+        document.getElementById('facSiniestro').value = '';
+        document.getElementById('facKm').value = 0;
     }
 }
 
