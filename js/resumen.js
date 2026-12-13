@@ -398,11 +398,11 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                 `;
             }
 
-            // 3. Botón de descarga masiva
+            // 3. Botón de descarga masiva en ZIP
             if (urlsParaDescargar.length > 0) {
                 htmlContenido += `
                     <div style="display: flex; justify-content: center; margin-top: 15px;">
-                        <button onclick="descargarArchivosMasivo([${urlsParaDescargar.join(',')}])" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <button type="button" onclick="descargarArchivosMasivo(${ajusteId}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
                             📥 Descargar Todos los Archivos (${urlsParaDescargar.length})
                         </button>
                     </div>
@@ -414,41 +414,15 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 }
 
 // ==========================================
-// FUNCIÓN NUEVA: DESCARGA MASIVA
+// FUNCIÓN: DESCARGA MASIVA EN UN SOLO .ZIP
 // ==========================================
-async function descargarArchivosMasivo(urls) {
-    if (!urls || urls.length === 0) return;
-
-    mostrarToast(`⏳ Preparando la descarga de ${urls.length} archivo(s)...`, "info");
-
-    for (let url of urls) {
-        try {
-            const res = await fetch(url);
-            if (res.status === 401) { localStorage.clear(); window.location.href = 'login.html'; return; }
-            if (!res.ok) throw new Error("No se pudo obtener el archivo");
-
-            const blob = await res.blob();
-            const blobUrl = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-
-            // Extraer el nombre original o asignar uno por defecto
-            a.download = url.split('/').pop() || 'documento_aspv';
-
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            window.URL.revokeObjectURL(blobUrl);
-        } catch (e) {
-            console.error("Error descargando:", url);
-            mostrarToast("❌ Error al descargar un archivo.", "error");
-        }
-
-        // Pausa ligera para asegurar que el navegador registre cada descarga independiente
-        await new Promise(r => setTimeout(r, 400));
+async function descargarArchivosMasivo(ajusteId, btnEl = null) {
+    const folioActual = (document.getElementById('modalAdminExpId')?.innerText || '').trim();
+    if (typeof window.descargarExpedienteZip === 'function') {
+        await window.descargarExpedienteZip(ajusteId, folioActual, btnEl);
+    } else {
+        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
     }
-
-    mostrarToast("✅ Todas las descargas han finalizado.", "success");
 }
 
 async function guardarEstadoAdmin(ajusteId) {

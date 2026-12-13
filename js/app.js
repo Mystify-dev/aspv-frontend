@@ -530,7 +530,7 @@ async function verDetalle(ajusteId) {
             if (cantArchivos > 0) {
                 htmlContenido += `
                     <div style="display: flex; justify-content: center; margin-top: 15px;">
-                        <button type="button" onclick="descargarArchivosMasivo(${ajusteId})" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                        <button type="button" onclick="descargarArchivosMasivo(${ajusteId}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
                             🗃️ Descargar Todos los Archivos (${cantArchivos})
                         </button>
                     </div>
@@ -883,46 +883,13 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // ==========================================
-// FUNCIÓN: DESCARGAR TODOS LOS DOCUMENTOS (ESTILO ANALISTA CON BLOB)
+// FUNCIÓN: DESCARGAR TODOS LOS DOCUMENTOS EN UN SOLO .ZIP
 // ==========================================
-async function descargarArchivosMasivo(ajusteId) {
-    try {
-        const resDocs = await authFetch(`https://api.aspv.com.mx/api/documentos/${ajusteId}`);
-        if (!resDocs.ok) return;
-
-        const data = await resDocs.json();
-        const archivosValidos = data.documentos.filter(d => d.RutaArchivo !== 'NO_REQUERIDO');
-
-        if (archivosValidos.length === 0) return mostrarToast("⚠️ No hay archivos para descargar.", "warning");
-
-        mostrarToast(`⏳ Descargando ${archivosValidos.length} archivo(s)...`, "info");
-
-        for (let doc of archivosValidos) {
-            try {
-                const url = `https://api.aspv.com.mx/${doc.RutaArchivo.replace(/\\/g, '/')}`;
-                const res = await fetch(url);
-                if (res.status === 401) { localStorage.clear(); window.location.href = 'login.html'; return; }
-                if (!res.ok) throw new Error("No se pudo obtener");
-
-                const blob = await res.blob();
-                const blobUrl = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = blobUrl;
-                a.download = doc.RutaArchivo.split('\\').pop().split('/').pop() || 'documento_aspv';
-
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                window.URL.revokeObjectURL(blobUrl);
-            } catch (e) {
-                console.error("Error descargando:", doc.RutaArchivo);
-            }
-            // Pausa de medio segundo para que Chrome no lo bloquee como "Spam"
-            await new Promise(r => setTimeout(r, 500));
-        }
-        mostrarToast("✅ Todas las descargas han finalizado.", "success");
-
-    } catch (error) {
-        mostrarToast("❌ Error al conectar con los archivos.", "error");
+async function descargarArchivosMasivo(ajusteId, btnEl = null) {
+    const folioActual = (document.getElementById('modalExpId')?.innerText || '').trim();
+    if (typeof window.descargarExpedienteZip === 'function') {
+        await window.descargarExpedienteZip(ajusteId, folioActual, btnEl);
+    } else {
+        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
     }
 }

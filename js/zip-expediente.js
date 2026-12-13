@@ -1,0 +1,182 @@
+(() => {
+    const JSZIP_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    const API_BASE = 'https://api.aspv.com.mx';
+    let jszipPromise = null;
+
+    function cargarJSZip() {
+        if (window.JSZip) return Promise.resolve(window.JSZip);
+        if (jszipPromise) return jszipPromise;
+        jszipPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = JSZIP_CDN;
+            script.onload = () => {
+                if (window.JSZip) resolve(window.JSZip);
+                else reject(new Error('JSZip no disponible tras cargar el CDN'));
+            };
+            script.onerror = () => reject(new Error('No se pudo cargar JSZip desde el CDN'));
+            document.head.appendChild(script);
+        });
+        return jszipPromise;
+    }
+
+    function sanitizarSegmento(texto, fallback = 'SIN-FOLIO') {
+        const limpio = String(texto || '')
+            .trim()
+            .replace(/[\\/:*?"<>|]+/g, '-')
+            .replace(/\s+/g, ' ')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+        return limpio || fallback;
+    }
+
+    function obtenerExtension(ruta, contentType = '') {
+        const base = String(ruta || '').split('?')[0].split('#')[0];
+        const match = base.match(/(\.[a-zA-Z0-9]{1,8})$/);
+        if (match) return match[1].toLowerCase();
+        if (contentType.includes('jpeg')) return '.jpg';
+        if (contentType.includes('png')) return '.png';
+        if (contentType.includes('webp')) return '.webp';
+        if (contentType.includes('pdf')) return '.pdf';
+        return '';
+    }
+
+    function esFotoDocumento(doc) {
+        const tipo = String(doc.TipoDocumento || '').toLowerCase();
+        return tipo.includes('foto') || tipo.includes('evidencia') || tipo.includes('imagen');
+    }
+
+    async function fetchConAuth(url) {
+        const token = localStorage.getItem('token');
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const res = await fetch(url, { headers });
+        if (res.status === 401) {
+            localStorage.clear();
+            window.location.href = 'login.html';
+            throw new Error('Sesión expirada');
+        }
+        return res;
+    }
+
+    async function descargarExpedienteZip(ajusteId, folioOpcional = '', btnEl = null) {
+        const toast = typeof window.mostrarToast === 'function' ? window.mostrarToast : () => {};
+        const textoOriginal = btnEl ? btnEl.innerHTML : '';
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = '⏳ Empaquetando expediente...';
+        }
+        toast('📦 Empaquetando expediente...', 'info');
+
+        try {
+            const JSZipLib = await cargarJSZip();
+
+            const resDocs = await fetchConAuth(`${API_BASE}/api/documentos/${ajusteId}`);
+            if (!resDocs.ok) throw new Error('No se pudieron consultar los documentos del expediente');
+            const dataDocs = await resDocs.json();
+            const documentos = Array.isArray(dataDocs.documentos) ? dataDocs.documentos : [];
+            const archivosValidos = documentos.filter(d => d && d.RutaArchivo && d.RutaArchivo !== 'NO_REQUERIDO');
+
+            if (archivosValidos.length === 0) {
+                toast('⚠️ No hay archivos para descargar en este expediente.', 'warning');
+                return;
+            }
+
+            let folioCrudo = String(folioOpcional || '').trim();
+            if (!folioCrudo) {
+                try {
+                    const resInfo = await fetchConAuth(`${API_BASE}/api/ajustes/${ajusteId}`);
+                    if (resInfo.ok) {
+                        const info = await resInfo.json();
+                        folioCrudo = info.folioAseguradora || info.FolioAseguradora || info.folio || info.Folio || '';
+                    }
+                } catch (e) {}
+            }
+            if (!folioCrudo) {
+                folioCrudo = `SIN-${String(ajusteId).padStart(3, '0')}`;
+            }
+
+            const folioLimpio = sanitizarSegmento(folioCrudo, `SIN-${String(ajusteId).padStart(3, '0')}`);
+            const nombreCarpeta = `Expediente ${folioLimpio}`;
+            const zip = new JSZipLib();
+            const carpetaRaiz = zip.folder(nombreCarpeta);
+            const carpetaFotos = carpetaRaiz.folder('Fotos');
+
+            const nombresUsados = new Set();
+            let contadorFotos = 0;
+            let agregados = 0;
+
+            for (const doc of archivosValidos) {
+                const rutaWeb = String(doc.RutaArchivo).replace(/\\/g, '/').replace(/^\/+/, '');
+                const url = rutaWeb.startsWith('http') ? rutaWeb : `${API_BASE}/${rutaWeb}`;
+
+                try {
+                    const res = await fetch(url);
+                    if (res.status === 401) {
+                        localStorage.clear();
+                        window.location.href = 'login.html';
+                        return;
+                    }
+                    if (!res.ok) continue;
+
+                    const blob = await res.blob();
+                    const ext = obtenerExtension(rutaWeb, blob.type || '');
+
+                    if (esFotoDocumento(doc)) {
+                        contadorFotos += 1;
+                        const num = String(contadorFotos).padStart(2, '0');
+                        const nombreFoto = `foto_${num}${ext || '.jpg'}`;
+                        carpetaFotos.file(nombreFoto, blob);
+                    } else {
+                        const tipoLimpio = sanitizarSegmento(doc.TipoDocumento || 'DOC', 'DOC').replace(/\s+/g, '_');
+                        const archivoOrig = rutaWeb.split('/').pop() || '';
+                        const baseOrigSinExt = archivoOrig.replace(/\.[^.]+$/, '');
+                        const baseOrigLimpio = sanitizarSegmento(baseOrigSinExt, '').replace(/\s+/g, '_');
+
+                        let nombreBase = baseOrigLimpio && !baseOrigLimpio.toLowerCase().startsWith(tipoLimpio.toLowerCase())
+                            ? `${tipoLimpio}_${baseOrigLimpio}`
+                            : tipoLimpio;
+                        let candidato = `${nombreBase}${ext}`;
+                        let dup = 2;
+                        while (nombresUsados.has(candidato.toLowerCase())) {
+                            candidato = `${nombreBase}_${dup}${ext}`;
+                            dup += 1;
+                        }
+                        nombresUsados.add(candidato.toLowerCase());
+                        carpetaRaiz.file(candidato, blob);
+                    }
+
+                    agregados += 1;
+                } catch (err) {
+                    console.error('Error descargando archivo para ZIP:', url, err);
+                }
+            }
+
+            if (agregados === 0) {
+                toast('❌ No se pudo descargar ningún archivo del expediente.', 'error');
+                return;
+            }
+
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            const blobUrl = window.URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = `${nombreCarpeta}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(blobUrl);
+
+            toast(`✅ ${nombreCarpeta}.zip descargado (${agregados} archivo${agregados === 1 ? '' : 's'}).`, 'success');
+        } catch (error) {
+            console.error('Error empaquetando expediente ZIP:', error);
+            toast('❌ Error al empaquetar el expediente en ZIP.', 'error');
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = textoOriginal;
+            }
+        }
+    }
+
+    window.descargarExpedienteZip = descargarExpedienteZip;
+})();
