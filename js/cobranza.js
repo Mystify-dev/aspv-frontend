@@ -863,26 +863,18 @@ function exportarSabanaOperativaExcel() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sabana Operativa');
 
-    const slugArchivo = valor => String(valor || '')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z0-9]+/g, ' ')
-        .trim().split(/\s+/).filter(Boolean)
-        .map(parte => parte.charAt(0).toUpperCase() + parte.slice(1).toLowerCase())
-        .join('') || 'Todos';
     const selCompania = document.getElementById('filtroCompania');
     const selAjustador = document.getElementById('filtroAjustador');
-    const compania = selCompania?.value ? selCompania.options[selCompania.selectedIndex].text : 'Todas';
-    const ajustador = selAjustador?.value ? selAjustador.options[selAjustador.selectedIndex].text : 'Todos los ajustadores';
-    const companiaArchivo = compania.replace(/^SEGUROS\s+/i, '').replace(/\s+SEGUROS$/i, '');
-    const mesSeleccionado = document.getElementById('filtroMesCobranza')?.value || '';
+    const companiaSeleccionada = selCompania?.value || '';
+    const nombreCompania = companiaSeleccionada
+        ? companiaSeleccionada.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '')
+        : 'Todas';
     const desdeISO = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaDesde')?.value) || 'sin-limite';
     const hastaISO = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaHasta')?.value) || 'sin-limite';
-    const periodoMes = mesSeleccionado || 'TodosLosMeses';
-    const periodoRango = desdeISO === 'sin-limite' && hastaISO === 'sin-limite'
-        ? ''
-        : `_${desdeISO}_a_${hastaISO}`;
-    const periodo = `${periodoMes}${periodoRango}`;
-    XLSX.writeFile(wb, `Sabana_Cobranza_${slugArchivo(companiaArchivo)}_${slugArchivo(ajustador)}_${periodo}.xlsx`);
+    const sufijoAjustador = selAjustador?.value
+        ? `_${selAjustador.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`
+        : '';
+    XLSX.writeFile(wb, `Sabana_Cobranza_${nombreCompania}_${desdeISO}_a_${hastaISO}${sufijoAjustador}.xlsx`);
     mostrarToast('✅ Sábana operativa exportada a Excel.', 'success');
 }
 
