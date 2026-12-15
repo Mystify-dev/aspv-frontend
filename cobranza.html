@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link id="flatpickrDarkTheme" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -238,7 +238,7 @@
             <input type="text" id="buscadorCobranza" class="page-toolbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite, Ajustador..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
 
             <select id="filtroCompania" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
-                <option value="">🏢 Todas las Compañías</option>
+                <option value="">🏢 Todas las compañías</option>
                 <option value="SEGUROS INBURSA">SEGUROS INBURSA</option>
                 <option value="HDI SEGUROS">HDI SEGUROS</option>
                 <option value="GENERAL DE SEGUROS">GENERAL DE SEGUROS</option>
@@ -256,6 +256,15 @@
                 <option value="KIN MUTUALISTA">KIN MUTUALISTA</option>
                 <option value="BANORTE SEGUROS">BANORTE SEGUROS</option>
             </select>
+
+            <label style="display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.85em; font-weight: bold;">
+                Desde
+                <input type="text" id="filtroFechaDesde" placeholder="DD/MM/AAAA" autocomplete="off" aria-label="Fecha desde" onchange="aplicarFiltrosCobranza()" style="width: 125px; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; background: var(--panel-bg); color: var(--text-color);">
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.85em; font-weight: bold;">
+                Hasta
+                <input type="text" id="filtroFechaHasta" placeholder="DD/MM/AAAA" autocomplete="off" aria-label="Fecha hasta" onchange="aplicarFiltrosCobranza()" style="width: 125px; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; background: var(--panel-bg); color: var(--text-color);">
+            </label>
 
             <select id="filtroAjustador" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
                 <option value="">👷 Todos los Ajustadores</option>
@@ -346,6 +355,9 @@
                     </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" id="btnExportarSabana" onclick="exportarSabanaOperativaExcel()" style="background: #217346; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.84em; white-space: nowrap;">
+                        📊 Exportar Excel (.xlsx)
+                    </button>
                     <button type="button" id="btnAgruparAjustador" onclick="toggleAgruparPorAjustador()" style="background: transparent; color: var(--text-color); border: 1px solid var(--border-color); padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.84em; white-space: nowrap;">
                         📁 Agrupar por Ajustador
                     </button>
