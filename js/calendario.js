@@ -1,6 +1,12 @@
 // ==========================================
 // 0. SEGURIDAD Y CONTROL DE ACCESO
 // ==========================================
+function construirUrlArchivo(ruta) {
+    const valor = String(ruta || '').trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(valor)) return valor;
+    return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
+}
+
 const rolUsuario = localStorage.getItem('aspv_rol');
 const nombreUsuario = localStorage.getItem('aspv_nombre');
 const miUsuarioIdGbl = localStorage.getItem('aspv_id');
@@ -622,7 +628,7 @@ async function cargarDatosPerfil() {
         const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`);
         if (res.ok) {
             const perfil = await res.json();
-            const avatarUrl = perfil.FotoPerfil ? `https://api.aspv.com.mx/${perfil.FotoPerfil}` : 'assets/img/LogoASPV.jpg';
+            const avatarUrl = perfil.FotoPerfil ? construirUrlArchivo(perfil.FotoPerfil) : 'assets/img/LogoASPV.jpg';
             const avatarHeader = document.getElementById('avatarHeader');
             if (avatarHeader) avatarHeader.src = avatarUrl;
             const previewFoto = document.getElementById('previewFotoPerfil');

@@ -107,7 +107,7 @@
 
             for (const doc of archivosValidos) {
                 const rutaWeb = String(doc.RutaArchivo).replace(/\\/g, '/').replace(/^\/+/, '');
-                const url = rutaWeb.startsWith('http') ? rutaWeb : `${API_BASE}/${rutaWeb}`;
+                const url = /^https?:\/\//i.test(rutaWeb) ? rutaWeb : `${API_BASE}/${rutaWeb}`;
 
                 try {
                     const res = await fetch(url);

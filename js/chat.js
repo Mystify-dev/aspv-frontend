@@ -1,3 +1,9 @@
+function construirUrlArchivo(ruta) {
+    const valor = String(ruta || '').trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(valor)) return valor;
+    return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     // ---------------------------------------------------------
     // -2. CONTROL DE ACCESO Y PREFERENCIAS DE TEMA
@@ -341,7 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const imgEl = document.getElementById('miFotoImg');
                     const iniEl = document.getElementById('miInicialSesion');
                     if (imgEl && iniEl) {
-                        imgEl.src = `https://api.aspv.com.mx/${miInfo.FotoPerfil}`;
+                        imgEl.src = construirUrlArchivo(miInfo.FotoPerfil);
                         imgEl.style.display = 'block';
                         iniEl.style.display = 'none';
                         document.getElementById('miFotoImg').parentElement.style.background = 'transparent';
@@ -433,7 +439,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Evaluamos si el usuario tiene foto en la base de datos
             let avatarInternoHTML = '';
             if (u.FotoPerfil && u.FotoPerfil !== '') {
-                avatarInternoHTML = `<img src="https://api.aspv.com.mx/${u.FotoPerfil}" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color);">`;
+                avatarInternoHTML = `<img src="${construirUrlArchivo(u.FotoPerfil)}" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color);">`;
             } else {
                 const inicial = u.Nombre.charAt(0).toUpperCase();
                 avatarInternoHTML = `<div style="width: 45px; height: 45px; border-radius: 50%; background-color: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">${inicial}</div>`;
@@ -533,7 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Si el usuario tiene una foto guardada
             if (usuarioInfo.FotoPerfil && usuarioInfo.FotoPerfil !== '') {
-                const urlFoto = `https://api.aspv.com.mx/${usuarioInfo.FotoPerfil}`;
+                const urlFoto = construirUrlArchivo(usuarioInfo.FotoPerfil);
 
                 // Pintamos en Detalles (Derecha)
                 if (imgDetalles) { imgDetalles.src = urlFoto; imgDetalles.style.display = 'block'; inicialDetalles.style.display = 'none'; }
@@ -596,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     let htmlArchivo = '';
                     if (msg.ArchivoRuta) {
-                        const urlCompleta = `https://api.aspv.com.mx/${msg.ArchivoRuta}`;
+                        const urlCompleta = construirUrlArchivo(msg.ArchivoRuta);
                         htmlArchivo = `
                             <a href="${urlCompleta}" target="_blank" style="background: rgba(0,0,0,0.1); padding: 8px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: inherit; text-decoration: none; margin-bottom: 5px;">
                                 <span style="font-size: 1.5em;">📄</span>
@@ -836,7 +842,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const ext = msg.ArchivoNombre.split('.').pop().toLowerCase();
                 const esImagen = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext);
                 const esVideo = ['mp4', 'mov', 'webm'].includes(ext);
-                const urlCompleta = `https://api.aspv.com.mx/${msg.ArchivoRuta}`;
+                const urlCompleta = construirUrlArchivo(msg.ArchivoRuta);
                 const fechaFormat = new Date(msg.Fecha).toLocaleDateString();
 
                 if (esImagen || esVideo) {

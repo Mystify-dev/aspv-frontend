@@ -1,6 +1,12 @@
 // ==========================================
 // FUNCIÓN GLOBAL: TOASTS ANIMADOS
 // ==========================================
+function construirUrlArchivo(ruta) {
+    const valor = String(ruta || '').trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(valor)) return valor;
+    return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
+}
+
 function mostrarToast(mensaje, tipo = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -302,7 +308,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                     } else {
                         const nombreArchivo = doc.RutaArchivo.split('\\').pop().split('/').pop();
                         const rutaWeb = doc.RutaArchivo.replace(/\\/g, '/');
-                        const urlCompleta = `https://api.aspv.com.mx/${rutaWeb}`;
+                        const urlCompleta = construirUrlArchivo(rutaWeb);
                         urlsParaDescargar.push(`'${urlCompleta}'`);
 
                         htmlContenido += `
@@ -365,7 +371,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 
                 fotos.forEach(foto => {
                     const rutaWeb = foto.RutaArchivo.replace(/\\/g, '/');
-                    const urlCompleta = `https://api.aspv.com.mx/${rutaWeb}`;
+                    const urlCompleta = construirUrlArchivo(rutaWeb);
                     urlsParaDescargar.push(`'${urlCompleta}'`);
                     const tipoFotoEsc = String(foto.TipoDocumento || '').replace(/'/g, "\\'");
                     const dispFoto = (foto.Dispositivo && foto.Dispositivo !== 'Sin datos EXIF')
@@ -707,7 +713,7 @@ async function cargarDatosPerfil() {
             const perfil = await res.json();
 
             // Actualizar la foto en el header (si existe)
-            const avatarUrl = perfil.FotoPerfil ? `https://api.aspv.com.mx/${perfil.FotoPerfil}` : 'assets/img/LogoASPV.jpg';
+            const avatarUrl = perfil.FotoPerfil ? construirUrlArchivo(perfil.FotoPerfil) : 'assets/img/LogoASPV.jpg';
             const avatarHeader = document.getElementById('avatarHeader');
             if (avatarHeader) avatarHeader.src = avatarUrl;
 

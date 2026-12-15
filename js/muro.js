@@ -1,6 +1,12 @@
 // ==========================================
 // CONFIGURACIÓN INICIAL
 // ==========================================
+function construirUrlArchivo(ruta) {
+    const valor = String(ruta || '').trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(valor)) return valor;
+    return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
+}
+
 const nombreUsuario = localStorage.getItem('aspv_nombre') || 'Usuario Desconocido';
 const miUsuarioIdGbl = localStorage.getItem('aspv_id');
 
@@ -85,7 +91,7 @@ async function cargarMuro() {
             // 1. EVALUAR FOTO DEL AUTOR DEL POST
             let htmlAvatarAjustador = '';
             if (exp.AjustadorFoto) {
-                htmlAvatarAjustador = `<img src="https://api.aspv.com.mx/${exp.AjustadorFoto}" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">`;
+                htmlAvatarAjustador = `<img src="${construirUrlArchivo(exp.AjustadorFoto)}" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-color); flex-shrink: 0;">`;
             } else {
                 const inicial = autor.charAt(0).toUpperCase();
                 const colorFondo = obtenerColorPorNombre(autor);
@@ -173,7 +179,7 @@ async function cargarArchivosPost(folio) {
 
             docsFiltro.forEach(doc => {
                 cantArchivos++;
-                const url = `https://api.aspv.com.mx/${doc.RutaArchivo.replace(/\\/g, '/')}`;
+                const url = construirUrlArchivo(doc.RutaArchivo);
 
                 // 1. Si es PDF oficial (DOA, ORD, PM), lo dejamos como botón
                 if (['DOA', 'ORD', 'PM'].includes(doc.TipoDocumento)) {
@@ -235,7 +241,7 @@ async function cargarComentariosPost(folio) {
                 // 2. EVALUAR FOTO DE QUIEN COMENTA
                 let htmlAvatarComentario = '';
                 if (c.FotoPerfil) {
-                    htmlAvatarComentario = `<img src="https://api.aspv.com.mx/${c.FotoPerfil}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color); flex-shrink: 0; align-self: flex-start; margin-top: 2px;">`;
+                    htmlAvatarComentario = `<img src="${construirUrlArchivo(c.FotoPerfil)}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color); flex-shrink: 0; align-self: flex-start; margin-top: 2px;">`;
                 } else {
                     const inicial = c.Autor.charAt(0).toUpperCase();
                     const colorFondo = obtenerColorPorNombre(c.Autor);
@@ -333,7 +339,7 @@ async function descargarArchivosMasivo(ajusteId) {
 
         for (let doc of archivosValidos) {
             try {
-                const url = `https://api.aspv.com.mx/${doc.RutaArchivo.replace(/\\/g, '/')}`;
+                const url = construirUrlArchivo(doc.RutaArchivo);
                 const res = await fetch(url);
                 if (res.status === 401) { localStorage.clear(); window.location.href = 'login.html'; return; }
                 if (!res.ok) throw new Error("No se pudo obtener");
@@ -370,7 +376,7 @@ async function cargarDatosPerfil() {
         const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`);
         if (res.ok) {
             const perfil = await res.json();
-            const avatarUrl = perfil.FotoPerfil ? `https://api.aspv.com.mx/${perfil.FotoPerfil}` : 'assets/img/LogoASPV.jpg';
+            const avatarUrl = perfil.FotoPerfil ? construirUrlArchivo(perfil.FotoPerfil) : 'assets/img/LogoASPV.jpg';
 
             const avatarHeader = document.getElementById('avatarHeader');
             if (avatarHeader) avatarHeader.src = avatarUrl;

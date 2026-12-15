@@ -1,6 +1,12 @@
 // ==========================================
 // FUNCIÓN GLOBAL: TOASTS ANIMADOS
 // ==========================================
+function construirUrlArchivo(ruta) {
+    const valor = String(ruta || '').trim().replace(/\\/g, '/');
+    if (/^https?:\/\//i.test(valor)) return valor;
+    return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
+}
+
 function mostrarToast(mensaje, tipo = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -607,7 +613,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
 
                 fotos.forEach(foto => {
                     const rutaWeb = foto.RutaArchivo.replace(/\\/g, '/');
-                    const urlCompleta = `https://api.aspv.com.mx/${rutaWeb}`;
+                    const urlCompleta = construirUrlArchivo(rutaWeb);
                     const dispFoto = (foto.Dispositivo && foto.Dispositivo !== 'Sin datos EXIF') ? foto.Dispositivo : 'Sin EXIF';
 
                     htmlContenido += `
@@ -735,7 +741,7 @@ async function cargarDatosPerfil() {
         const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`);
         if (res.ok) {
             const perfil = await res.json();
-            const avatarUrl = perfil.FotoPerfil ? `https://api.aspv.com.mx/${perfil.FotoPerfil}` : 'assets/img/LogoASPV.jpg';
+            const avatarUrl = perfil.FotoPerfil ? construirUrlArchivo(perfil.FotoPerfil) : 'assets/img/LogoASPV.jpg';
             const avatarHeader = document.getElementById('avatarHeader');
             if (avatarHeader) avatarHeader.src = avatarUrl;
             const previewFoto = document.getElementById('previewFotoPerfil');
