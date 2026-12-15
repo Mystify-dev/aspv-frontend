@@ -212,16 +212,57 @@ function resolverAjustadorCobranza(reg) {
     return reg.ajustador || 'SIN ASIGNAR';
 }
 
+function obtenerFechaCobranza(reg) {
+    if (reg.fechaFactura) return reg.fechaFactura;
+
+    const idsBuscados = new Set();
+    if (reg.ajusteId !== null && reg.ajusteId !== undefined && reg.ajusteId !== '') {
+        idsBuscados.add(String(reg.ajusteId));
+    }
+    let ids = reg.ajustesIds;
+    if (typeof ids === 'string' && ids.trim()) {
+        try { ids = JSON.parse(ids); } catch (e) { ids = ids.split(','); }
+    }
+    if (Array.isArray(ids)) {
+        ids.forEach(id => {
+            if (id !== null && id !== undefined && String(id).trim()) idsBuscados.add(String(id).trim());
+        });
+    }
+
+    const foliosBuscados = new Set((reg.siniestro || '').split(',').map(f => f.trim().toUpperCase()).filter(Boolean));
+    const expediente = baseExpedientes.find(exp => {
+        const id = String(exp.AjusteID ?? exp.ajuste_id ?? '');
+        const folioAseguradora = String(exp.FolioAseguradora || exp.folioAseguradora || '').trim().toUpperCase();
+        const folioInterno = `SIN-${id.padStart(3, '0')}`;
+        return idsBuscados.has(id) || (folioAseguradora && foliosBuscados.has(folioAseguradora)) || foliosBuscados.has(folioInterno);
+    });
+    return expediente ? (expediente.FechaOcurrencia ?? expediente.fecha_ocurrencia ?? '') : '';
+}
+
+function obtenerFechaCobranzaISO(reg) {
+    return formatearFechaInputISO(obtenerFechaCobranza(reg));
+}
+
+function obtenerFolioFiscalVisible(reg) {
+    if (!reg.folioFiscal) return '-';
+    return reg.folioFiscal.length > 14
+        ? `${reg.folioFiscal.slice(0, 8)}…${reg.folioFiscal.slice(-4)}`
+        : reg.folioFiscal;
+}
+
+function obtenerObservacionesCobranza(reg) {
+    return [
+        reg.numeroTransaccion ? `[TX: ${reg.numeroTransaccion}]` : '',
+        reg.observaciones || ''
+    ].filter(Boolean).join(' ') || '-';
+}
+
 function poblarFiltroAjustadores() {
     const sel = document.getElementById('filtroAjustador');
     if (!sel) return;
     const valorPrevio = sel.value;
     const nombres = new Set();
 
-    baseExpedientes.forEach(e => {
-        const aj = obtenerAjustadorExpediente(e);
-        if (aj && aj !== 'SIN ASIGNAR') nombres.add(aj);
-    });
     baseCobranza.forEach(r => {
         (r.ajustador || '').split(',').forEach(part => {
             const limpio = part.trim().toUpperCase();
@@ -230,12 +271,33 @@ function poblarFiltroAjustadores() {
     });
 
     const ordenados = Array.from(nombres).sort((a, b) => a.localeCompare(b, 'es'));
-    sel.innerHTML = '<option value="">👷 Todos los Ajustadores</option>' +
+    sel.innerHTML = '<option value="">👷 Todos los ajustadores</option>' +
         ordenados.map(n => `<option value="${n}">${n}</option>`).join('');
 
     if (valorPrevio && ordenados.includes(valorPrevio)) {
         sel.value = valorPrevio;
     }
+}
+
+function poblarFiltroMesesCobranza() {
+    const sel = document.getElementById('filtroMesCobranza');
+    if (!sel) return;
+    const valorPrevio = sel.value;
+    const meses = new Set();
+    baseCobranza.forEach(reg => {
+        const fechaISO = obtenerFechaCobranzaISO(reg);
+        if (fechaISO) meses.add(fechaISO.slice(0, 7));
+    });
+
+    const opciones = Array.from(meses).sort((a, b) => b.localeCompare(a));
+    sel.innerHTML = '<option value="">📅 Todos los meses</option>' + opciones.map(mes => {
+        const [anio, numeroMes] = mes.split('-').map(Number);
+        const etiquetaMes = new Date(anio, numeroMes - 1, 1)
+            .toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+        const etiqueta = etiquetaMes.charAt(0).toLocaleUpperCase('es-MX') + etiquetaMes.slice(1);
+        return `<option value="${mes}">${etiqueta}</option>`;
+    }).join('');
+    if (opciones.includes(valorPrevio)) sel.value = valorPrevio;
 }
 
 function evaluarIndicadorExpediente(reg) {
@@ -301,6 +363,7 @@ async function cargarDatosCobranza() {
         }
 
         poblarFiltroAjustadores();
+        poblarFiltroMesesCobranza();
         aplicarFiltrosCobranza();
     } catch (error) {
         console.error("Error cargando cobranza:", error);
@@ -316,12 +379,14 @@ function aplicarFiltrosCobranza() {
     const comp = (document.getElementById('filtroCompania')?.value || '').toUpperCase();
     const aj = (document.getElementById('filtroAjustador')?.value || '').toUpperCase();
     const est = (document.getElementById('filtroEstatus')?.value || 'TODOS').toUpperCase();
+    const mes = document.getElementById('filtroMesCobranza')?.value || '';
     const desde = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaDesde')?.value);
     const hasta = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaHasta')?.value);
 
     cobranzaFiltrada = baseCobranza.filter(r => {
         if (comp && r.compania !== comp) return false;
-        const fechaFacturaISO = formatearFechaInputISO(r.fechaFactura);
+        const fechaFacturaISO = obtenerFechaCobranzaISO(r);
+        if (mes && (!fechaFacturaISO || fechaFacturaISO.slice(0, 7) !== mes)) return false;
         if (desde && (!fechaFacturaISO || fechaFacturaISO < desde)) return false;
         if (hasta && (!fechaFacturaISO || fechaFacturaISO > hasta)) return false;
         if (est !== 'TODOS' && r.estatus !== est) return false;
@@ -534,6 +599,7 @@ function facturarSiniestrosDirecto(idsArray) {
 function limpiarFiltrosCobranza() {
     document.getElementById('buscadorCobranza').value = '';
     document.getElementById('filtroCompania').value = '';
+    document.getElementById('filtroMesCobranza').value = '';
     document.getElementById('filtroFechaDesde').value = '';
     document.getElementById('filtroFechaHasta').value = '';
     if (fpFiltroFechaDesde) fpFiltroFechaDesde.clear();
@@ -611,19 +677,13 @@ function construirFilaCobranzaHTML(r) {
             ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🔴</span>`
             : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">⚪</span>`);
 
-    const uuidCorto = r.folioFiscal ? (r.folioFiscal.length > 14 ? `${r.folioFiscal.slice(0, 8)}…${r.folioFiscal.slice(-4)}` : r.folioFiscal) : '-';
-    const obsCompleta = [
-        r.numeroTransaccion ? `[TX: ${r.numeroTransaccion}]` : '',
-        r.observaciones || ''
-    ].filter(Boolean).join(' ');
-
     return `
         <tr class="${claseFila}">
-            <td>${formatearFechaDDMMYYYY(r.fechaFactura)}</td>
+            <td>${formatearFechaDDMMYYYY(obtenerFechaCobranza(r))}</td>
             <td>${r.compania || '-'}</td>
             <td>${iconoExp}<strong>${r.siniestro || '-'}</strong></td>
             <td style="font-weight: bold; color: var(--primary-color);">${r.factura || '-'}</td>
-            <td title="${r.folioFiscal || ''}" style="font-family: monospace; color: var(--text-muted);">${uuidCorto}</td>
+            <td title="${r.folioFiscal || ''}" style="font-family: monospace; color: var(--text-muted);">${obtenerFolioFiscalVisible(r)}</td>
             <td style="text-align: right;">${r.km > 0 ? `${r.km} km` : '0'}</td>
             <td style="text-align: right;">${fmtMXN(r.subtotal)}</td>
             <td style="text-align: right;">${fmtMXN(r.iva)}</td>
@@ -635,7 +695,7 @@ function construirFilaCobranzaHTML(r) {
             <td class="no-strike"><span class="badge-estatus ${claseBadge}">${r.estatus}</span></td>
             <td>${r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-'}</td>
             <td>${r.complemento || '-'}</td>
-            <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obsCompleta || '-'}</td>
+            <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obtenerObservacionesCobranza(r)}</td>
             <td class="no-strike" style="text-align: center;">
                 <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                     💳 Conciliar
@@ -748,30 +808,42 @@ function exportarSabanaOperativaExcel() {
     }
 
     const columnas = [
-        'Aseguradora', 'Fecha Factura', 'Siniestro', 'Factura', 'Folio',
-        'Kilometraje', 'Subtotal', 'IVA', 'Total', 'Ajustador', 'Estatus'
+        'FECHA FACTURA', 'COMPAÑÍA', 'SINIESTRO', 'FACTURA', 'FOLIO FISCAL',
+        'KM', 'SUBTOTAL', 'IVA', 'TOTAL', 'TRAMITE', 'AJUSTADOR', 'ANALISTA',
+        'SIPAC', 'ESTATUS', 'FECHA DE PAGO', 'COMPLEMENTO', 'OBSERVACIONES'
     ];
     const filas = cobranzaFiltrada.map(r => [
-        r.compania || '',
-        formatearFechaDDMMYYYY(r.fechaFactura),
-        r.siniestro || '',
-        r.factura || '',
-        r.folioFiscal || '',
+        formatearFechaDDMMYYYY(obtenerFechaCobranza(r)),
+        r.compania || '-',
+        r.siniestro || '-',
+        r.factura || '-',
+        obtenerFolioFiscalVisible(r),
         Number(r.km) || 0,
         Number(r.subtotal) || 0,
         Number(r.iva) || 0,
         Number(r.total) || 0,
+        r.tramite || '-',
         r.ajustador || 'SIN ASIGNAR',
-        r.estatus || 'PENDIENTE'
+        r.analista || '-',
+        r.sipac || '-',
+        r.estatus || 'PENDIENTE',
+        r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-',
+        r.complemento || '-',
+        obtenerObservacionesCobranza(r)
     ]);
 
     const suma = indice => filas.reduce((total, fila) => total + (Number(fila[indice]) || 0), 0);
-    filas.push(['TOTALES', '', '', '', '', '', suma(6), suma(7), suma(8), '', '']);
+    filas.push(['TOTALES', '', '', '', '', suma(5), suma(6), suma(7), suma(8), '', '', '', '', '', '', '', '']);
 
     const ws = XLSX.utils.aoa_to_sheet([columnas, ...filas]);
     const formatoMoneda = '$#,##0.00;[Red]-$#,##0.00';
     const ultimaFila = filas.length + 1;
     for (let fila = 2; fila <= ultimaFila; fila++) {
+        const celdaKm = ws[`F${fila}`];
+        if (celdaKm) {
+            celdaKm.t = 'n';
+            celdaKm.z = '#,##0.##';
+        }
         for (const col of ['G', 'H', 'I']) {
             const celda = ws[`${col}${fila}`];
             if (celda) {
@@ -781,21 +853,36 @@ function exportarSabanaOperativaExcel() {
         }
     }
     ws['!cols'] = [
-        { wch: 25 }, { wch: 15 }, { wch: 22 }, { wch: 16 }, { wch: 38 },
-        { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 24 }, { wch: 18 }
+        { wch: 15 }, { wch: 25 }, { wch: 22 }, { wch: 16 }, { wch: 20 },
+        { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
+        { wch: 24 }, { wch: 22 }, { wch: 16 }, { wch: 18 }, { wch: 16 },
+        { wch: 22 }, { wch: 40 }
     ];
-    ws['!autofilter'] = { ref: `A1:K${Math.max(1, filas.length)}` };
+    ws['!autofilter'] = { ref: `A1:Q${Math.max(1, filas.length)}` };
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sabana Operativa');
 
-    const compElegida = document.getElementById('filtroCompania')?.value || '';
-    const nombreCompania = compElegida
-        ? compElegida.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9_-]+/gi, '_')
-        : 'Todas';
+    const slugArchivo = valor => String(valor || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, ' ')
+        .trim().split(/\s+/).filter(Boolean)
+        .map(parte => parte.charAt(0).toUpperCase() + parte.slice(1).toLowerCase())
+        .join('') || 'Todos';
+    const selCompania = document.getElementById('filtroCompania');
+    const selAjustador = document.getElementById('filtroAjustador');
+    const compania = selCompania?.value ? selCompania.options[selCompania.selectedIndex].text : 'Todas';
+    const ajustador = selAjustador?.value ? selAjustador.options[selAjustador.selectedIndex].text : 'Todos los ajustadores';
+    const companiaArchivo = compania.replace(/^SEGUROS\s+/i, '').replace(/\s+SEGUROS$/i, '');
+    const mesSeleccionado = document.getElementById('filtroMesCobranza')?.value || '';
     const desdeISO = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaDesde')?.value) || 'sin-limite';
     const hastaISO = parsearFechaDDMMYYYYaISO(document.getElementById('filtroFechaHasta')?.value) || 'sin-limite';
-    XLSX.writeFile(wb, `Sabana_Cobranza_${nombreCompania}_${desdeISO}_a_${hastaISO}.xlsx`);
+    const periodoMes = mesSeleccionado || 'TodosLosMeses';
+    const periodoRango = desdeISO === 'sin-limite' && hastaISO === 'sin-limite'
+        ? ''
+        : `_${desdeISO}_a_${hastaISO}`;
+    const periodo = `${periodoMes}${periodoRango}`;
+    XLSX.writeFile(wb, `Sabana_Cobranza_${slugArchivo(companiaArchivo)}_${slugArchivo(ajustador)}_${periodo}.xlsx`);
     mostrarToast('✅ Sábana operativa exportada a Excel.', 'success');
 }
 
