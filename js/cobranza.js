@@ -7,6 +7,16 @@ function construirUrlArchivo(ruta) {
     return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
 }
 
+function escaparHtml(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[caracter]);
+}
+
 function mostrarToast(mensaje, tipo = 'info') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -1177,12 +1187,90 @@ function renderizarListaSiniestrosModal(filtroOpcional) {
         const estiloBloqueo = bloqueado ? 'opacity: 0.45; pointer-events: none;' : '';
 
         return `
-            <label class="sin-selector-item" style="${estiloBloqueo}">
-                <input type="checkbox" ${checked ? 'checked' : ''} ${bloqueado ? 'disabled' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
-                <span style="flex: 1;"><strong>${folio}</strong> — ${expComp || 'N/A'} (${exp.Kilometros || 0} km) • <span style="color: var(--text-muted);">${exp.Estado}</span></span>
-            </label>
+            <div class="sin-selector-item" style="${estiloBloqueo}">
+                <label style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
+                    <input type="checkbox" ${checked ? 'checked' : ''} ${bloqueado ? 'disabled' : ''} onchange="toggleSiniestroFactura(${exp.AjusteID})" style="accent-color: var(--primary-color);">
+                    <span style="flex: 1;"><strong>${escaparHtml(folio)}</strong> — ${escaparHtml(expComp || 'N/A')} (${escaparHtml(exp.Kilometros || 0)} km) • <span style="color: var(--text-muted);">${escaparHtml(exp.Estado || '')}</span></span>
+                </label>
+                <button type="button" onclick="abrirModalDocumentosCobranza(${Number(exp.AjusteID)})" style="background: transparent; color: #3498db; border: 1px solid #3498db; padding: 5px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; white-space: nowrap; font-size: 0.78em;">
+                    📁 Archivos
+                </button>
+            </div>
         `;
     }).join('');
+}
+
+async function abrirModalDocumentosCobranza(ajusteId) {
+    const modal = document.getElementById('modalDocumentosCobranza');
+    const titulo = document.getElementById('tituloDocumentosCobranza');
+    const contenido = document.getElementById('contenidoDocumentosCobranza');
+    const id = Number(ajusteId);
+    const expediente = baseExpedientes.find((item) => Number(item.AjusteID) === id);
+    const folio = obtenerFolioRealExp(expediente || { AjusteID: id });
+
+    titulo.textContent = `📁 Expediente ${folio}`;
+    contenido.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Cargando archivos...</p>';
+    modal.style.display = 'flex';
+
+    try {
+        const respuesta = await authFetch(`https://api.aspv.com.mx/api/documentos/${id}`);
+        if (!respuesta.ok) throw new Error('No se pudieron consultar los documentos.');
+        const datos = await respuesta.json();
+        const documentos = Array.isArray(datos.documentos)
+            ? datos.documentos.filter((doc) => doc && doc.RutaArchivo && doc.RutaArchivo !== 'NO_REQUERIDO')
+            : [];
+
+        if (documentos.length === 0) {
+            contenido.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Este expediente aún no tiene archivos disponibles.</p>';
+            return;
+        }
+
+        const listaHtml = documentos.map((doc) => {
+            const tipo = escaparHtml(doc.TipoDocumento || 'Documento');
+            const ruta = String(doc.RutaArchivo || '').replace(/\\/g, '/');
+            const nombre = escaparHtml(ruta.split('/').pop() || tipo);
+            const url = escaparHtml(construirUrlArchivo(ruta));
+            const esFoto = /foto|evidencia|imagen/i.test(String(doc.TipoDocumento || ''));
+            return `
+                <div style="display: flex; align-items: center; gap: 12px; padding: 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px;">
+                    ${esFoto ? `<a href="${url}" target="_blank" rel="noopener noreferrer"><img src="${url}" alt="${tipo}" style="width: 76px; height: 54px; object-fit: cover; border-radius: 5px;"></a>` : ''}
+                    <div style="min-width: 0; flex: 1;">
+                        <strong style="display: block; color: var(--primary-color);">${tipo}</strong>
+                        <span style="font-size: 0.82em; color: var(--text-muted); word-break: break-all;">${nombre}</span>
+                    </div>
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #3498db; font-weight: bold; white-space: nowrap;">Ver archivo ↗</a>
+                </div>
+            `;
+        }).join('');
+
+        contenido.innerHTML = `
+            <div>${listaHtml}</div>
+            <div style="display: flex; justify-content: center; margin-top: 15px;">
+                <button type="button" onclick="descargarArchivosMasivo(${id}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%;">
+                    🗃️ Descargar Todos los Archivos (${documentos.length})
+                </button>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error al cargar archivos del expediente en cobranza:', error);
+        contenido.innerHTML = '<p style="text-align: center; color: #e74c3c;">No se pudieron cargar los archivos del expediente.</p>';
+    }
+}
+
+function cerrarModalDocumentosCobranza() {
+    const modal = document.getElementById('modalDocumentosCobranza');
+    if (modal) modal.style.display = 'none';
+}
+
+async function descargarArchivosMasivo(ajusteId, btnEl = null) {
+    const folio = obtenerFolioRealExp(
+        baseExpedientes.find((item) => Number(item.AjusteID) === Number(ajusteId)) || { AjusteID: ajusteId }
+    );
+    if (typeof window.descargarExpedienteZip === 'function') {
+        await window.descargarExpedienteZip(ajusteId, folio, btnEl);
+    } else {
+        mostrarToast('❌ No se cargó el empaquetador ZIP.', 'error');
+    }
 }
 
 function toggleSiniestroFactura(ajusteId) {

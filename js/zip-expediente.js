@@ -30,7 +30,10 @@
     }
 
     function obtenerExtension(ruta, contentType = '') {
-        const base = String(ruta || '').split('?')[0].split('#')[0];
+        let base = String(ruta || '').split('?')[0].split('#')[0];
+        try {
+            base = new URL(base, API_BASE).pathname;
+        } catch (e) {}
         const match = base.match(/(\.[a-zA-Z0-9]{1,8})$/);
         if (match) return match[1].toLowerCase();
         if (contentType.includes('jpeg')) return '.jpg';
@@ -43,6 +46,12 @@
     function esFotoDocumento(doc) {
         const tipo = String(doc.TipoDocumento || '').toLowerCase();
         return tipo.includes('foto') || tipo.includes('evidencia') || tipo.includes('imagen');
+    }
+
+    function construirUrlArchivo(ruta) {
+        const valor = String(ruta || '').trim().replace(/\\/g, '/');
+        if (/^https?:\/\//i.test(valor)) return valor;
+        return new URL(valor.startsWith('/') ? valor : `/${valor}`, API_BASE).toString();
     }
 
     async function fetchConAuth(url) {
@@ -104,19 +113,18 @@
             const nombresUsados = new Set();
             let contadorFotos = 0;
             let agregados = 0;
+            let omitidos = 0;
 
             for (const doc of archivosValidos) {
-                const rutaWeb = String(doc.RutaArchivo).replace(/\\/g, '/').replace(/^\/+/, '');
-                const url = /^https?:\/\//i.test(rutaWeb) ? rutaWeb : `${API_BASE}/${rutaWeb}`;
+                const rutaWeb = String(doc.RutaArchivo).replace(/\\/g, '/');
+                const url = construirUrlArchivo(rutaWeb);
 
                 try {
                     const res = await fetch(url);
-                    if (res.status === 401) {
-                        localStorage.clear();
-                        window.location.href = 'login.html';
-                        return;
+                    if (!res.ok) {
+                        omitidos += 1;
+                        continue;
                     }
-                    if (!res.ok) continue;
 
                     const blob = await res.blob();
                     const ext = obtenerExtension(rutaWeb, blob.type || '');
@@ -147,6 +155,7 @@
 
                     agregados += 1;
                 } catch (err) {
+                    omitidos += 1;
                     console.error('Error descargando archivo para ZIP:', url, err);
                 }
             }
@@ -166,7 +175,10 @@
             document.body.removeChild(a);
             window.URL.revokeObjectURL(blobUrl);
 
-            toast(`✅ ${nombreCarpeta}.zip descargado (${agregados} archivo${agregados === 1 ? '' : 's'}).`, 'success');
+            const mensajeOmitidos = omitidos > 0
+                ? `; ${omitidos} no disponible${omitidos === 1 ? '' : 's'} omitido${omitidos === 1 ? '' : 's'}`
+                : '';
+            toast(`✅ ${nombreCarpeta}.zip descargado (${agregados} archivo${agregados === 1 ? '' : 's'}${mensajeOmitidos}).`, 'success');
         } catch (error) {
             console.error('Error empaquetando expediente ZIP:', error);
             toast('❌ Error al empaquetar el expediente en ZIP.', 'error');
