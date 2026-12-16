@@ -18,6 +18,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 
@@ -429,6 +430,7 @@ function cargarTablaPagos() {
         htmlTabla += `</tbody></table></div>`;
         contenedor.innerHTML += htmlTabla;
     }
+    window.refreshIcons?.(contenedor);
 }
 
 // ==========================================
@@ -640,6 +642,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
             }
         }
         modalContenido.innerHTML = htmlContenido;
+        window.refreshIcons?.(modalContenido);
     } catch (error) { modalContenido.innerHTML = '<p style="color: #e74c3c;">Error de conexión.</p>'; }
 }
 

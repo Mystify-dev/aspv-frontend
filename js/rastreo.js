@@ -19,6 +19,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 
@@ -174,6 +175,10 @@ function inicializarMapa() {
             zoom: 6,
             zoomControl: true
         });
+        mapa.on('popupopen', (event) => {
+            const popupElement = event.popup?.getElement?.();
+            if (popupElement) window.refreshIcons?.(popupElement);
+        });
         actualizarCapaMapa();
         setTimeout(() => { if (mapa) mapa.invalidateSize(); }, 250);
         window.addEventListener('resize', () => { if (mapa) mapa.invalidateSize(); });
@@ -192,6 +197,8 @@ function crearOActualizarMarcador(info) {
         entry.marker.setLatLng([entry.info.lat, entry.info.lng]);
         entry.marker.setStyle({ color: '#ffffff', fillColor: color });
         entry.marker.setTooltipContent(construirTooltipHTML(entry.info));
+        const tooltipElement = entry.marker.getTooltip()?.getElement();
+        if (tooltipElement) window.refreshIcons?.(tooltipElement);
     } else {
         const marker = L.circleMarker([info.lat, info.lng], {
             radius: 10,
@@ -206,6 +213,10 @@ function crearOActualizarMarcador(info) {
             offset: [0, -10],
             opacity: 0.96,
             className: 'aspv-tooltip'
+        });
+        marker.on('tooltipopen', (event) => {
+            const tooltipElement = event.tooltip?.getElement?.();
+            if (tooltipElement) window.refreshIcons?.(tooltipElement);
         });
 
         marker.on('click', () => {
@@ -239,6 +250,7 @@ async function cargarUbicacionesIniciales(mostrarFeedback = false) {
         if (actualizarTimer) clearTimeout(actualizarTimer);
         btnActualizar.disabled = true;
         btnActualizar.innerHTML = '<i data-lucide=hourglass aria-hidden=true></i> Actualizando...';
+        window.refreshIcons?.(btnActualizar);
     }
     try {
         const res = await authFetch(`${API_URL}/api/ubicacion/ajustadores`);
@@ -274,9 +286,11 @@ async function cargarUbicacionesIniciales(mostrarFeedback = false) {
         if (mostrarFeedback && btnActualizar) {
             btnActualizar.disabled = false;
             btnActualizar.innerHTML = '<i data-lucide=check aria-hidden=true></i> Actualizado';
+            window.refreshIcons?.(btnActualizar);
             btnActualizar.style.background = '#2ecc71';
             actualizarTimer = setTimeout(() => {
                 btnActualizar.innerHTML = '<i data-lucide=refresh-cw aria-hidden=true></i> Actualizar';
+                window.refreshIcons?.(btnActualizar);
                 btnActualizar.style.background = 'var(--primary-color)';
             }, 1800);
         }
@@ -407,6 +421,7 @@ function renderizarListaAjustadores() {
             </div>
         `;
     }).join('');
+    window.refreshIcons?.(cont);
 }
 
 // ==========================================
@@ -416,7 +431,7 @@ function inicializarSocketRastreo() {
     const estadoEl = document.getElementById('estadoSocketRastreo');
     try {
         if (typeof io === 'undefined') {
-            if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Solo consulta'; estadoEl.style.color = 'var(--text-muted)'; }
+            if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Solo consulta'; window.refreshIcons?.(estadoEl); estadoEl.style.color = 'var(--text-muted)'; }
             return;
         }
         const socket = window.socket || io(API_URL, { auth: { token: localStorage.getItem('token') } });
@@ -428,6 +443,7 @@ function inicializarSocketRastreo() {
             socket.emit("unirseRastreo", "rastreo-gerencia");
             if (estadoEl) {
                 estadoEl.innerHTML = '<i data-lucide=radio aria-hidden=true></i> En vivo';
+                window.refreshIcons?.(estadoEl);
                 estadoEl.style.color = '#2ecc71';
             }
         };
@@ -438,6 +454,7 @@ function inicializarSocketRastreo() {
         socket.on("connect_error", () => {
             if (estadoEl) {
                 estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> En espera de señal';
+                window.refreshIcons?.(estadoEl);
                 estadoEl.style.color = '#f39c12';
             }
         });
@@ -445,6 +462,7 @@ function inicializarSocketRastreo() {
         socket.on("disconnect", () => {
             if (estadoEl) {
                 estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Reconectando...';
+                window.refreshIcons?.(estadoEl);
                 estadoEl.style.color = '#e74c3c';
             }
         });
@@ -478,7 +496,7 @@ function inicializarSocketRastreo() {
         });
     } catch (error) {
         console.error('Error conectando Socket.IO de rastreo:', error);
-        if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Sin conexión en vivo'; estadoEl.style.color = '#f39c12'; }
+        if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Sin conexión en vivo'; window.refreshIcons?.(estadoEl); estadoEl.style.color = '#f39c12'; }
     }
 }
 

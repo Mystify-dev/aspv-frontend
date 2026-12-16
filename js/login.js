@@ -15,6 +15,7 @@ function mostrarToast(mensaje, tipo = 'info') {
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
 
     setTimeout(() => {
         if (toast.parentNode) toast.parentNode.removeChild(toast);

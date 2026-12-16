@@ -18,6 +18,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 
@@ -193,6 +194,7 @@ async function cargarTablaAdmin() {
                 htmlTabla += `</tbody></table>`;
                 contenedor.innerHTML += htmlTabla;
             }
+            window.refreshIcons?.(contenedor);
         }
     } catch (error) { console.error("Error al cargar tabla:", error); }
 }
@@ -344,7 +346,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                     : 'background: rgba(46, 204, 113, 0.12); border: 1px solid #2ecc71; color: #2ecc71;');
             const textoEstadoFotos = totalFotos < 15
                 ? `Mínimo requerido: 15 (Faltan ${faltanFotos})`
-                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (✓ Completo)');
+                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (<i data-lucide=check aria-hidden=true></i> Completo)');
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -416,6 +418,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
             }
         }
         modalContenido.innerHTML = htmlContenido;
+        window.refreshIcons?.(modalContenido);
     } catch (error) { modalContenido.innerHTML = '<p style="color: #e74c3c;">Error al conectar con el servidor.</p>'; }
 }
 
@@ -590,6 +593,7 @@ async function revisarNotificaciones() {
                         li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;"><i data-lucide=message-square aria-hidden=true></i></div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
                         listaUI.appendChild(li);
                     });
+                    window.refreshIcons?.(listaUI);
                 } else {
                     badge.style.display = 'none';
                     listaUI.innerHTML = `<li style="padding: 15px; text-align: center; color: var(--text-muted); font-size: 0.9em;">No tienes notificaciones nuevas</li>`;

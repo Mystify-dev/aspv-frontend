@@ -154,6 +154,7 @@ async function cargarMuro() {
             `;
 
             contenedor.appendChild(card);
+            window.refreshIcons?.(card);
 
             // Cargar datos asíncronos para cada post
             cargarArchivosPost(folio);
@@ -223,6 +224,7 @@ async function cargarArchivosPost(folio) {
             }
 
             contenedor.innerHTML = html || '<span style="font-size: 0.85em; color: var(--text-muted);">No hay archivos subidos aún.</span>';
+            window.refreshIcons?.(contenedor);
         }
     } catch (error) { contenedor.innerHTML = '<span style="font-size: 0.85em; color: #e74c3c;">Error al cargar archivos.</span>'; }
 }
@@ -272,8 +274,10 @@ async function cargarComentariosPost(folio) {
         } else {
             contenedor.innerHTML = '<span style="font-size: 0.85em; color: var(--text-muted);">Aún no hay comentarios.</span>';
         }
+        window.refreshIcons?.(contenedor);
     } catch (error) {
         contenedor.innerHTML = '<span style="font-size: 0.85em; color: var(--text-muted);">Los comentarios requieren conexión a la BD.</span>';
+        window.refreshIcons?.(contenedor);
     }
 }
 
@@ -316,6 +320,7 @@ function mostrarToast(mensaje, tipo = 'info') {
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
 
     setTimeout(() => {
         if (toast.parentNode) toast.parentNode.removeChild(toast);

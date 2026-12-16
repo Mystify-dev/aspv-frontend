@@ -73,6 +73,7 @@
         if (btnEl) {
             btnEl.disabled = true;
             btnEl.innerHTML = '<i data-lucide=hourglass aria-hidden=true></i> Empaquetando expediente...';
+            window.refreshIcons?.(btnEl);
         }
         toast('<i data-lucide=archive aria-hidden=true></i> Empaquetando expediente...', 'info');
 

@@ -202,6 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (subtextoSidebar) {
             subtextoSidebar.innerHTML = formatearTextoCortoContacto(estadosUsuarios[idStr]);
+            window.refreshIcons?.(subtextoSidebar);
             subtextoSidebar.style.color = estado === 'online' ? '#2ecc71' : 'var(--text-muted)';
         }
 
@@ -224,6 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             if (detallesBadgeEstado) {
                 detallesBadgeEstado.innerHTML = '<i data-lucide=check-circle-2 aria-hidden=true></i> En línea';
+                window.refreshIcons?.(detallesBadgeEstado);
                 detallesBadgeEstado.style.background = 'rgba(46, 204, 113, 0.1)';
                 detallesBadgeEstado.style.borderColor = '#2ecc71';
                 detallesBadgeEstado.style.color = '#2ecc71';
@@ -297,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
         toast.className = 'toast info';
         toast.innerHTML = `<span><i data-lucide=bell aria-hidden=true></i></span> <span>${mensaje}</span>`;
         container.appendChild(toast);
+        window.refreshIcons?.(toast);
         setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
     }
 
@@ -472,6 +475,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Consultar el estado actual al servidor para mantener la lista sincronizada
             socket.emit('consultarEstado', u.UsuarioID);
         });
+        window.refreshIcons?.(contenedorDeContactos);
     }
 
     if (inputBuscarContacto) {
@@ -598,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const alineacion = soyYo ? 'align-self: flex-end;' : 'align-self: flex-start;';
                     const colorFondo = soyYo ? 'background: var(--primary-color); color: white;' : 'background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);';
                     const radioBordes = soyYo ? 'border-radius: 15px 0 15px 15px;' : 'border-radius: 0 15px 15px 15px;';
-                    const ticks = soyYo ? '✓✓' : '';
+                    const ticks = soyYo ? '<i data-lucide=check-check aria-hidden=true></i>' : '';
 
                     let htmlArchivo = '';
                     if (msg.ArchivoRuta) {
@@ -621,6 +625,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                     `;
                 });
+                window.refreshIcons?.(contenedorMensajes);
                 contenedorMensajes.scrollTop = contenedorMensajes.scrollHeight;
 
                 // NUEVO: Enviamos los mensajes a la barra lateral para clasificarlos
@@ -693,6 +698,7 @@ document.addEventListener("DOMContentLoaded", () => {
             archivoPendiente = e.target.files[0];
             previewNombre.innerText = archivoPendiente.name;
             previewIcono.innerHTML = archivoPendiente.type.startsWith('image') || archivoPendiente.type.startsWith('video') ? '<i data-lucide=image aria-hidden=true></i>' : '<i data-lucide=file-text aria-hidden=true></i>';
+            window.refreshIcons?.(previewIcono);
 
             if (previewAdjunto) previewAdjunto.style.display = 'flex';
 
@@ -873,6 +879,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (contMedia.innerHTML === '') contMedia.innerHTML = '<p style="grid-column: span 3; text-align: center; color: gray; font-size: 0.85em; margin-top: 20px;">No hay archivos multimedia.</p>';
         if (contDocs.innerHTML === '') contDocs.innerHTML = '<p style="text-align: center; color: gray; font-size: 0.85em; margin-top: 20px;">No hay documentos.</p>';
         if (contLinks.innerHTML === '') contLinks.innerHTML = '<p style="text-align: center; color: gray; font-size: 0.85em; margin-top: 20px;">No hay enlaces.</p>';
+        window.refreshIcons?.(contMedia);
+        window.refreshIcons?.(contDocs);
+        window.refreshIcons?.(contLinks);
     }
 
 });

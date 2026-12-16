@@ -21,6 +21,7 @@ function mostrarToast(mensaje, tipo = 'info') {
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
 
     setTimeout(() => {
         if (toast.parentNode) toast.parentNode.removeChild(toast);
@@ -336,6 +337,7 @@ async function cargarTablaExpedientes() {
                     </tr>
                 `;
             });
+            window.refreshIcons?.(tbody);
         }
     } catch (error) {}
 }
@@ -402,7 +404,7 @@ async function verDetalle(ajusteId) {
                     ` : ''}
 
                     ${(!info.respuestaAnalista && info.estado !== 'Concluido') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #3498db20; border-left: 4px solid #3498db; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #3498db; font-weight: bold;"><i data-lucide=search aria-hidden=true></i> Expediente en revisión.</p></div>` : ''}
-                    ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Ajustador') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><p style="margin: 0 0 5px 0; font-size: 0.85em; font-weight: bold; color: var(--text-color);">Responder al Analista (Tu turno):</p><textarea id="inputRespuestaAjustador" rows="2" placeholder="Ej. Ya subí el documento..." style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); margin-bottom: 8px; box-sizing: border-box; resize: vertical;"></textarea><div style="display: flex; justify-content: flex-end;"><button onclick="enviarRespuestaAjustador(${ajusteId})" style="background-color: var(--primary-color); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Enviar respuesta ➔</button></div>` : ''}
+                    ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Ajustador') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><p style="margin: 0 0 5px 0; font-size: 0.85em; font-weight: bold; color: var(--text-color);">Responder al Analista (Tu turno):</p><textarea id="inputRespuestaAjustador" rows="2" placeholder="Ej. Ya subí el documento..." style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); margin-bottom: 8px; box-sizing: border-box; resize: vertical;"></textarea><div style="display: flex; justify-content: flex-end;"><button onclick="enviarRespuestaAjustador(${ajusteId})" style="background-color: var(--primary-color); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Enviar respuesta <i data-lucide=arrow-right aria-hidden=true></i></button></div>` : ''}
                     ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Analista') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #f39c1220; border-left: 4px solid #f39c12; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #f39c12; font-weight: bold;"><i data-lucide=hourglass aria-hidden=true></i> Respuesta enviada. Esperando al Analista...</p></div>` : ''}
                 </div>
                 
@@ -459,7 +461,7 @@ async function verDetalle(ajusteId) {
                     : 'background: rgba(46, 204, 113, 0.12); border: 1px solid #2ecc71; color: #2ecc71;');
             const textoEstadoFotos = totalFotos < 15
                 ? `Mínimo requerido: 15 (Faltan ${faltanFotos})`
-                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (✓ Completo)');
+                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (<i data-lucide=check aria-hidden=true></i> Completo)');
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -553,6 +555,7 @@ async function verDetalle(ajusteId) {
             htmlContenido += `<button type="button" onclick="subirDesdeModal(${ajusteId})" style="margin-top: 10px; background: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s;"><i data-lucide=cloud-upload aria-hidden=true></i> Completar Expediente</button></form>`;
         }
         modalContenido.innerHTML = htmlContenido;
+        window.refreshIcons?.(modalContenido);
     } catch (error) { modalContenido.innerHTML = '<p style="color: #e74c3c; text-align: center;">Error al conectar con el servidor.</p>'; }
 }
 
@@ -785,6 +788,7 @@ async function revisarNotificaciones() {
                         li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;"><i data-lucide=message-square aria-hidden=true></i></div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
                         listaUI.appendChild(li);
                     });
+                    window.refreshIcons?.(listaUI);
                 } else { badge.style.display = 'none'; listaUI.innerHTML = `<li style="padding: 15px; text-align: center; color: var(--text-muted); font-size: 0.9em;">No tienes notificaciones nuevas</li>`; }
             }
         }

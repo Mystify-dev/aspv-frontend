@@ -1,20 +1,21 @@
 (function () {
-    function replaceLucideIcons() {
+    function replaceLucideIcons(root = document) {
         if (!window.lucide) return;
 
         window.lucide.createIcons({
             icons: window.lucide.icons,
-            attrs: { 'stroke-width': 2 }
+            attrs: { 'stroke-width': 2 },
+            root
         });
 
         // Lucide keeps data-lucide on generated SVGs; remove it so refreshes
         // and the observer only process unconverted placeholders.
-        document.querySelectorAll('svg[data-lucide]').forEach((icon) => {
+        root.querySelectorAll('svg[data-lucide]').forEach((icon) => {
             icon.removeAttribute('data-lucide');
         });
     }
 
-    window.refreshIcons = replaceLucideIcons;
+    window.refreshIcons = (root = document) => replaceLucideIcons(root);
 
     const observer = new MutationObserver((mutations) => {
         const hasNewIcons = mutations.some((mutation) =>

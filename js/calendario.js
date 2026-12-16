@@ -184,6 +184,7 @@ function inicializarCalendario() {
             const wrapper = document.createElement('div');
             wrapper.style.cssText = 'display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 3px; font-size: 0.85em;';
             wrapper.innerHTML = `<span style="background: ${badgeBg}; color: ${badgeColor}; font-size: 0.72em; font-weight: 800; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.02em;">${badgeTexto}</span>${horaTxt}<span style="overflow: hidden; text-overflow: ellipsis; font-weight: 600;">${arg.event.title}</span>`;
+            window.refreshIcons?.(wrapper);
             return { domNodes: [wrapper] };
         },
         dateClick: function(info) {
@@ -482,6 +483,7 @@ function abrirModalDetalleEvento(fcEvent) {
         iconoVehiculo.setAttribute('data-lucide', 'car');
         iconoVehiculo.setAttribute('aria-hidden', 'true');
         tituloEl.append(iconoVehiculo, document.createTextNode(` ${fcEvent.title}`));
+        window.refreshIcons?.(tituloEl);
         contenidoEl.innerHTML = `
             <div><strong>Tipo:</strong> <span style="background: rgba(52,152,219,0.15); color: #3498db; padding: 2px 8px; border-radius: 10px; font-weight: bold;">Siniestro</span></div>
             <div><strong>Fecha del Accidente:</strong> ${formatearFechaDDMMYYYY(props.fechaOcurrencia)}</div>
@@ -557,6 +559,7 @@ function abrirModalDetalleEvento(fcEvent) {
             ${invitadosHtml}
             ${checkCompletadoHtml}
         `;
+        window.refreshIcons?.(contenidoEl);
     }
 
     if (modal) modal.style.display = 'flex';
@@ -684,6 +687,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     toast.className = `toast ${tipo}`;
     toast.innerHTML = `<span><i data-lucide=bell aria-hidden=true></i></span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 

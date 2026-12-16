@@ -37,10 +37,36 @@ button {
     display: inline-block;
     width: 1em;
     height: 1em;
-    vertical-align: middle;
+    vertical-align: -0.15em;
     color: inherit;
     stroke-width: 2;
     flex-shrink: 0;
+}
+
+button:has(.lucide),
+button:has([data-lucide]),
+.btn:has(.lucide),
+.btn:has([data-lucide]),
+.nav-item:has(.lucide),
+.nav-item:has([data-lucide]),
+a:has(.lucide),
+a:has([data-lucide]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem !important;
+}
+
+:is(h1, h2, h3, h4):has(.lucide),
+:is(h1, h2, h3, h4):has([data-lucide]) {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem !important;
+}
+
+#navMenu a[style*="display: block"] {
+    display: flex !important;
+    align-items: center;
+    gap: 0.4rem !important;
 }
 
 .lucide-search-wrap {

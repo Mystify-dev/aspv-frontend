@@ -18,6 +18,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 
@@ -159,6 +160,7 @@ async function cargarPersonal() {
                     </tr>
                 `;
             });
+            window.refreshIcons?.(tablaDirectorio);
         }
     } catch (error) { console.error("Error al cargar lista de personal:", error); }
 }
@@ -328,6 +330,7 @@ async function revisarNotificaciones() {
                         `;
                         listaUI.appendChild(li);
                     });
+                    window.refreshIcons?.(listaUI);
                 } else {
                     badge.style.display = 'none';
                     listaUI.innerHTML = `<li style="padding: 15px; text-align: center; color: var(--text-muted); font-size: 0.9em;">No tienes notificaciones nuevas</li>`;
@@ -372,6 +375,7 @@ socket.on('estadoUsuarioCambio', (data) => {
             let ultima = data.ultimaVez ? new Date(data.ultimaVez).toLocaleDateString('es-MX', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Recién';
             tdEstado.innerHTML = `<span style="color: var(--text-muted);"><i data-lucide=circle aria-hidden=true></i> Offline</span><br><span style="font-size: 0.75em; color: var(--text-muted);">Últ: ${ultima}</span>`;
         }
+        window.refreshIcons?.(tdEstado);
     }
 
     // Opcional: Actualizar el KPI de conectados (podría requerir un recálculo iterando la tabla o recargando personal)

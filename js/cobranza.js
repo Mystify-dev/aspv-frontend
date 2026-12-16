@@ -28,6 +28,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
+    window.refreshIcons?.(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
 
@@ -494,6 +495,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '', fil
 
     if (pendientesFacturarLista.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
+        window.refreshIcons?.(tbody);
         return;
     }
 
@@ -530,6 +532,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '', fil
             </tr>
         `;
     }).join('');
+    window.refreshIcons?.(tbody);
 }
 
 function toggleSeleccionPendiente(ajusteIdStr, checked) {
@@ -560,6 +563,7 @@ function actualizarBotonFacturarBloque() {
     if (!btn) return;
     const n = pendientesSeleccionados.size;
     btn.innerHTML = `<i data-lucide=receipt aria-hidden=true></i> Facturar Seleccionados (${n})`;
+    window.refreshIcons?.(btn);
     btn.disabled = n === 0;
     btn.style.background = n > 0 ? '#2ecc71' : '#95a5a6';
     btn.style.cursor = n > 0 ? 'pointer' : 'not-allowed';
@@ -646,11 +650,13 @@ function toggleAgruparPorAjustador() {
     if (btn) {
         if (agruparPorAjustador) {
             btn.innerHTML = '<i data-lucide=folder-open aria-hidden=true></i> Agrupado por Ajustador';
+            window.refreshIcons?.(btn);
             btn.style.background = 'var(--primary-color)';
             btn.style.color = '#ffffff';
             btn.style.borderColor = 'var(--primary-color)';
         } else {
             btn.innerHTML = '<i data-lucide=folder aria-hidden=true></i> Agrupar por Ajustador';
+            window.refreshIcons?.(btn);
             btn.style.background = 'transparent';
             btn.style.color = 'var(--text-color)';
             btn.style.borderColor = 'var(--border-color)';
@@ -738,6 +744,7 @@ function renderizarTablaCobranza(lista) {
             return;
         }
         tbody.innerHTML = lista.map(construirFilaCobranzaHTML).join('');
+        window.refreshIcons?.(tbody);
         return;
     }
 
@@ -815,6 +822,7 @@ function renderizarTablaCobranza(lista) {
                 </details>
             `;
         }).join('');
+    window.refreshIcons?.(vistaAgrupada);
 }
 
 function exportarSabanaOperativaExcel() {
@@ -1165,6 +1173,7 @@ function renderizarListaSiniestrosModal(filtroOpcional) {
             iconoFiltro.setAttribute('data-lucide', 'lock');
             iconoFiltro.setAttribute('aria-hidden', 'true');
             aviso.append(iconoFiltro, document.createTextNode(` Filtrado por ${compBloqueada} (una factura solo puede agrupar servicios de la misma aseguradora)`));
+            window.refreshIcons?.(aviso);
         } else {
             aviso.style.display = 'none';
             aviso.innerText = '';
@@ -1202,6 +1211,7 @@ function renderizarListaSiniestrosModal(filtroOpcional) {
             </div>
         `;
     }).join('');
+    window.refreshIcons?.(cont);
 }
 
 async function abrirModalDocumentosCobranza(ajusteId) {
@@ -1217,6 +1227,7 @@ async function abrirModalDocumentosCobranza(ajusteId) {
     iconoExpediente.setAttribute('data-lucide', 'folder');
     iconoExpediente.setAttribute('aria-hidden', 'true');
     titulo.append(iconoExpediente, document.createTextNode(` Expediente ${folio}`));
+    window.refreshIcons?.(titulo);
     contenido.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Cargando archivos...</p>';
     modal.style.display = 'flex';
 
@@ -1259,6 +1270,7 @@ async function abrirModalDocumentosCobranza(ajusteId) {
                 </button>
             </div>
         `;
+        window.refreshIcons?.(contenido);
     } catch (error) {
         console.error('Error al cargar archivos del expediente en cobranza:', error);
         contenido.innerHTML = '<p style="text-align: center; color: #e74c3c;">No se pudieron cargar los archivos del expediente.</p>';
