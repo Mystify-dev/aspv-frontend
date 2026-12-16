@@ -14,10 +14,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
 
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
@@ -78,7 +78,7 @@ const socket = window.socket || io("https://api.aspv.com.mx", { auth: { token: l
 window.socket = socket;
 
 socket.on("connect", () => {
-    console.log("🟢 Conectado al servidor de chat de ASPV");
+    console.log("Conectado al servidor de chat de ASPV");
     // Le informamos al backend quién se conectó (usamos el ID de la sesión real)
     if (miUsuarioIdGbl) {
         socket.emit("registerUser", miUsuarioIdGbl);
@@ -246,7 +246,7 @@ document.getElementById('formDocumentos').addEventListener('submit', async (e) =
     // NUEVO: Procesar y subir múltiples fotografías (límite 70)
     const inputFotos = document.getElementById('archivosFotos');
     if (inputFotos && inputFotos.files.length > 70) {
-        return mostrarToast("⚠️ El límite máximo es de 70 fotografías por expediente.", "error");
+        return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> El límite máximo es de 70 fotografías por expediente.", "error");
     }
 
     if (inputFotos && inputFotos.files.length > 0) {
@@ -384,7 +384,7 @@ async function verDetalle(ajusteId) {
                         <p style="margin: 0; font-size: 0.9em; color: var(--text-color);"><strong>Estado actual:</strong> ${info.estado}</p>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             ${etiquetaComp}
-                            ${esDuenoExpediente ? `<button type="button" onclick="abrirModalEditarExpediente()" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;">✏️ Editar Expediente</button>` : ''}
+                            ${esDuenoExpediente ? `<button type="button" onclick="abrirModalEditarExpediente()" style="background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.8em;"><i data-lucide=pencil aria-hidden=true></i> Editar Expediente</button>` : ''}
                         </div>
                     </div>
                     <p style="margin: 0 0 6px 0; font-size: 0.85em; color: var(--text-color);"><strong>Asegurado:</strong> ${aseguradoDetalle} &nbsp;|&nbsp; <strong>Fecha:</strong> ${fechaDetalle}</p>
@@ -401,9 +401,9 @@ async function verDetalle(ajusteId) {
                         <p style="margin: 0; font-size: 0.9em; color: var(--text-color); white-space: pre-wrap;">${info.respuestaAnalista}</p>
                     ` : ''}
 
-                    ${(!info.respuestaAnalista && info.estado !== 'Concluido') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #3498db20; border-left: 4px solid #3498db; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #3498db; font-weight: bold;">🔍 Expediente en revisión.</p></div>` : ''}
+                    ${(!info.respuestaAnalista && info.estado !== 'Concluido') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #3498db20; border-left: 4px solid #3498db; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #3498db; font-weight: bold;"><i data-lucide=search aria-hidden=true></i> Expediente en revisión.</p></div>` : ''}
                     ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Ajustador') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><p style="margin: 0 0 5px 0; font-size: 0.85em; font-weight: bold; color: var(--text-color);">Responder al Analista (Tu turno):</p><textarea id="inputRespuestaAjustador" rows="2" placeholder="Ej. Ya subí el documento..." style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); margin-bottom: 8px; box-sizing: border-box; resize: vertical;"></textarea><div style="display: flex; justify-content: flex-end;"><button onclick="enviarRespuestaAjustador(${ajusteId})" style="background-color: var(--primary-color); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">Enviar respuesta ➔</button></div>` : ''}
-                    ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Analista') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #f39c1220; border-left: 4px solid #f39c12; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #f39c12; font-weight: bold;">⏳ Respuesta enviada. Esperando al Analista...</p></div>` : ''}
+                    ${(info.respuestaAnalista && info.estado !== 'Concluido' && info.turno === 'Analista') ? `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><div style="background-color: #f39c1220; border-left: 4px solid #f39c12; padding: 10px; border-radius: 4px;"><p style="margin: 0; font-size: 0.85em; color: #f39c12; font-weight: bold;"><i data-lucide=hourglass aria-hidden=true></i> Respuesta enviada. Esperando al Analista...</p></div>` : ''}
                 </div>
                 
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -430,7 +430,7 @@ async function verDetalle(ajusteId) {
 
                     const docId = doc.DocumentoID ?? doc.ID ?? doc.id ?? '';
                     const btnEliminarDoc = (esDuenoExpediente && doc.RutaArchivo !== 'NO_REQUERIDO')
-                        ? `<button type="button" onclick="eliminarArchivoExpediente(${ajusteId}, '${docId}', '${doc.TipoDocumento}')" title="Eliminar archivo" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.78em; font-weight: bold; margin-left: 8px;">🗑️</button>`
+                        ? `<button type="button" onclick="eliminarArchivoExpediente(${ajusteId}, '${docId}', '${doc.TipoDocumento}')" title="Eliminar archivo" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.78em; font-weight: bold; margin-left: 8px;"><i data-lucide=trash-2 aria-hidden=true></i></button>`
                         : '';
 
                     htmlContenido += `
@@ -463,7 +463,7 @@ async function verDetalle(ajusteId) {
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
-                <h4 style="margin: 0 0 8px 0; color: var(--text-color);">📸 Fotografías del Siniestro</h4>
+                <h4 style="margin: 0 0 8px 0; color: var(--text-color);"><i data-lucide=camera aria-hidden=true></i> Fotografías del Siniestro</h4>
                 <div style="${estiloContador} padding: 8px 12px; border-radius: 8px; font-size: 0.82em; font-weight: bold; margin-bottom: 10px;">
                     ${totalFotos} / 70 fotos — ${textoEstadoFotos}
                 </div>
@@ -471,7 +471,7 @@ async function verDetalle(ajusteId) {
                     <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
                         <input type="file" id="inputAgregarFotosDetalle" accept="image/*" multiple ${limiteAlcanzado ? 'disabled' : ''} style="flex: 1; font-size: 0.8em; color: var(--text-color);">
                         <button type="button" onclick="agregarFotosExpediente(${ajusteId}, ${totalFotos})" ${limiteAlcanzado ? 'disabled' : ''} style="background: ${limiteAlcanzado ? '#95a5a6' : 'var(--primary-color)'}; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: ${limiteAlcanzado ? 'not-allowed' : 'pointer'}; font-weight: bold; font-size: 0.8em;">
-                            ➕ Agregar Fotos
+                            <i data-lucide=plus aria-hidden=true></i> Agregar Fotos
                         </button>
                     </div>
                 ` : ''}
@@ -515,7 +515,7 @@ async function verDetalle(ajusteId) {
                                     ${foto.TipoDocumento} <span style="font-weight: normal; opacity: 0.85;">(${dispFoto})</span>
                                 </div>
                             </a>
-                            ${esDuenoExpediente ? `<button type="button" onclick="event.stopPropagation(); eliminarArchivoExpediente(${ajusteId}, '${fotoId}', '${tipoFotoEsc}')" title="Eliminar fotografía" style="position: absolute; top: 6px; right: 6px; background: rgba(231, 76, 60, 0.92); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 0.75em; display: flex; align-items: center; justify-content: center;">🗑️</button>` : ''}
+                            ${esDuenoExpediente ? `<button type="button" onclick="event.stopPropagation(); eliminarArchivoExpediente(${ajusteId}, '${fotoId}', '${tipoFotoEsc}')" title="Eliminar fotografía" style="position: absolute; top: 6px; right: 6px; background: rgba(231, 76, 60, 0.92); color: white; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: 0.75em; display: flex; align-items: center; justify-content: center;"><i data-lucide=trash-2 aria-hidden=true></i></button>` : ''}
                         </div>
                     `;
                 });
@@ -523,7 +523,7 @@ async function verDetalle(ajusteId) {
                 htmlContenido += `
                     </div>
                     <div style="background-color: rgba(46, 204, 113, 0.1); border: 1px solid #2ecc71; padding: 10px; border-radius: 6px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-                        <span style="font-size: 1.5em;">🛡️</span>
+                        <span style="font-size: 1.5em;"><i data-lucide=shield aria-hidden=true></i></span>
                         <div>
                             <strong style="font-size: 0.8em; color: #2ecc71; display: block; margin-bottom: 2px;">Metadatos EXIF Verificados</strong>
                             <span style="font-size: 0.75em; color: var(--text-color);">Dispositivo de captura: <span id="exifDispositivoTexto">${textoResumenExif}</span></span>
@@ -537,7 +537,7 @@ async function verDetalle(ajusteId) {
                 htmlContenido += `
                     <div style="display: flex; justify-content: center; margin-top: 15px;">
                         <button type="button" onclick="descargarArchivosMasivo(${ajusteId}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                            🗃️ Descargar Todos los Archivos (${cantArchivos})
+                            <i data-lucide=archive aria-hidden=true></i> Descargar Todos los Archivos (${cantArchivos})
                         </button>
                     </div>
                 `;
@@ -546,11 +546,11 @@ async function verDetalle(ajusteId) {
 
         if (!tieneDOA || !tieneORD || !tienePM) {
             htmlContenido += `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><h4 style="margin: 0 0 15px 0; color: var(--text-color);">Cargar Faltantes</h4><form id="formFaltantes" style="display: flex; flex-direction: column; gap: 12px;">`;
-            const generarCampoFaltante = (tipo) => `<div style="display: flex; justify-content: space-between; align-items: center;"><label style="font-weight: bold; font-size: 0.85em; color: var(--text-color);">📄 ${tipo}</label><div style="display: flex; gap: 10px; align-items: center;"><label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="na${tipo}_modal" onchange="document.getElementById('modal${tipo}').disabled = this.checked"> N/A</label><input type="file" id="modal${tipo}" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);"></div></div>`;
+            const generarCampoFaltante = (tipo) => `<div style="display: flex; justify-content: space-between; align-items: center;"><label style="font-weight: bold; font-size: 0.85em; color: var(--text-color);"><i data-lucide=file-text aria-hidden=true></i> ${tipo}</label><div style="display: flex; gap: 10px; align-items: center;"><label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="na${tipo}_modal" onchange="document.getElementById('modal${tipo}').disabled = this.checked"> N/A</label><input type="file" id="modal${tipo}" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);"></div></div>`;
             if (!tieneDOA) htmlContenido += generarCampoFaltante('DOA');
             if (!tieneORD) htmlContenido += generarCampoFaltante('ORD');
             if (!tienePM) htmlContenido += generarCampoFaltante('PM');
-            htmlContenido += `<button type="button" onclick="subirDesdeModal(${ajusteId})" style="margin-top: 10px; background: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s;">☁️ Completar Expediente</button></form>`;
+            htmlContenido += `<button type="button" onclick="subirDesdeModal(${ajusteId})" style="margin-top: 10px; background: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s;"><i data-lucide=cloud-upload aria-hidden=true></i> Completar Expediente</button></form>`;
         }
         modalContenido.innerHTML = htmlContenido;
     } catch (error) { modalContenido.innerHTML = '<p style="color: #e74c3c; text-align: center;">Error al conectar con el servidor.</p>'; }
@@ -635,7 +635,7 @@ if (formEditarExpediente) {
         e.preventDefault();
         const ajusteId = document.getElementById('editExpId').value;
         const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('editExpFecha').value);
-        if (!fechaISO) return mostrarToast("⚠️ La fecha debe tener formato DD/MM/YYYY.", "warning");
+        if (!fechaISO) return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> La fecha debe tener formato DD/MM/YYYY.", "warning");
 
         const payload = {
             FolioAseguradora: document.getElementById('editExpFolio').value.trim().toUpperCase(),
@@ -656,16 +656,16 @@ if (formEditarExpediente) {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
-                mostrarToast("✅ Expediente actualizado (el reloj de 24h se mantiene).", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Expediente actualizado (el reloj de 24h se mantiene).", "success");
                 cerrarModalEditarExpediente();
                 verDetalle(ajusteId);
                 cargarTablaExpedientes();
             } else {
                 const err = await res.json().catch(() => ({}));
-                mostrarToast(`❌ Error al actualizar: ${err.error || 'Intenta de nuevo.'}`, "error");
+                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error al actualizar: ${err.error || 'Intenta de nuevo.'}`, "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de conexión al guardar.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al guardar.", "error");
         }
     });
 }
@@ -677,10 +677,10 @@ async function agregarFotosExpediente(ajusteId, fotosActuales) {
 
     if (fotosActuales + archivos.length > 70) {
         const disponibles = Math.max(0, 70 - fotosActuales);
-        return mostrarToast(`⚠️ Límite máximo de 70 fotos excedido. Solo puedes agregar ${disponibles} foto(s) más.`, "error");
+        return mostrarToast(`<i data-lucide=triangle-alert aria-hidden=true></i> Límite máximo de 70 fotos excedido. Solo puedes agregar ${disponibles} foto(s) más.`, "error");
     }
 
-    mostrarToast(`⏳ Subiendo ${archivos.length} fotografía(s)...`, "info");
+    mostrarToast(`<i data-lucide=hourglass aria-hidden=true></i> Subiendo ${archivos.length} fotografía(s)...`, "info");
     try {
         for (let i = 0; i < archivos.length; i++) {
             const fd = new FormData();
@@ -690,10 +690,10 @@ async function agregarFotosExpediente(ajusteId, fotosActuales) {
             fd.append('archivo', archivos[i]);
             await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: fd });
         }
-        mostrarToast("✅ Fotografías agregadas al expediente.", "success");
+        mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Fotografías agregadas al expediente.", "success");
         verDetalle(ajusteId);
     } catch (error) {
-        mostrarToast("❌ Error al subir fotografías.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al subir fotografías.", "error");
     }
 }
 
@@ -708,13 +708,13 @@ async function eliminarArchivoExpediente(ajusteId, docId, tipoDoc) {
             res = await authFetch(`https://api.aspv.com.mx/api/documentos/rechazar/${ajusteId}/${encodeURIComponent(tipoDoc)}`, { method: 'DELETE' });
         }
         if (res && res.ok) {
-            mostrarToast(`🗑️ Archivo "${tipoDoc}" eliminado.`, "success");
+            mostrarToast(`<i data-lucide=trash-2 aria-hidden=true></i> Archivo "${tipoDoc}" eliminado.`, "success");
             verDetalle(ajusteId);
         } else {
-            mostrarToast("❌ No se pudo eliminar el archivo.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se pudo eliminar el archivo.", "error");
         }
     } catch (error) {
-        mostrarToast("❌ Error de conexión al eliminar.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al eliminar.", "error");
     }
 }
 function filtrarTabla() {
@@ -758,7 +758,7 @@ async function enviarRespuestaAjustador(ajusteId) {
             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nuevoMensaje: mensaje, remitente: nombreUsuario })
         });
         if (res.ok) {
-            mostrarToast("✅ Respuesta enviada.", "success");
+            mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Respuesta enviada.", "success");
             verDetalle(ajusteId); cargarResumenDashboard(); revisarNotificaciones();
         }
     } catch (error) {}
@@ -782,7 +782,7 @@ async function revisarNotificaciones() {
                         const fecha = new Date(noti.Fecha).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                         const li = document.createElement('li');
                         li.style.cssText = 'padding: 15px; border-bottom: 1px solid var(--border-color); display: flex; gap: 15px; align-items: flex-start; transition: background 0.2s;';
-                        li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;">💬</div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
+                        li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;"><i data-lucide=message-square aria-hidden=true></i></div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
                         listaUI.appendChild(li);
                     });
                 } else { badge.style.display = 'none'; listaUI.innerHTML = `<li style="padding: 15px; text-align: center; color: var(--text-muted); font-size: 0.9em;">No tienes notificaciones nuevas</li>`; }
@@ -793,15 +793,15 @@ async function revisarNotificaciones() {
 
 async function descargarMiExcel() {
     try {
-        mostrarToast("⏳ Generando tu historial...", "info");
+        mostrarToast("<i data-lucide=hourglass aria-hidden=true></i> Generando tu historial...", "info");
         const res = await authFetch(`https://api.aspv.com.mx/api/exportar-excel/ajustador/${miUsuarioIdGbl}`);
         if (res.ok) {
             const blob = await res.blob(); const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a"); a.href = url; a.download = `Mis_Siniestros_${new Date().toLocaleDateString('es-MX')}.xlsx`;
             document.body.appendChild(a); a.click(); a.remove(); window.URL.revokeObjectURL(url);
-            mostrarToast("✅ Excel descargado.", "success");
+            mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Excel descargado.", "success");
         }
-    } catch (error) { mostrarToast("❌ Error al descargar.", "error"); }
+    } catch (error) { mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al descargar.", "error"); }
 }
 
 async function cargarDatosPerfil() {
@@ -842,7 +842,7 @@ if (formPerfil) {
         if (foto) formData.append('fotoPerfil', foto);
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
-            if (res.ok) { mostrarToast("✅ Perfil guardado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
+            if (res.ok) { mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil guardado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
         } catch (error) {}
     });
 }
@@ -880,7 +880,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const btn = document.createElement('button');
             btn.id = 'btnPermisoNotificaciones';
             btn.type = 'button';
-            btn.innerText = '🔔 Activar avisos de escritorio';
+            btn.innerHTML = '<i data-lucide=bell aria-hidden=true></i> Activar avisos de escritorio';
             btn.style.cssText = 'width: 100%; padding: 8px 12px; background: var(--primary-color); color: white; border: none; cursor: pointer; font-size: 0.8em; font-weight: bold;';
             btn.addEventListener('click', (e) => { e.stopPropagation(); solicitarPermiso(); });
             lista.parentNode.insertBefore(btn, lista);
@@ -896,6 +896,6 @@ async function descargarArchivosMasivo(ajusteId, btnEl = null) {
     if (typeof window.descargarExpedienteZip === 'function') {
         await window.descargarExpedienteZip(ajusteId, folioActual, btnEl);
     } else {
-        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se cargó el empaquetador ZIP.", "error");
     }
 }

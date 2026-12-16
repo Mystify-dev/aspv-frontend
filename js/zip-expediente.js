@@ -72,9 +72,9 @@
 
         if (btnEl) {
             btnEl.disabled = true;
-            btnEl.innerHTML = '⏳ Empaquetando expediente...';
+            btnEl.innerHTML = '<i data-lucide=hourglass aria-hidden=true></i> Empaquetando expediente...';
         }
-        toast('📦 Empaquetando expediente...', 'info');
+        toast('<i data-lucide=archive aria-hidden=true></i> Empaquetando expediente...', 'info');
 
         try {
             const JSZipLib = await cargarJSZip();
@@ -86,7 +86,7 @@
             const archivosValidos = documentos.filter(d => d && d.RutaArchivo && d.RutaArchivo !== 'NO_REQUERIDO');
 
             if (archivosValidos.length === 0) {
-                toast('⚠️ No hay archivos para descargar en este expediente.', 'warning');
+                toast('<i data-lucide=triangle-alert aria-hidden=true></i> No hay archivos para descargar en este expediente.', 'warning');
                 return;
             }
 
@@ -161,7 +161,7 @@
             }
 
             if (agregados === 0) {
-                toast('❌ No se pudo descargar ningún archivo del expediente.', 'error');
+                toast('<i data-lucide=circle-x aria-hidden=true></i> No se pudo descargar ningún archivo del expediente.', 'error');
                 return;
             }
 
@@ -178,10 +178,10 @@
             const mensajeOmitidos = omitidos > 0
                 ? `; ${omitidos} no disponible${omitidos === 1 ? '' : 's'} omitido${omitidos === 1 ? '' : 's'}`
                 : '';
-            toast(`✅ ${nombreCarpeta}.zip descargado (${agregados} archivo${agregados === 1 ? '' : 's'}${mensajeOmitidos}).`, 'success');
+            toast(`<i data-lucide=check-circle-2 aria-hidden=true></i> ${nombreCarpeta}.zip descargado (${agregados} archivo${agregados === 1 ? '' : 's'}${mensajeOmitidos}).`, 'success');
         } catch (error) {
             console.error('Error empaquetando expediente ZIP:', error);
-            toast('❌ Error al empaquetar el expediente en ZIP.', 'error');
+            toast('<i data-lucide=circle-x aria-hidden=true></i> Error al empaquetar el expediente en ZIP.', 'error');
         } finally {
             if (btnEl) {
                 btnEl.disabled = false;

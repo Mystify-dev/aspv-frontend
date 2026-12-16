@@ -125,14 +125,14 @@ async function cargarMuro() {
 
                 <!-- Detalles del Choque -->
                 <p style="margin: 0 0 15px 0; font-size: 0.95em; color: var(--text-color);">
-                    👤 <strong>Asegurado:</strong> ${aseguradoTxt}<br>
-                    📍 <strong>Lugar:</strong> ${exp.Lugar || 'No especificado'}<br>
-                    🚗 <strong>Aseguradora:</strong> ${exp.Seguro || 'N/A'}
+                    <i data-lucide=user aria-hidden=true></i> <strong>Asegurado:</strong> ${aseguradoTxt}<br>
+                    <i data-lucide=map-pin aria-hidden=true></i> <strong>Lugar:</strong> ${exp.Lugar || 'No especificado'}<br>
+                    <i data-lucide=shield aria-hidden=true></i> <strong>Aseguradora:</strong> ${exp.Seguro || 'N/A'}
                 </p>
 
                 <!-- Archivos Adjuntos -->
                 <div style="background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
-                    <strong style="font-size: 0.9em; display: block; margin-bottom: 10px;">📎 Archivos del Expediente:</strong>
+                    <strong style="font-size: 0.9em; display: block; margin-bottom: 10px;"><i data-lucide=paperclip aria-hidden=true></i> Archivos del Expediente:</strong>
                     <div id="archivos-muro-${folio}" style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <span style="font-size: 0.85em; color: var(--text-muted);">Cargando archivos...</span>
                     </div>
@@ -141,7 +141,7 @@ async function cargarMuro() {
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
 
                 <!-- Zona de Comentarios -->
-                <strong style="font-size: 0.9em; display: block; margin-bottom: 10px;">💬 Comentarios del equipo:</strong>
+                <strong style="font-size: 0.9em; display: block; margin-bottom: 10px;"><i data-lucide=message-square aria-hidden=true></i> Comentarios del equipo:</strong>
                 <div id="comentarios-muro-${folio}" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; padding-right: 5px;">
                     <span style="font-size: 0.85em; color: var(--text-muted);">Cargando comentarios...</span>
                 </div>
@@ -185,7 +185,7 @@ async function cargarArchivosPost(folio) {
                 if (['DOA', 'ORD', 'PM'].includes(doc.TipoDocumento)) {
                     htmlDocumentos += `
                         <a href="${url}" target="_blank" download style="background: var(--bg-color); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--text-color); font-size: 0.85em; display: flex; align-items: center; gap: 5px; transition: 0.2s;">
-                            📄 ${doc.TipoDocumento} <span style="color: var(--primary-color);">📥</span>
+                            <i data-lucide=file-text aria-hidden=true></i> ${doc.TipoDocumento} <span style="color: var(--primary-color);"><i data-lucide=download aria-hidden=true></i></span>
                         </a>
                     `;
                 }
@@ -216,7 +216,7 @@ async function cargarArchivosPost(folio) {
                 html += `
                     <div style="width: 100%; display: flex; justify-content: flex-end; margin-top: 5px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
                         <button type="button" onclick="descargarArchivosMasivo(${folio}, this)" style="background: transparent; color: #3498db; border: 2px solid #3498db; cursor: pointer; font-weight: bold; font-size: 0.85em; display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 5px; transition: background 0.2s;">
-                            🗃️ Descargar Todos los Archivos (${cantArchivos})
+                            <i data-lucide=archive aria-hidden=true></i> Descargar Todos los Archivos (${cantArchivos})
                         </button>
                     </div>
                 `;
@@ -309,10 +309,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
 
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
@@ -327,7 +327,7 @@ async function descargarArchivosMasivo(ajusteId, btnEl = null) {
     if (typeof window.descargarExpedienteZip === 'function') {
         await window.descargarExpedienteZip(ajusteId, '', btnEl);
     } else {
-        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se cargó el empaquetador ZIP.", "error");
     }
 }
 

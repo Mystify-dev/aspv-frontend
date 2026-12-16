@@ -62,6 +62,8 @@
         @keyframes fadein { from { bottom: 0; opacity: 0; } to { bottom: 30px; opacity: 1; } }
         @keyframes fadeout { from { bottom: 30px; opacity: 1; } to { bottom: 0; opacity: 0; } }
     </style>
+    <script src="vendor/lucide.min.js"></script>
+    <script src="js/icons.js"></script>
 </head>
 <body>
 
@@ -279,15 +281,15 @@
 
     function mostrarToast(mensaje, tipo = 'info') {
         const container = document.getElementById('toast-container');
-        if (!container) return alert(mensaje); // Fallback
+        if (!container) return alert(mensaje.replace(/<[^>]*>/g, '')); // Fallback
 
         const toast = document.createElement('div');
         toast.className = `toast ${tipo}`;
 
-        let icono = 'ℹ️';
-        if (tipo === 'success') icono = '✅';
-        if (tipo === 'error') icono = '❌';
-        if (tipo === 'warning') icono = '⚠️';
+        let icono = '<i data-lucide=info aria-hidden=true></i>';
+        if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+        if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+        if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
 
         toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
         container.appendChild(toast);

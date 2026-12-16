@@ -12,7 +12,7 @@ const nombreUsuario = localStorage.getItem('aspv_nombre');
 const miUsuarioIdGbl = localStorage.getItem('aspv_id');
 
 if (!rolUsuario) {
-    alert("⛔ Acceso denegado. Inicia sesión.");
+    alert("Acceso denegado. Inicia sesión.");
     window.location.href = 'login.html';
 }
 
@@ -133,7 +133,7 @@ function inicializarCalendario() {
                         const tipoNorm = ((ev.Tipo || ev.tipo || 'Evento').toLowerCase() === 'recordatorio') ? 'Recordatorio' : 'Evento';
                         const color = obtenerColorEventoCalendario({ ...ev, Tipo: tipoNorm });
                         const tituloBase = ev.Titulo || ev.titulo || 'Sin título';
-                        const tituloFinal = ev.Completado ? `✔ ${tituloBase}` : tituloBase;
+                        const tituloFinal = ev.Completado ? `<i data-lucide=check aria-hidden=true></i> ${tituloBase}` : tituloBase;
 
                         eventosVisuales.push({
                             id: `cal-${ev.ID ?? ev.EventoID ?? ev.id}`,
@@ -178,7 +178,7 @@ function inicializarCalendario() {
             const esRec = props.tipo === 'Recordatorio';
             const badgeBg = esRec ? '#b45309' : '#1e40af';
             const badgeColor = '#ffffff';
-            const badgeTexto = esRec ? (props.urgente ? '🚨 REC' : 'REC') : 'EVENTO';
+            const badgeTexto = esRec ? (props.urgente ? '<i data-lucide=siren aria-hidden=true></i> REC' : 'REC') : 'EVENTO';
             const horaTxt = arg.timeText ? `<span style="opacity: 0.9; font-weight: 600; margin-right: 4px;">${arg.timeText}</span>` : '';
 
             const wrapper = document.createElement('div');
@@ -421,7 +421,7 @@ if (formNuevoEvento) {
         const todoElDia = tipo === 'Evento' ? document.getElementById('evTodoElDia').checked : false;
 
         if (!titulo || !fecha || (!todoElDia && !hora)) {
-            mostrarToast("⚠️ Completa el título, la fecha y la hora.", "warning");
+            mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> Completa el título, la fecha y la hora.", "warning");
             return;
         }
 
@@ -454,15 +454,15 @@ if (formNuevoEvento) {
             });
 
             if (res.ok) {
-                mostrarToast(`✅ ${tipo} guardado en el calendario.`, "success");
+                mostrarToast(`<i data-lucide=check-circle-2 aria-hidden=true></i> ${tipo} guardado en el calendario.`, "success");
                 cerrarModalNuevoEvento();
                 if (window.calendarioASPV) window.calendarioASPV.refetchEvents();
             } else {
                 const errData = await res.json().catch(() => ({}));
-                mostrarToast(`❌ Error: ${errData.error || 'No se pudo guardar.'}`, "error");
+                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error: ${errData.error || 'No se pudo guardar.'}`, "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de conexión al guardar.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al guardar.", "error");
         }
     });
 }
@@ -477,7 +477,11 @@ function abrirModalDetalleEvento(fcEvent) {
     const contenidoEl = document.getElementById('detalleEventoContenido');
 
     if (props.origen === 'siniestro') {
-        tituloEl.innerText = `🚗 ${fcEvent.title}`;
+        tituloEl.replaceChildren();
+        const iconoVehiculo = document.createElement('i');
+        iconoVehiculo.setAttribute('data-lucide', 'car');
+        iconoVehiculo.setAttribute('aria-hidden', 'true');
+        tituloEl.append(iconoVehiculo, document.createTextNode(` ${fcEvent.title}`));
         contenidoEl.innerHTML = `
             <div><strong>Tipo:</strong> <span style="background: rgba(52,152,219,0.15); color: #3498db; padding: 2px 8px; border-radius: 10px; font-weight: bold;">Siniestro</span></div>
             <div><strong>Fecha del Accidente:</strong> ${formatearFechaDDMMYYYY(props.fechaOcurrencia)}</div>
@@ -497,15 +501,15 @@ function abrirModalDetalleEvento(fcEvent) {
             : '';
 
         const badgeUrgente = props.urgente
-            ? '<span style="background: #e74c3c; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; font-weight: bold;">🚨 URGENTE</span>'
+            ? '<span style="background: #e74c3c; color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; font-weight: bold;"><i data-lucide=siren aria-hidden=true></i> URGENTE</span>'
             : '';
 
         let ubicacionHtml = '';
         if (props.ubicacion) {
             const esLink = /^https?:\/\//i.test(props.ubicacion);
             ubicacionHtml = esLink
-                ? `<div><strong>📍 Enlace:</strong> <a href="${props.ubicacion}" target="_blank" style="color: var(--primary-color); word-break: break-all;">${props.ubicacion}</a></div>`
-                : `<div><strong>📍 Ubicación:</strong> ${props.ubicacion}</div>`;
+                ? `<div><strong><i data-lucide=map-pin aria-hidden=true></i> Enlace:</strong> <a href="${props.ubicacion}" target="_blank" style="color: var(--primary-color); word-break: break-all;">${props.ubicacion}</a></div>`
+                : `<div><strong><i data-lucide=map-pin aria-hidden=true></i> Ubicación:</strong> ${props.ubicacion}</div>`;
         }
 
         let invitadosHtml = '';
@@ -513,7 +517,7 @@ function abrirModalDetalleEvento(fcEvent) {
             const nombres = props.invitados.map(inv => typeof inv === 'object' ? (inv.Nombre || inv.nombre || inv.UsuarioID) : inv);
             invitadosHtml = `
                 <div>
-                    <strong>👥 Invitados:</strong>
+                    <strong><i data-lucide=users aria-hidden=true></i> Invitados:</strong>
                     <div class="chips-container" style="margin-top: 6px;">
                         ${nombres.map(n => `<span class="guest-chip">${n}</span>`).join('')}
                     </div>
@@ -533,11 +537,11 @@ function abrirModalDetalleEvento(fcEvent) {
 
         const esRecDetalle = props.tipo === 'Recordatorio';
         const badgeTipoHtml = esRecDetalle
-            ? `<span style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;">🟠 Recordatorio</span>`
-            : `<span style="background: rgba(37, 99, 235, 0.18); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;">🔵 Evento • ${props.categoria}</span>`;
+            ? `<span style="background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;"><i data-lucide=circle aria-hidden=true></i> Recordatorio</span>`
+            : `<span style="background: rgba(37, 99, 235, 0.18); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.45); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 0.85em;"><i data-lucide=circle aria-hidden=true></i> Evento • ${props.categoria}</span>`;
         const badgeVisibilidadHtml = props.esGlobal
-            ? `<span style="background: rgba(46, 204, 113, 0.14); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.35); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;">🌐 Global</span>`
-            : `<span style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid var(--border-color); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;">🔒 Solo para mí</span>`;
+            ? `<span style="background: rgba(46, 204, 113, 0.14); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.35); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;"><i data-lucide=globe aria-hidden=true></i> Global</span>`
+            : `<span style="background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid var(--border-color); padding: 3px 9px; border-radius: 12px; font-weight: 600; font-size: 0.8em;"><i data-lucide=lock aria-hidden=true></i> Solo para mí</span>`;
 
         contenidoEl.innerHTML = `
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -545,9 +549,9 @@ function abrirModalDetalleEvento(fcEvent) {
                 ${badgeVisibilidadHtml}
                 ${badgeUrgente}
             </div>
-            <div><strong>🕒 Inicio:</strong> ${fechaInicioTxt}</div>
-            ${fechaFinTxt ? `<div><strong>🏁 Termina:</strong> ${fechaFinTxt}</div>` : ''}
-            ${props.repetir && props.repetir !== 'Nunca' ? `<div><strong>🔁 Repetir:</strong> ${props.repetir}</div>` : ''}
+            <div><strong><i data-lucide=clock aria-hidden=true></i> Inicio:</strong> ${fechaInicioTxt}</div>
+            ${fechaFinTxt ? `<div><strong><i data-lucide=flag aria-hidden=true></i> Termina:</strong> ${fechaFinTxt}</div>` : ''}
+            ${props.repetir && props.repetir !== 'Nunca' ? `<div><strong><i data-lucide=repeat aria-hidden=true></i> Repetir:</strong> ${props.repetir}</div>` : ''}
             ${ubicacionHtml}
             ${props.notas ? `<div style="background: var(--bg-color); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); white-space: pre-wrap;">${props.notas}</div>` : ''}
             ${invitadosHtml}
@@ -571,13 +575,13 @@ async function marcarRecordatorioCompletado(eventoId, completado) {
             body: JSON.stringify({ completado })
         });
         if (res.ok) {
-            mostrarToast(completado ? "✅ Recordatorio completado." : "↩️ Recordatorio pendiente.", "success");
+            mostrarToast(completado ? "<i data-lucide=check-circle-2 aria-hidden=true></i> Recordatorio completado." : "<i data-lucide=undo-2 aria-hidden=true></i> Recordatorio pendiente.", "success");
             if (window.calendarioASPV) window.calendarioASPV.refetchEvents();
         } else {
-            mostrarToast("❌ No se pudo actualizar el recordatorio.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se pudo actualizar el recordatorio.", "error");
         }
     } catch (error) {
-        mostrarToast("❌ Error de conexión.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión.", "error");
     }
 }
 
@@ -665,7 +669,7 @@ if (formPerfil) {
         if (foto) formData.append('fotoPerfil', foto);
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
-            if (res.ok) { mostrarToast("✅ Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
+            if (res.ok) { mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
         } catch (error) {}
     });
 }
@@ -678,7 +682,7 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    toast.innerHTML = `<span>🔔</span> <span>${mensaje}</span>`;
+    toast.innerHTML = `<span><i data-lucide=bell aria-hidden=true></i></span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
 }
@@ -708,7 +712,7 @@ if (typeof io !== 'undefined') {
         }
         const titulo = data && (data.Titulo || data.titulo);
         if (titulo) {
-            mostrarToast(`📅 Nuevo evento en tu calendario: ${titulo}`, 'info');
+            mostrarToast(`<i data-lucide=calendar aria-hidden=true></i> Nuevo evento en tu calendario: ${titulo}`, 'info');
             if (window.Notification && Notification.permission === 'granted') {
                 new Notification('ASPV - Nuevo Evento en Calendario', { body: titulo });
             }

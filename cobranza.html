@@ -77,6 +77,8 @@
             font-weight: bold;
         }
     </style>
+    <script src="vendor/lucide.min.js"></script>
+    <script src="js/icons.js"></script>
 </head>
 <body>
 
@@ -88,14 +90,14 @@
     <nav style="display: flex; flex-direction: column; gap: 15px;" id="navMenu">
         <strong>Menú Principal</strong>
 
-        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;">📊 Panel de Análisis</a>
-        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;">💰 Panel de Pagos</a>
-        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;">🧾 Cobranza y Facturación</a>
-        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;">📁 Mis Expedientes</a>
-        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
-        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
-        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;">⚙️ Gerencia y Usuarios</a>
-        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
+        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=bar-chart-3 aria-hidden=true></i> Panel de Análisis</a>
+        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
+        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
+        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
+        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
+        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar aria-hidden=true></i> Calendario</a>
+        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
+        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=map-pin aria-hidden=true></i> Rastreo en Vivo</a>
 
         <script>
             const mostrarMenu = (id) => {
@@ -153,7 +155,7 @@
                 btnMenu.type = 'button';
                 btnMenu.className = 'btn-menu-hamburguesa';
                 btnMenu.setAttribute('aria-label', 'Abrir menú');
-                btnMenu.innerText = '☰';
+                btnMenu.innerHTML = '<i data-lucide=menu aria-hidden=true></i>';
                 topbar.insertBefore(btnMenu, topbar.firstChild);
                 const toggleMenu = () => { sidebar.classList.toggle('sidebar-open'); overlay.classList.toggle('active'); };
                 btnMenu.addEventListener('click', toggleMenu);
@@ -164,8 +166,8 @@
         <div style="margin-top: 40px;">
             <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 8px;">Apariencia:</p>
             <div style="display: flex; gap: 5px; margin-bottom: 12px;">
-                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">☀️</button>
-                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">🌙</button>
+                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);"><i data-lucide=sun aria-hidden=true></i></button>
+                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);"><i data-lucide=moon aria-hidden=true></i></button>
             </div>
             <div class="font-scale-control">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -205,15 +207,15 @@
     <header class="topbar">
         <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
-                <span style="font-size: 1.5em;">💬</span>
+                <span style="font-size: 1.5em;"><i data-lucide=message-square aria-hidden=true></i></span>
                 <span id="mensaje-badge" style="display: none; position: absolute; top: -6px; right: -8px; background: #22c55e; color: #052e16; font-weight: 800; border-radius: 9999px; padding: 1px 6px; font-size: 11px; line-height: 1.3; min-width: 18px; text-align: center; box-sizing: border-box;">0</span>
             </div>
 
             <div class="user-profile">
                 <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
                 <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
-                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">👤 Mi Perfil</button>
-                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Salir 🚪</button>
+                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=user aria-hidden=true></i> Mi Perfil</button>
+                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Salir <i data-lucide=log-out aria-hidden=true></i></button>
             </div>
         </div>
     </header>
@@ -226,7 +228,7 @@
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button onclick="exportarExcelCobranza()" style="background-color: #2ecc71; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em;">
-                    📊 Exportar Excel Cobranza
+                    <i data-lucide=file-spreadsheet aria-hidden=true></i> Exportar Excel Cobranza
                 </button>
                 <button onclick="abrirModalRegistrarFactura()" style="background-color: var(--primary-color); color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em;">
                     + Registrar Factura
@@ -235,10 +237,13 @@
         </div>
 
         <div class="page-toolbar">
-            <input type="text" id="buscadorCobranza" class="page-toolbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="🔍 Siniestro, Factura, Trámite, Ajustador..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <div class="lucide-search-wrap lucide-search-wrap--toolbar">
+                <i data-lucide=search aria-hidden=true></i>
+                <input type="text" id="buscadorCobranza" class="page-toolbar-search" onkeyup="aplicarFiltrosCobranza()" placeholder="Siniestro, Factura, Trámite, Ajustador..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            </div>
 
             <select id="filtroCompania" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
-                <option value="">🏢 Todas las compañías</option>
+                <option value=""> Todas las compañías</option>
                 <option value="SEGUROS INBURSA">SEGUROS INBURSA</option>
                 <option value="HDI SEGUROS">HDI SEGUROS</option>
                 <option value="GENERAL DE SEGUROS">GENERAL DE SEGUROS</option>
@@ -267,22 +272,22 @@
             </label>
 
             <select id="filtroAjustador" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
-                <option value="">👷 Todos los ajustadores</option>
+                <option value=""> Todos los ajustadores</option>
             </select>
 
             <select id="filtroMesCobranza" onchange="aplicarFiltrosCobranza()" aria-label="Filtrar por mes de factura" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold; max-width: 240px;">
-                <option value="">📅 Todos los meses</option>
+                <option value=""> Todos los meses</option>
             </select>
 
             <select id="filtroEstatus" onchange="aplicarFiltrosCobranza()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
-                <option value="TODOS">📋 Estatus: TODOS</option>
-                <option value="PENDIENTE">🟠 PENDIENTE</option>
-                <option value="PAGADO">🟢 PAGADO</option>
-                <option value="PENALIZACION">🔶 PENALIZACION</option>
-                <option value="CANCELADO">🔴 CANCELADO</option>
+                <option value="TODOS"> Estatus: TODOS</option>
+                <option value="PENDIENTE"> PENDIENTE</option>
+                <option value="PAGADO"> PAGADO</option>
+                <option value="PENALIZACION"> PENALIZACION</option>
+                <option value="CANCELADO"> CANCELADO</option>
             </select>
 
-            <button onclick="limpiarFiltrosCobranza()" title="Limpiar filtros" style="border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;">🔄</button>
+            <button onclick="limpiarFiltrosCobranza()" title="Limpiar filtros" style="border: none; background: var(--primary-color); color: white; cursor: pointer; font-weight: bold;"><i data-lucide=refresh-cw aria-hidden=true></i></button>
         </div>
 
         <!-- KPIs de Cobranza -->
@@ -313,7 +318,7 @@
         <div class="card" style="margin-top: 15px; border-left: 4px solid #f39c12;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                 <div>
-                    <h3 style="margin: 0;">⏳ Siniestros Concluidos Pendientes de Facturar</h3>
+                    <h3 style="margin: 0;"><i data-lucide=hourglass aria-hidden=true></i> Siniestros Concluidos Pendientes de Facturar</h3>
                     <p style="margin: 4px 0 0 0; font-size: 0.82em; color: var(--text-muted);">
                         Expedientes en estado <strong>Concluido</strong> que aún no tienen factura activa. Selecciona uno o varios para facturar individualmente o en bloque.
                     </p>
@@ -321,7 +326,7 @@
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span id="contadorPendientesFacturar" style="font-size: 0.85em; color: #f39c12; font-weight: bold;">0 pendientes</span>
                     <button id="btnFacturarBloque" type="button" onclick="facturarSeleccionadosEnBloque()" disabled style="background: #95a5a6; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: not-allowed; font-weight: bold; font-size: 0.84em;">
-                        🧾 Facturar Seleccionados (0)
+                        <i data-lucide=receipt aria-hidden=true></i> Facturar Seleccionados (0)
                     </button>
                 </div>
             </div>
@@ -355,15 +360,15 @@
                 <div>
                     <h3 style="margin: 0;">Sábana Operativa de Cobranza</h3>
                     <p style="margin: 4px 0 0 0; font-size: 0.82em; color: var(--text-muted);">
-                        Indicador de expediente: <span style="color: #2ecc71; font-weight: bold;">🟢 Evidencia completa (15+ fotos y docs)</span> &nbsp;|&nbsp; <span style="color: #e74c3c; font-weight: bold;">🔴 Falta evidencia / docs pendientes</span>
+                        Indicador de expediente: <span style="color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Evidencia completa (15+ fotos y docs)</span> &nbsp;|&nbsp; <span style="color: #e74c3c; font-weight: bold;"><i data-lucide=circle aria-hidden=true></i> Falta evidencia / docs pendientes</span>
                     </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <button type="button" id="btnExportarSabana" onclick="exportarSabanaOperativaExcel()" style="background: #217346; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.84em; white-space: nowrap;">
-                        📊 Exportar Excel (.xlsx)
+                        <i data-lucide=file-spreadsheet aria-hidden=true></i> Exportar Excel (.xlsx)
                     </button>
                     <button type="button" id="btnAgruparAjustador" onclick="toggleAgruparPorAjustador()" style="background: transparent; color: var(--text-color); border: 1px solid var(--border-color); padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.84em; white-space: nowrap;">
-                        📁 Agrupar por Ajustador
+                        <i data-lucide=folder aria-hidden=true></i> Agrupar por Ajustador
                     </button>
                     <span id="contadorRegistrosCobranza" style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">0 registros</span>
                 </div>
@@ -407,19 +412,19 @@
 <!-- MODAL 1: REGISTRAR FACTURA (INDIVIDUAL / GLOBAL + LECTURA XML) -->
 <div id="modalRegistrarFactura" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 2200; justify-content: center; align-items: center;">
     <div class="card" style="width: 650px; max-width: 95%; max-height: 92vh; overflow-y: auto; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
-        <button onclick="cerrarModalRegistrarFactura()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
-        <h3 style="margin: 0 0 6px 0; color: var(--primary-color);">🧾 Registrar Factura (Individual o Global)</h3>
+        <button onclick="cerrarModalRegistrarFactura()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
+        <h3 style="margin: 0 0 6px 0; color: var(--primary-color);"><i data-lucide=receipt aria-hidden=true></i> Registrar Factura (Individual o Global)</h3>
         <p style="margin: 0 0 14px 0; font-size: 0.82em; color: var(--text-muted);">Sube el XML CFDI para autocompletar Factura, UUID, Fecha, Subtotal, IVA (16%) y Total automáticamente.</p>
 
         <form id="formRegistrarFactura" style="display: flex; flex-direction: column; gap: 12px;">
             <!-- Carga de XML y PDF -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap; background: rgba(52, 152, 219, 0.08); border: 1px dashed var(--primary-color); padding: 12px; border-radius: 8px;">
                 <div style="flex: 1; min-width: 220px;">
-                    <label style="font-size: 0.8em; font-weight: bold; color: var(--primary-color);">📄 Archivo XML (CFDI — Autocompleta)</label>
+                    <label style="font-size: 0.8em; font-weight: bold; color: var(--primary-color);"><i data-lucide=file-text aria-hidden=true></i> Archivo XML (CFDI — Autocompleta)</label>
                     <input type="file" id="inputXmlFactura" accept=".xml,text/xml,application/xml" style="width: 100%; margin-top: 5px; font-size: 0.8em; color: var(--text-color);">
                 </div>
                 <div style="flex: 1; min-width: 220px;">
-                    <label style="font-size: 0.8em; font-weight: bold; color: var(--text-muted);">📑 Archivo PDF (Opcional)</label>
+                    <label style="font-size: 0.8em; font-weight: bold; color: var(--text-muted);"><i data-lucide=files aria-hidden=true></i> Archivo PDF (Opcional)</label>
                     <input type="file" id="inputPdfFactura" accept=".pdf,application/pdf" style="width: 100%; margin-top: 5px; font-size: 0.8em; color: var(--text-color);">
                 </div>
             </div>
@@ -429,9 +434,12 @@
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Vincular Siniestro(s) (1 a 1 o Factura Global / Centralizada)</label>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
                     <select id="filtroCompaniaModal" onchange="onChangeFiltroCompaniaModal()" style="flex: 0 1 220px; min-width: 170px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-weight: bold; box-sizing: border-box;">
-                        <option value="">🏢 Todas las compañías</option>
+                        <option value=""> Todas las compañías</option>
                     </select>
-                    <input type="text" id="buscadorSiniestrosModal" placeholder="🔍 Filtrar siniestros concluidos por folio, asegurado o compañía..." style="flex: 1 1 220px; min-width: 180px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); box-sizing: border-box;">
+                    <div class="lucide-search-wrap lucide-search-wrap--modal">
+                        <i data-lucide=search aria-hidden=true></i>
+                        <input type="text" id="buscadorSiniestrosModal" placeholder="Filtrar siniestros concluidos por folio, asegurado o compañía..." style="flex: 1 1 220px; min-width: 180px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); box-sizing: border-box;">
+                    </div>
                 </div>
                 <div id="avisoBloqueoCompaniaModal" style="display: none; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(243, 156, 18, 0.14); border: 1px solid rgba(243, 156, 18, 0.4); color: #f39c12; font-size: 0.78em; font-weight: 600;"></div>
                 <div id="listaSiniestrosSeleccion" class="sin-selector-box"></div>
@@ -527,7 +535,7 @@
 
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
                 <button type="button" onclick="cerrarModalRegistrarFactura()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancelar</button>
-                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: bold;">💾 Guardar Factura</button>
+                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=save aria-hidden=true></i> Guardar Factura</button>
             </div>
         </form>
     </div>
@@ -536,8 +544,8 @@
 <!-- MODAL 2: ACTUALIZAR COBRO / CONCILIACIÓN -->
 <div id="modalConciliarCobro" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 2300; justify-content: center; align-items: center;">
     <div class="card" style="width: 460px; max-width: 94%; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
-        <button onclick="cerrarModalConciliar()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
-        <h3 style="margin: 0 0 6px 0; color: var(--primary-color);">💳 Conciliación y Seguimiento</h3>
+        <button onclick="cerrarModalConciliar()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
+        <h3 style="margin: 0 0 6px 0; color: var(--primary-color);"><i data-lucide=check-circle-2 aria-hidden=true></i> Conciliación y Seguimiento</h3>
         <p id="conciliarSubtitulo" style="margin: 0 0 14px 0; font-size: 0.85em; color: var(--text-muted);">Factura #</p>
 
         <form id="formConciliarCobro" style="display: flex; flex-direction: column; gap: 12px;">
@@ -546,10 +554,10 @@
             <div>
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">ESTATUS *</label>
                 <select id="conciliarEstatus" required style="width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--border-color); background-color: #1e293b !important; color: #ffffff !important; color-scheme: dark; margin-top: 4px; box-sizing: border-box; font-weight: bold;">
-                    <option value="PENDIENTE" style="background-color: #1e293b !important; color: #ffffff !important;">🟠 PENDIENTE</option>
-                    <option value="PAGADO" style="background-color: #1e293b !important; color: #ffffff !important;">🟢 PAGADO</option>
-                    <option value="PENALIZACION" style="background-color: #1e293b !important; color: #ffffff !important;">🔶 PENALIZACION</option>
-                    <option value="CANCELADO" style="background-color: #1e293b !important; color: #ffffff !important;">🔴 CANCELADO</option>
+                    <option value="PENDIENTE" style="background-color: #1e293b !important; color: #ffffff !important;"> PENDIENTE</option>
+                    <option value="PAGADO" style="background-color: #1e293b !important; color: #ffffff !important;"> PAGADO</option>
+                    <option value="PENALIZACION" style="background-color: #1e293b !important; color: #ffffff !important;"> PENALIZACION</option>
+                    <option value="CANCELADO" style="background-color: #1e293b !important; color: #ffffff !important;"> CANCELADO</option>
                 </select>
             </div>
 
@@ -575,7 +583,7 @@
 
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
                 <button type="button" onclick="cerrarModalConciliar()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancelar</button>
-                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">💾 Actualizar Cobro</button>
+                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=save aria-hidden=true></i> Actualizar Cobro</button>
             </div>
         </form>
     </div>
@@ -584,8 +592,8 @@
 <!-- MODAL DE ARCHIVOS DEL EXPEDIENTE -->
 <div id="modalDocumentosCobranza" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 2400; justify-content: center; align-items: center; padding: 12px;">
     <div class="card" style="width: 680px; max-width: 96%; max-height: 90vh; overflow-y: auto; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
-        <button type="button" onclick="cerrarModalDocumentosCobranza()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
-        <h3 id="tituloDocumentosCobranza" style="margin: 0 32px 14px 0; color: var(--primary-color);">📁 Expediente</h3>
+        <button type="button" onclick="cerrarModalDocumentosCobranza()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
+        <h3 id="tituloDocumentosCobranza" style="margin: 0 32px 14px 0; color: var(--primary-color);"><i data-lucide=folder aria-hidden=true></i> Expediente</h3>
         <div id="contenidoDocumentosCobranza"><p style="text-align: center; color: var(--text-muted);">Cargando archivos...</p></div>
     </div>
 </div>
@@ -593,7 +601,7 @@
 <!-- MODAL DE PERFIL DE USUARIO -->
 <div id="modalPerfil" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
     <div class="card" style="width: 400px; max-width: 90%; background: var(--panel-bg); border-radius: 12px; padding: 20px; position: relative; text-align: center;">
-        <button onclick="cerrarModalPerfil()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
+        <button onclick="cerrarModalPerfil()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
         <h3 style="margin-top: 0;">Mi Perfil</h3>
         <p style="color: var(--text-muted); font-size: 0.9em; margin-top: -10px;">Actualiza tu foto y número de contacto.</p>
         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -610,7 +618,7 @@
                 <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Teléfono Celular</label>
                 <input type="text" id="telefonoPerfil" placeholder="Ej. 999 123 4567" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
             </div>
-            <button type="submit" style="background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;">💾 Guardar Cambios</button>
+            <button type="submit" style="background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;"><i data-lucide=save aria-hidden=true></i> Guardar Cambios</button>
         </form>
     </div>
 </div>

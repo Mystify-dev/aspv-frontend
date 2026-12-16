@@ -31,6 +31,59 @@ button {
     flex-shrink: 0;
 }
 
+/* Iconografía Lucide: escala, color y alineación heredados del contexto. */
+.lucide,
+[data-lucide] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: middle;
+    color: inherit;
+    stroke-width: 2;
+    flex-shrink: 0;
+}
+
+.lucide-search-wrap {
+    position: relative;
+    min-width: 0;
+}
+
+.lucide-search-wrap--full {
+    width: 100%;
+}
+
+.lucide-search-wrap--toolbar {
+    flex: 1 1 200px;
+    min-width: 160px;
+    max-width: 320px;
+}
+
+.lucide-search-wrap--modal {
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.lucide-search-wrap > .lucide {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 0.65em;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.lucide-search-wrap > input {
+    width: 100%;
+    min-width: 0;
+    padding-left: 2em !important;
+}
+
+.lucide-search-wrap--toolbar > input.page-toolbar-search {
+    flex: none;
+    max-width: none;
+}
+
 .font-scale-control {
     padding: 8px 10px;
     border-radius: 8px;

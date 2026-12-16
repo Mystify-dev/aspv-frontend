@@ -22,10 +22,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
@@ -287,7 +287,7 @@ function poblarFiltroAjustadores() {
     });
 
     const ordenados = Array.from(nombres).sort((a, b) => a.localeCompare(b, 'es'));
-    sel.innerHTML = '<option value="">👷 Todos los ajustadores</option>' +
+    sel.innerHTML = '<option value=""> Todos los ajustadores</option>' +
         ordenados.map(n => `<option value="${n}">${n}</option>`).join('');
 
     if (valorPrevio && ordenados.includes(valorPrevio)) {
@@ -306,7 +306,7 @@ function poblarFiltroMesesCobranza() {
     });
 
     const opciones = Array.from(meses).sort((a, b) => b.localeCompare(a));
-    sel.innerHTML = '<option value="">📅 Todos los meses</option>' + opciones.map(mes => {
+    sel.innerHTML = '<option value=""> Todos los meses</option>' + opciones.map(mes => {
         const [anio, numeroMes] = mes.split('-').map(Number);
         const etiquetaMes = new Date(anio, numeroMes - 1, 1)
             .toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
@@ -493,7 +493,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '', fil
     if (contador) contador.innerText = `${pendientesFacturarLista.length} pendiente(s)`;
 
     if (pendientesFacturarLista.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;">✅ Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 18px; color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Todos los siniestros concluidos ya cuentan con factura.</td></tr>';
         return;
     }
 
@@ -524,7 +524,7 @@ function renderizarPendientesFacturar(filtroCompania = '', filtroTexto = '', fil
                 <td>${sipac}</td>
                 <td style="text-align: center;">
                     <button type="button" onclick="facturarSiniestrosDirecto(['${idStr}'])" style="background: var(--primary-color); color: white; border: none; padding: 5px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                        🧾 Facturar
+                        <i data-lucide=receipt aria-hidden=true></i> Facturar
                     </button>
                 </td>
             </tr>
@@ -559,7 +559,7 @@ function actualizarBotonFacturarBloque() {
     const btn = document.getElementById('btnFacturarBloque');
     if (!btn) return;
     const n = pendientesSeleccionados.size;
-    btn.innerText = `🧾 Facturar Seleccionados (${n})`;
+    btn.innerHTML = `<i data-lucide=receipt aria-hidden=true></i> Facturar Seleccionados (${n})`;
     btn.disabled = n === 0;
     btn.style.background = n > 0 ? '#2ecc71' : '#95a5a6';
     btn.style.cursor = n > 0 ? 'pointer' : 'not-allowed';
@@ -579,7 +579,7 @@ function facturarSiniestrosDirecto(idsArray) {
 
     const companiasUnicas = [...new Set(seleccionados.map(s => (s.Seguro || '').trim().toUpperCase()).filter(Boolean))];
     if (companiasUnicas.length > 1) {
-        mostrarToast(`⚠️ Solo puedes agrupar en una misma factura siniestros de la misma aseguradora (${companiasUnicas.join(' vs ')}).`, 'warning');
+        mostrarToast(`<i data-lucide=triangle-alert aria-hidden=true></i> Solo puedes agrupar en una misma factura siniestros de la misma aseguradora (${companiasUnicas.join(' vs ')}).`, 'warning');
         return;
     }
 
@@ -645,12 +645,12 @@ function toggleAgruparPorAjustador() {
     const btn = document.getElementById('btnAgruparAjustador');
     if (btn) {
         if (agruparPorAjustador) {
-            btn.innerText = '📂 Agrupado por Ajustador';
+            btn.innerHTML = '<i data-lucide=folder-open aria-hidden=true></i> Agrupado por Ajustador';
             btn.style.background = 'var(--primary-color)';
             btn.style.color = '#ffffff';
             btn.style.borderColor = 'var(--primary-color)';
         } else {
-            btn.innerText = '📁 Agrupar por Ajustador';
+            btn.innerHTML = '<i data-lucide=folder aria-hidden=true></i> Agrupar por Ajustador';
             btn.style.background = 'transparent';
             btn.style.color = 'var(--text-color)';
             btn.style.borderColor = 'var(--border-color)';
@@ -688,10 +688,10 @@ function construirFilaCobranzaHTML(r) {
 
     const ind = evaluarIndicadorExpediente(r);
     const iconoExp = ind.ok === true
-        ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🟢</span>`
+        ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;"><i data-lucide=check-circle-2 aria-hidden=true></i></span>`
         : (ind.ok === false
-            ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">🔴</span>`
-            : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;">⚪</span>`);
+            ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;"></span>`
+            : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;"><i data-lucide=circle aria-hidden=true></i></span>`);
 
     return `
         <tr class="${claseFila}">
@@ -714,7 +714,7 @@ function construirFilaCobranzaHTML(r) {
             <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obtenerObservacionesCobranza(r)}</td>
             <td class="no-strike" style="text-align: center;">
                 <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                    💳 Conciliar
+                    <i data-lucide=check-circle-2 aria-hidden=true></i> Conciliar
                 </button>
             </td>
         </tr>
@@ -795,7 +795,7 @@ function renderizarTablaCobranza(lista) {
                 <details open style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: var(--bg-color);">
                     <summary style="cursor: pointer; list-style: none; padding: 12px 16px; background: rgba(52, 152, 219, 0.1); border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
-                            <strong style="font-size: 0.95em; color: var(--text-color);">📁 ${ajustador}</strong>
+                            <strong style="font-size: 0.95em; color: var(--text-color);"><i data-lucide=folder aria-hidden=true></i> ${ajustador}</strong>
                             <span style="font-size: 0.78em; padding: 2px 8px; border-radius: 12px; background: rgba(52, 152, 219, 0.18); color: var(--primary-color); font-weight: bold;">${items.length} factura(s)</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 0.84em;">
@@ -819,7 +819,7 @@ function renderizarTablaCobranza(lista) {
 
 function exportarSabanaOperativaExcel() {
     if (typeof XLSX === 'undefined') {
-        mostrarToast('❌ No se pudo cargar el generador de Excel.', 'error');
+        mostrarToast('<i data-lucide=circle-x aria-hidden=true></i> No se pudo cargar el generador de Excel.', 'error');
         return;
     }
 
@@ -891,7 +891,7 @@ function exportarSabanaOperativaExcel() {
         ? `_${selAjustador.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`
         : '';
     XLSX.writeFile(wb, `Sabana_Cobranza_${nombreCompania}_${desdeISO}_a_${hastaISO}${sufijoAjustador}.xlsx`);
-    mostrarToast('✅ Sábana operativa exportada a Excel.', 'success');
+    mostrarToast('<i data-lucide=check-circle-2 aria-hidden=true></i> Sábana operativa exportada a Excel.', 'success');
 }
 
 // ==========================================
@@ -903,7 +903,7 @@ async function exportarExcelCobranza() {
     const est = document.getElementById('filtroEstatus')?.value || 'TODOS';
     const q = document.getElementById('buscadorCobranza')?.value || '';
 
-    mostrarToast("⏳ Generando Excel oficial de cobranza...", "info");
+    mostrarToast("<i data-lucide=hourglass aria-hidden=true></i> Generando Excel oficial de cobranza...", "info");
 
     // 1. Intentar descarga directa del backend si el endpoint existe
     try {
@@ -919,14 +919,14 @@ async function exportarExcelCobranza() {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-            mostrarToast("✅ Excel de cobranza descargado.", "success");
+            mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Excel de cobranza descargado.", "success");
             return;
         }
     } catch (e) {}
 
     // 2. Fallback cliente con SheetJS incluyendo la columna AJUSTADOR
     if (typeof XLSX === 'undefined') {
-        return mostrarToast("❌ No se pudo cargar el generador de Excel.", "error");
+        return mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se pudo cargar el generador de Excel.", "error");
     }
 
     const filas = cobranzaFiltrada.map(r => ({
@@ -956,7 +956,7 @@ async function exportarExcelCobranza() {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Cobranza ASPV');
     XLSX.writeFile(wb, `Cobranza_ASPV_${formatearFechaDDMMYYYY(new Date()).replace(/\//g, '-')}.xlsx`);
-    mostrarToast("✅ Excel de cobranza exportado.", "success");
+    mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Excel de cobranza exportado.", "success");
 }
 
 // ==========================================
@@ -1055,7 +1055,7 @@ if (inputXmlFactura) {
                 const impuestos = xmlDoc.getElementsByTagNameNS('*', 'Impuestos');
 
                 if (!comprobante) {
-                    return mostrarToast("⚠️ El XML no parece ser un CFDI válido.", "warning");
+                    return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> El XML no parece ser un CFDI válido.", "warning");
                 }
 
                 const serie = comprobante.getAttribute('Serie') || '';
@@ -1086,9 +1086,9 @@ if (inputXmlFactura) {
                 document.getElementById('facIva').value = iva.toFixed(2);
                 document.getElementById('facTotal').value = (total > 0 ? total : (subTotal + iva)).toFixed(2);
 
-                mostrarToast("✅ XML leído: Factura, UUID, Fecha y montos autocompletados.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> XML leído: Factura, UUID, Fecha y montos autocompletados.", "success");
             } catch (err) {
-                mostrarToast("❌ No se pudo leer el archivo XML.", "error");
+                mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se pudo leer el archivo XML.", "error");
             }
         };
         reader.readAsText(file);
@@ -1126,7 +1126,7 @@ function poblarFiltroCompaniaModal() {
     const fuente = companiasPendientes.size > 0 ? companiasPendientes : companiasConcluidas;
     const ordenadas = Array.from(fuente).sort((a, b) => a.localeCompare(b, 'es'));
 
-    sel.innerHTML = '<option value="">🏢 Todas las compañías</option>' +
+    sel.innerHTML = '<option value=""> Todas las compañías</option>' +
         ordenadas.map(c => `<option value="${c}">${c}</option>`).join('');
 
     if (valorPrevio && ordenadas.includes(valorPrevio)) {
@@ -1160,7 +1160,11 @@ function renderizarListaSiniestrosModal(filtroOpcional) {
     if (aviso) {
         if (compBloqueada) {
             aviso.style.display = 'block';
-            aviso.innerText = `🔒 Filtrado por ${compBloqueada} (una factura solo puede agrupar servicios de la misma aseguradora)`;
+            aviso.replaceChildren();
+            const iconoFiltro = document.createElement('i');
+            iconoFiltro.setAttribute('data-lucide', 'lock');
+            iconoFiltro.setAttribute('aria-hidden', 'true');
+            aviso.append(iconoFiltro, document.createTextNode(` Filtrado por ${compBloqueada} (una factura solo puede agrupar servicios de la misma aseguradora)`));
         } else {
             aviso.style.display = 'none';
             aviso.innerText = '';
@@ -1193,7 +1197,7 @@ function renderizarListaSiniestrosModal(filtroOpcional) {
                     <span style="flex: 1;"><strong>${escaparHtml(folio)}</strong> — ${escaparHtml(expComp || 'N/A')} (${escaparHtml(exp.Kilometros || 0)} km) • <span style="color: var(--text-muted);">${escaparHtml(exp.Estado || '')}</span></span>
                 </label>
                 <button type="button" onclick="abrirModalDocumentosCobranza(${Number(exp.AjusteID)})" style="background: transparent; color: #3498db; border: 1px solid #3498db; padding: 5px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; white-space: nowrap; font-size: 0.78em;">
-                    📁 Archivos
+                    <i data-lucide=folder aria-hidden=true></i> Archivos
                 </button>
             </div>
         `;
@@ -1208,7 +1212,11 @@ async function abrirModalDocumentosCobranza(ajusteId) {
     const expediente = baseExpedientes.find((item) => Number(item.AjusteID) === id);
     const folio = obtenerFolioRealExp(expediente || { AjusteID: id });
 
-    titulo.textContent = `📁 Expediente ${folio}`;
+    titulo.replaceChildren();
+    const iconoExpediente = document.createElement('i');
+    iconoExpediente.setAttribute('data-lucide', 'folder');
+    iconoExpediente.setAttribute('aria-hidden', 'true');
+    titulo.append(iconoExpediente, document.createTextNode(` Expediente ${folio}`));
     contenido.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Cargando archivos...</p>';
     modal.style.display = 'flex';
 
@@ -1238,7 +1246,7 @@ async function abrirModalDocumentosCobranza(ajusteId) {
                         <strong style="display: block; color: var(--primary-color);">${tipo}</strong>
                         <span style="font-size: 0.82em; color: var(--text-muted); word-break: break-all;">${nombre}</span>
                     </div>
-                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #3498db; font-weight: bold; white-space: nowrap;">Ver archivo ↗</a>
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="color: #3498db; font-weight: bold; white-space: nowrap;">Ver archivo <i data-lucide=external-link aria-hidden=true></i></a>
                 </div>
             `;
         }).join('');
@@ -1247,7 +1255,7 @@ async function abrirModalDocumentosCobranza(ajusteId) {
             <div>${listaHtml}</div>
             <div style="display: flex; justify-content: center; margin-top: 15px;">
                 <button type="button" onclick="descargarArchivosMasivo(${id}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%;">
-                    🗃️ Descargar Todos los Archivos (${documentos.length})
+                    <i data-lucide=archive aria-hidden=true></i> Descargar Todos los Archivos (${documentos.length})
                 </button>
             </div>
         `;
@@ -1269,7 +1277,7 @@ async function descargarArchivosMasivo(ajusteId, btnEl = null) {
     if (typeof window.descargarExpedienteZip === 'function') {
         await window.descargarExpedienteZip(ajusteId, folio, btnEl);
     } else {
-        mostrarToast('❌ No se cargó el empaquetador ZIP.', 'error');
+        mostrarToast('<i data-lucide=circle-x aria-hidden=true></i> No se cargó el empaquetador ZIP.', 'error');
     }
 }
 
@@ -1285,7 +1293,7 @@ function toggleSiniestroFactura(ajusteId) {
             const compActiva = (siniestrosSeleccionadosFactura[0].Seguro || '').trim().toUpperCase();
             const compNueva = (exp.Seguro || '').trim().toUpperCase();
             if (compActiva && compNueva && compActiva !== compNueva) {
-                mostrarToast(`🔒 Solo puedes agrupar siniestros de ${compActiva} en esta factura.`, 'warning');
+                mostrarToast(`<i data-lucide=lock aria-hidden=true></i> Solo puedes agrupar siniestros de ${compActiva} en esta factura.`, 'warning');
                 renderizarListaSiniestrosModal();
                 return;
             }
@@ -1333,7 +1341,7 @@ if (formRegistrarFactura) {
     formRegistrarFactura.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('facFecha').value);
-        if (!fechaISO) return mostrarToast("⚠️ Selecciona una fecha de factura válida.", "warning");
+        if (!fechaISO) return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> Selecciona una fecha de factura válida.", "warning");
 
         const formData = new FormData();
         formData.append('fecha_factura', fechaISO);
@@ -1367,16 +1375,16 @@ if (formRegistrarFactura) {
                 body: formData
             });
             if (res.ok) {
-                mostrarToast("✅ Factura registrada exitosamente.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Factura registrada exitosamente.", "success");
                 pendientesSeleccionados.clear();
                 cerrarModalRegistrarFactura();
                 cargarDatosCobranza();
             } else {
                 const err = await res.json().catch(() => ({}));
-                mostrarToast(`❌ Error al registrar: ${err.error || 'Verifica los datos.'}`, "error");
+                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error al registrar: ${err.error || 'Verifica los datos.'}`, "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de conexión al registrar factura.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al registrar factura.", "error");
         }
     });
 }
@@ -1428,15 +1436,15 @@ if (formConciliarCobro) {
                 body: JSON.stringify(payload)
             });
             if (res.ok) {
-                mostrarToast("✅ Cobro y conciliación actualizados.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Cobro y conciliación actualizados.", "success");
                 cerrarModalConciliar();
                 cargarDatosCobranza();
             } else {
                 const err = await res.json().catch(() => ({}));
-                mostrarToast(`❌ Error al actualizar: ${err.error || 'Intenta nuevamente.'}`, "error");
+                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error al actualizar: ${err.error || 'Intenta nuevamente.'}`, "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de conexión al actualizar cobro.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al actualizar cobro.", "error");
         }
     });
 }
@@ -1487,7 +1495,7 @@ if (formPerfil) {
         if (foto) formData.append('fotoPerfil', foto);
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
-            if (res.ok) { mostrarToast("✅ Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
+            if (res.ok) { mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
         } catch (error) {}
     });
 }

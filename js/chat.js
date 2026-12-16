@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function formatearTextoCortoContacto(estadoInfo) {
         if (!estadoInfo) return 'Click para chatear';
-        if (estadoInfo.estado === 'online') return '🟢 En línea';
+        if (estadoInfo.estado === 'online') return '<i data-lucide=check-circle-2 aria-hidden=true></i> En línea';
         if (estadoInfo.ultimaVez) {
             return formatearTiempoUltimaConexion(estadoInfo.ultimaVez).replace('Desconectado • ', '');
         }
@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
             puntoSidebar.title = estado === 'online' ? 'En línea' : formatearTiempoUltimaConexion(ultimaVez);
         }
         if (subtextoSidebar) {
-            subtextoSidebar.innerText = formatearTextoCortoContacto(estadosUsuarios[idStr]);
+            subtextoSidebar.innerHTML = formatearTextoCortoContacto(estadosUsuarios[idStr]);
             subtextoSidebar.style.color = estado === 'online' ? '#2ecc71' : 'var(--text-muted)';
         }
 
@@ -223,7 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 cabeceraPuntoEstado.style.boxShadow = '0 0 5px #2ecc71';
             }
             if (detallesBadgeEstado) {
-                detallesBadgeEstado.innerText = '🟢 En línea';
+                detallesBadgeEstado.innerHTML = '<i data-lucide=check-circle-2 aria-hidden=true></i> En línea';
                 detallesBadgeEstado.style.background = 'rgba(46, 204, 113, 0.1)';
                 detallesBadgeEstado.style.borderColor = '#2ecc71';
                 detallesBadgeEstado.style.color = '#2ecc71';
@@ -295,7 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const toast = document.createElement('div');
         toast.className = 'toast info';
-        toast.innerHTML = `<span>🔔</span> <span>${mensaje}</span>`;
+        toast.innerHTML = `<span><i data-lucide=bell aria-hidden=true></i></span> <span>${mensaje}</span>`;
         container.appendChild(toast);
         setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
     }
@@ -605,7 +605,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         const urlCompleta = construirUrlArchivo(msg.ArchivoRuta);
                         htmlArchivo = `
                             <a href="${urlCompleta}" target="_blank" style="background: rgba(0,0,0,0.1); padding: 8px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: inherit; text-decoration: none; margin-bottom: 5px;">
-                                <span style="font-size: 1.5em;">📄</span>
+                                <span style="font-size: 1.5em;"><i data-lucide=file-text aria-hidden=true></i></span>
                                 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">${msg.ArchivoNombre}</span>
                             </a>
                         `;
@@ -692,7 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (e.target.files.length > 0) {
             archivoPendiente = e.target.files[0];
             previewNombre.innerText = archivoPendiente.name;
-            previewIcono.innerText = archivoPendiente.type.startsWith('image') || archivoPendiente.type.startsWith('video') ? '🖼️' : '📄';
+            previewIcono.innerHTML = archivoPendiente.type.startsWith('image') || archivoPendiente.type.startsWith('video') ? '<i data-lucide=image aria-hidden=true></i>' : '<i data-lucide=file-text aria-hidden=true></i>';
 
             if (previewAdjunto) previewAdjunto.style.display = 'flex';
 
@@ -830,7 +830,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     links.forEach(link => {
                         contLinks.innerHTML += `
                             <a href="${link}" target="_blank" style="background: var(--bg-color); padding: 10px; border-radius: 8px; text-decoration: none; color: #3498db; word-break: break-all; font-size: 0.85em; border: 1px solid var(--border-color);">
-                                🔗 ${link}
+                                <i data-lucide=link aria-hidden=true></i> ${link}
                             </a>
                         `;
                     });
@@ -847,7 +847,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (esImagen || esVideo) {
                     const tipo = esImagen ? 'imagen' : 'video';
-                    const thumbnail = esImagen ? `<img src="${urlCompleta}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; cursor: pointer;">` : `<div style="width: 100%; height: 100px; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white;">▶️</div>`;
+                    const thumbnail = esImagen ? `<img src="${urlCompleta}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; cursor: pointer;">` : `<div style="width: 100%; height: 100px; background: #222; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: white;"><i data-lucide=play aria-hidden=true></i></div>`;
 
                     contMedia.innerHTML += `
                         <div onclick="abrirVisor('${urlCompleta}', '${tipo}', '${msg.ArchivoNombre}')" style="transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
@@ -858,7 +858,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     // Documentos (PDF, DOCX, ZIP, etc.)
                     contDocs.innerHTML += `
                         <a href="${urlCompleta}" download="${msg.ArchivoNombre}" target="_blank" style="display: flex; gap: 10px; align-items: center; background: var(--bg-color); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color); text-decoration: none; color: var(--text-color);">
-                            <span style="font-size: 1.8em; color: #e74c3c;">📄</span>
+                            <span style="font-size: 1.8em; color: #e74c3c;"><i data-lucide=file-text aria-hidden=true></i></span>
                             <div style="flex: 1; overflow: hidden;">
                                 <p style="margin: 0; font-size: 0.85em; font-weight: bold; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">${msg.ArchivoNombre}</p>
                                 <span style="font-size: 0.7em; color: var(--text-muted);">${ext.toUpperCase()} • ${fechaFormat}</span>

@@ -8,10 +8,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
 
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
 
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);

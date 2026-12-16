@@ -12,10 +12,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
@@ -137,10 +137,10 @@ async function cargarPersonal() {
                 // Lógica del estado (En Línea o Última Vez)
                 let estadoTexto = '';
                 if (u.Estado === 'online') {
-                    estadoTexto = '<span style="color: #2ecc71; font-weight: bold;">🟢 En línea</span>';
+                    estadoTexto = '<span style="color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> En línea</span>';
                 } else {
                     let ultima = u.UltimaConexion ? new Date(u.UltimaConexion).toLocaleDateString('es-MX', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Nunca';
-                    estadoTexto = `<span style="color: var(--text-muted);">⚪ Offline</span><br><span style="font-size: 0.75em; color: var(--text-muted);">Últ: ${ultima}</span>`;
+                    estadoTexto = `<span style="color: var(--text-muted);"><i data-lucide=circle aria-hidden=true></i> Offline</span><br><span style="font-size: 0.75em; color: var(--text-muted);">Últ: ${ultima}</span>`;
                 }
 
                 // Añadimos un id al td del estado para actualizarlo fácilmente por socket
@@ -153,8 +153,8 @@ async function cargarPersonal() {
                         <td style="padding: 12px 10px;"><span style="color: ${colorRol}; font-weight: bold;">${u.Rol}</span>${badgeHibrido}</td>
                         <td style="padding: 12px 10px;" id="estado-user-${u.UsuarioID}">${estadoTexto}</td>
                         <td style="padding: 12px 10px; text-align: center;">
-                            <button onclick="abrirModalEditar(${u.UsuarioID})" style="background: transparent; color: #f39c12; border: 1px solid #f39c12; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold; margin-right: 5px;">✏️ Editar</button>
-                            <button onclick="preguntarAccion(${u.UsuarioID}, '${u.Nombre.replace(/'/g, "\\'")}', 'eliminar')" style="background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold;">🗑️ Baja</button>
+                            <button onclick="abrirModalEditar(${u.UsuarioID})" style="background: transparent; color: #f39c12; border: 1px solid #f39c12; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold; margin-right: 5px;"><i data-lucide=pencil aria-hidden=true></i> Editar</button>
+                            <button onclick="preguntarAccion(${u.UsuarioID}, '${u.Nombre.replace(/'/g, "\\'")}', 'eliminar')" style="background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold;"><i data-lucide=trash-2 aria-hidden=true></i> Baja</button>
                         </td>
                     </tr>
                 `;
@@ -319,7 +319,7 @@ async function revisarNotificaciones() {
                         const li = document.createElement('li');
                         li.style.cssText = 'padding: 15px; border-bottom: 1px solid var(--border-color); display: flex; gap: 15px; align-items: flex-start; transition: background 0.2s;';
                         li.innerHTML = `
-                            <div style="font-size: 1.5em; flex-shrink: 0;">💬</div>
+                            <div style="font-size: 1.5em; flex-shrink: 0;"><i data-lucide=message-square aria-hidden=true></i></div>
                             <div style="flex-grow: 1;">
                                 <p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p>
                                 <span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span>
@@ -367,10 +367,10 @@ socket.on('estadoUsuarioCambio', (data) => {
     const tdEstado = document.getElementById(`estado-user-${data.userId}`);
     if (tdEstado) {
         if (data.estado === 'online') {
-            tdEstado.innerHTML = '<span style="color: #2ecc71; font-weight: bold;">🟢 En línea</span>';
+            tdEstado.innerHTML = '<span style="color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> En línea</span>';
         } else {
             let ultima = data.ultimaVez ? new Date(data.ultimaVez).toLocaleDateString('es-MX', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}) : 'Recién';
-            tdEstado.innerHTML = `<span style="color: var(--text-muted);">⚪ Offline</span><br><span style="font-size: 0.75em; color: var(--text-muted);">Últ: ${ultima}</span>`;
+            tdEstado.innerHTML = `<span style="color: var(--text-muted);"><i data-lucide=circle aria-hidden=true></i> Offline</span><br><span style="font-size: 0.75em; color: var(--text-muted);">Últ: ${ultima}</span>`;
         }
     }
 
@@ -423,7 +423,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const btn = document.createElement('button');
             btn.id = 'btnPermisoNotificaciones';
             btn.type = 'button';
-            btn.innerText = '🔔 Activar avisos de escritorio';
+            btn.innerHTML = '<i data-lucide=bell aria-hidden=true></i> Activar avisos de escritorio';
             btn.style.cssText = 'width: 100%; padding: 8px 12px; background: var(--primary-color); color: white; border: none; cursor: pointer; font-size: 0.8em; font-weight: bold;';
             btn.addEventListener('click', (e) => { e.stopPropagation(); solicitarPermiso(); });
             lista.parentNode.insertBefore(btn, lista);
@@ -492,14 +492,14 @@ if (formPerfil) {
             });
 
             if (res.ok) {
-                mostrarToast("✅ Perfil actualizado.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success");
                 cargarDatosPerfil();
                 cerrarModalPerfil();
             } else {
-                mostrarToast("❌ Error al guardar perfil.", "error");
+                mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al guardar perfil.", "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de red.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de red.", "error");
         }
     });
 }

@@ -12,10 +12,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
@@ -135,7 +135,7 @@ async function cargarTablaAdmin() {
             for (const [ajustador, lista] of Object.entries(agrupados)) {
                 let htmlTabla = `
                     <h4 style="margin: 25px 0 10px 0; color: var(--primary-color); border-bottom: 2px solid var(--border-color); padding-bottom: 5px;">
-                        📁 Siniestros de: ${ajustador}
+                        <i data-lucide=folder aria-hidden=true></i> Siniestros de: ${ajustador}
                     </h4>
                     <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 20px;">
                         <thead>
@@ -184,7 +184,7 @@ async function cargarTablaAdmin() {
                                 <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                                     Revisar y Cerrar
                                 </button>
-                                ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em; margin-left: 6px;">🗑️ Eliminar</button>` : ''}
+                                ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em; margin-left: 6px;"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar</button>` : ''}
                             </td>
                         </tr>
                     `;
@@ -260,7 +260,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 
                     ${esConcluido ? `
                         <div style="background-color: #2ecc7120; border-left: 4px solid #2ecc71; padding: 10px; border-radius: 4px; margin-bottom: 15px;">
-                            <p style="margin: 0; font-size: 0.85em; color: #2ecc71; font-weight: bold;">✅ Expediente terminado. Ya no se pueden enviar mensajes.</p>
+                            <p style="margin: 0; font-size: 0.85em; color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Expediente terminado. Ya no se pueden enviar mensajes.</p>
                         </div>
                         <input type="hidden" id="textoRespuestaAdmin" value="">
                     ` : (info.turno === 'Analista' ? `
@@ -268,7 +268,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                         <textarea id="textoRespuestaAdmin" rows="2" placeholder="Ej. Falta la firma en el documento ORD..." style="width: 100%; padding: 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-bottom: 15px; box-sizing: border-box;">${borradorTexto}</textarea>
                     ` : `
                         <div style="background-color: #f39c1220; border-left: 4px solid #f39c12; padding: 10px; border-radius: 4px; margin-bottom: 15px;">
-                            <p style="margin: 0; font-size: 0.85em; color: #f39c12; font-weight: bold;">⏳ Bloqueado: Esperando que el Ajustador responda o suba archivos.</p>
+                            <p style="margin: 0; font-size: 0.85em; color: #f39c12; font-weight: bold;"><i data-lucide=hourglass aria-hidden=true></i> Bloqueado: Esperando que el Ajustador responda o suba archivos.</p>
                         </div>
                         <input type="hidden" id="textoRespuestaAdmin" value="">
                     `)}
@@ -316,8 +316,8 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                                 <strong style="color: var(--primary-color); width: 50px;">${doc.TipoDocumento}</strong>
                                 <span style="color: var(--text-muted); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; flex-grow: 1; text-align: center;">${nombreArchivo}</span>
                                 <div style="display: flex; gap: 8px;">
-                                    <a href="${urlCompleta}" target="_blank" style="background: var(--primary-color); color: white; padding: 5px 12px; border-radius: 5px; text-decoration: none; font-size: 0.8em; font-weight: bold; white-space: nowrap;">👁️ Ver</a>
-                                    ${esConcluido ? '' : `<button onclick="preguntarAccion(${ajusteId}, '${tipo}', 'rechazar')" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; font-weight: bold;">✖ Rechazar</button>`}
+                                    <a href="${urlCompleta}" target="_blank" style="background: var(--primary-color); color: white; padding: 5px 12px; border-radius: 5px; text-decoration: none; font-size: 0.8em; font-weight: bold; white-space: nowrap;"><i data-lucide=eye aria-hidden=true></i> Ver</a>
+                                    ${esConcluido ? '' : `<button onclick="preguntarAccion(${ajusteId}, '${tipo}', 'rechazar')" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; font-weight: bold;"><i data-lucide=x aria-hidden=true></i> Rechazar</button>`}
                                 </div>
                             </div>
                         `;
@@ -348,7 +348,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
-                <h4 style="margin: 0 0 8px 0;">📸 Fotografías del Siniestro</h4>
+                <h4 style="margin: 0 0 8px 0;"><i data-lucide=camera aria-hidden=true></i> Fotografías del Siniestro</h4>
                 <div style="${estiloContador} padding: 8px 12px; border-radius: 8px; font-size: 0.82em; font-weight: bold; margin-bottom: 10px;">
                     ${totalFotos} / 70 fotos — ${textoEstadoFotos}
                 </div>
@@ -395,7 +395,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                 htmlContenido += `
                     </div>
                     <div style="background-color: rgba(46, 204, 113, 0.1); border: 1px solid #2ecc71; padding: 10px; border-radius: 6px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
-                        <span style="font-size: 1.5em;">🛡️</span>
+                        <span style="font-size: 1.5em;"><i data-lucide=shield aria-hidden=true></i></span>
                         <div>
                             <strong style="font-size: 0.8em; color: #2ecc71; display: block; margin-bottom: 2px;">Metadatos EXIF Verificados</strong>
                             <span style="font-size: 0.75em; color: var(--text-color);">Dispositivo de captura: <span id="exifDispositivoTexto">${textoResumenExif}</span></span>
@@ -409,7 +409,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                 htmlContenido += `
                     <div style="display: flex; justify-content: center; margin-top: 15px;">
                         <button type="button" onclick="descargarArchivosMasivo(${ajusteId}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                            📥 Descargar Todos los Archivos (${urlsParaDescargar.length})
+                            <i data-lucide=download aria-hidden=true></i> Descargar Todos los Archivos (${urlsParaDescargar.length})
                         </button>
                     </div>
                 `;
@@ -427,7 +427,7 @@ async function descargarArchivosMasivo(ajusteId, btnEl = null) {
     if (typeof window.descargarExpedienteZip === 'function') {
         await window.descargarExpedienteZip(ajusteId, folioActual, btnEl);
     } else {
-        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se cargó el empaquetador ZIP.", "error");
     }
 }
 
@@ -556,16 +556,16 @@ async function confirmarAccion() {
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/ajustes/${idObjetivo}`, { method: 'DELETE' });
             if (res.ok) {
-                mostrarToast(`✅ Expediente ${datoExtra} eliminado permanentemente.`, "success");
+                mostrarToast(`<i data-lucide=check-circle-2 aria-hidden=true></i> Expediente ${datoExtra} eliminado permanentemente.`, "success");
                 cargarTablaAdmin();
                 cargarDashboardAdmin();
             } else {
                 const err = await res.json().catch(() => ({}));
-                mostrarToast(`❌ Error al eliminar: ${err.error || 'Sin permisos o fallo del servidor.'}`, "error");
+                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error al eliminar: ${err.error || 'Sin permisos o fallo del servidor.'}`, "error");
             }
         } catch (error) {
             console.error("Error eliminando expediente:", error);
-            mostrarToast("❌ Error de conexión al eliminar el expediente.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al eliminar el expediente.", "error");
         }
     }
 }
@@ -587,7 +587,7 @@ async function revisarNotificaciones() {
                         const fecha = new Date(noti.Fecha).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                         const li = document.createElement('li');
                         li.style.cssText = 'padding: 15px; border-bottom: 1px solid var(--border-color); display: flex; gap: 15px; align-items: flex-start; transition: background 0.2s;';
-                        li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;">💬</div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
+                        li.innerHTML = `<div style="font-size: 1.5em; flex-shrink: 0;"><i data-lucide=message-square aria-hidden=true></i></div><div style="flex-grow: 1;"><p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);"><strong>${noti.Remitente}</strong> ${noti.Mensaje}</p><span style="font-size: 0.75em; color: var(--text-muted);">${fecha}</span></div><div class="punto-azul" style="width: 10px; height: 10px; background-color: var(--primary-color); border-radius: 50%; margin-top: 5px; flex-shrink: 0;"></div>`;
                         listaUI.appendChild(li);
                     });
                 } else {
@@ -604,7 +604,7 @@ async function revisarNotificaciones() {
 // ==========================================
 async function exportarExcel() {
     try {
-        mostrarToast("⏳ Generando archivo Excel con diseño...", "info");
+        mostrarToast("<i data-lucide=hourglass aria-hidden=true></i> Generando archivo Excel con diseño...", "info");
 
         const res = await authFetch('https://api.aspv.com.mx/api/exportar-excel');
 
@@ -620,13 +620,13 @@ async function exportarExcel() {
             a.remove();
 
             window.URL.revokeObjectURL(url);
-            mostrarToast("✅ Exportación a Excel completada.", "success");
+            mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Exportación a Excel completada.", "success");
         } else {
-            mostrarToast("❌ Error al generar el Excel en el servidor.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al generar el Excel en el servidor.", "error");
         }
     } catch (error) {
         console.error("Error exportando a Excel:", error);
-        mostrarToast("❌ Error de red al intentar descargar.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de red al intentar descargar.", "error");
     }
 }
 
@@ -668,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const btn = document.createElement('button');
             btn.id = 'btnPermisoNotificaciones';
             btn.type = 'button';
-            btn.innerText = '🔔 Activar avisos de escritorio';
+            btn.innerHTML = '<i data-lucide=bell aria-hidden=true></i> Activar avisos de escritorio';
             btn.style.cssText = 'width: 100%; padding: 8px 12px; background: var(--primary-color); color: white; border: none; cursor: pointer; font-size: 0.8em; font-weight: bold;';
             btn.addEventListener('click', (e) => { e.stopPropagation(); solicitarPermiso(); });
             lista.parentNode.insertBefore(btn, lista);
@@ -772,14 +772,14 @@ if (formPerfil) {
             });
 
             if (res.ok) {
-                mostrarToast("✅ Perfil actualizado.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success");
                 cargarDatosPerfil(); // Recarga la foto
                 cerrarModalPerfil();
             } else {
-                mostrarToast("❌ Error al guardar perfil.", "error");
+                mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al guardar perfil.", "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de red.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de red.", "error");
         }
     });
 }

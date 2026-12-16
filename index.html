@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="css/style.css?v=5">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
+    <script src="vendor/lucide.min.js"></script>
+    <script src="js/icons.js"></script>
 </head>
 <body>
 
@@ -19,14 +21,14 @@
         <strong>Menú Principal</strong>
 
         <!-- Enlaces: Orden unificado para evitar que los botones "brinquen" al cambiar de página -->
-        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;">📊 Panel de Análisis</a>
-        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;">💰 Panel de Pagos</a>
-        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;">🧾 Cobranza y Facturación</a>
-        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;">📁 Mis Expedientes</a>
-        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;">🌐 Muro Global</a>
-        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;">📅 Calendario</a>
-        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;">⚙️ Gerencia y Usuarios</a>
-        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;">📍 Rastreo en Vivo</a>
+        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=bar-chart-3 aria-hidden=true></i> Panel de Análisis</a>
+        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
+        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
+        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
+        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
+        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar aria-hidden=true></i> Calendario</a>
+        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
+        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=map-pin aria-hidden=true></i> Rastreo en Vivo</a>
 
         <!-- Script inteligente que muestra solo lo permitido según el rol -->
         <script>
@@ -90,7 +92,7 @@
                 btnMenu.type = 'button';
                 btnMenu.className = 'btn-menu-hamburguesa';
                 btnMenu.setAttribute('aria-label', 'Abrir menú');
-                btnMenu.innerText = '☰';
+                btnMenu.innerHTML = '<i data-lucide=menu aria-hidden=true></i>';
                 topbar.insertBefore(btnMenu, topbar.firstChild);
                 const toggleMenu = () => { sidebar.classList.toggle('sidebar-open'); overlay.classList.toggle('active'); };
                 btnMenu.addEventListener('click', toggleMenu);
@@ -102,8 +104,8 @@
         <div style="margin-top: 40px;">
             <p style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 8px;">Apariencia:</p>
             <div style="display: flex; gap: 5px; margin-bottom: 12px;">
-                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">☀️</button>
-                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);">🌙</button>
+                <button onclick="cambiarTema('light')" title="Tema claro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);"><i data-lucide=sun aria-hidden=true></i></button>
+                <button onclick="cambiarTema('dark')" title="Tema oscuro" style="cursor: pointer; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color);"><i data-lucide=moon aria-hidden=true></i></button>
             </div>
             <div class="font-scale-control">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -146,12 +148,12 @@
 
             <!-- Ícono de Mensajes / Chat (Redirige a chat.html) -->
             <div onclick="window.location.href='chat.html'" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Abrir Mensajes Operativos">
-                <span style="font-size: 1.5em;">💬</span>
+                <span style="font-size: 1.5em;"><i data-lucide=message-square aria-hidden=true></i></span>
                 <span id="mensaje-badge" style="display: none; position: absolute; top: -6px; right: -8px; background: #22c55e; color: #052e16; font-weight: 800; border-radius: 9999px; padding: 1px 6px; font-size: 11px; line-height: 1.3; min-width: 18px; text-align: center; box-sizing: border-box;">0</span>
             </div>
 
             <div id="contenedorCampana" style="position: relative; cursor: pointer; display: flex; align-items: center;" title="Notificaciones">
-                <span style="font-size: 1.5em;">🔔</span>
+                <span style="font-size: 1.5em;"><i data-lucide=bell aria-hidden=true></i></span>
                 <span id="badgeNotificaciones" style="display: none; position: absolute; top: -5px; right: -8px; background: #e74c3c; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7em; font-weight: bold; border: 2px solid var(--panel-bg);">0</span>
             </div>
 
@@ -163,7 +165,7 @@
                 <ul id="listaNotificacionesUI" style="list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto;">
                     <!-- Notificación de ejemplo -->
                     <li style="padding: 15px; border-bottom: 1px solid var(--border-color); display: flex; gap: 15px; align-items: flex-start; cursor: pointer; transition: background 0.2s;">
-                        <div style="font-size: 1.5em;">💬</div>
+                        <div style="font-size: 1.5em;"><i data-lucide=message-square aria-hidden=true></i></div>
                         <div>
                             <p style="margin: 0 0 5px 0; font-size: 0.9em; color: var(--text-color);">Tienes notificaciones nuevas del sistema.</p>
                             <span style="font-size: 0.75em; color: var(--text-muted);">Hace un momento</span>
@@ -179,8 +181,8 @@
             <div class="user-profile">
                 <img id="avatarHeader" src="assets/img/LogoASPV.jpg" alt="Avatar" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-color);">
                 <strong id="nombreUsuarioUI">Hola, Cargando...</strong>
-                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">👤 Mi Perfil</button>
-                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir 🚪</button>
+                <button onclick="abrirModalPerfil()" style="background-color: var(--primary-color); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;"><i data-lucide=user aria-hidden=true></i> Mi Perfil</button>
+                <button onclick="cerrarSesion()" style="background-color: #e74c3c; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s;">Salir <i data-lucide=log-out aria-hidden=true></i></button>
             </div>
         </div>
     </header>
@@ -190,7 +192,10 @@
         <p style="color: var(--text-muted);">Registra un nuevo choque y organiza toda su documentación.</p>
 
         <div class="page-toolbar">
-            <input type="text" id="buscadorExpedientes" class="page-toolbar-search" onkeyup="filtrarTabla()" placeholder="🔍 Buscar expediente o estado..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            <div class="lucide-search-wrap lucide-search-wrap--toolbar">
+                <i data-lucide=search aria-hidden=true></i>
+                <input type="text" id="buscadorExpedientes" class="page-toolbar-search" onkeyup="filtrarTabla()" placeholder="Buscar expediente o estado..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+            </div>
         </div>
 
         <div class="kpi-grid">
@@ -358,7 +363,7 @@
                 <p style="color: var(--text-muted); font-size: 0.9em;">Selecciona los archivos correspondientes.</p>
                 <form id="formDocumentos" style="display: flex; flex-direction: column; gap: 15px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <label style="font-weight: bold; font-size: 0.9em;">📄 DOA <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Declaración de ocurrencia</span></label>
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=file-text aria-hidden=true></i> DOA <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Declaración de ocurrencia</span></label>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naDOA_main" onchange="document.getElementById('archivoDOA').disabled = this.checked"> N/A</label>
                             <input type="file" id="archivoDOA" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
@@ -366,7 +371,7 @@
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <label style="font-weight: bold; font-size: 0.9em;">📄 ORD <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Orden de servicio</span></label>
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=file-text aria-hidden=true></i> ORD <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Orden de servicio</span></label>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naORD_main" onchange="document.getElementById('archivoORD').disabled = this.checked"> N/A</label>
                             <input type="file" id="archivoORD" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
@@ -374,7 +379,7 @@
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <label style="font-weight: bold; font-size: 0.9em;">🛡️ PM <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Pases médicos</span></label>
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=shield aria-hidden=true></i> PM <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Pases médicos</span></label>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naPM_main" onchange="document.getElementById('archivoPM').disabled = this.checked"> N/A</label>
                             <input type="file" id="archivoPM" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
@@ -383,7 +388,7 @@
 
                     <!-- NUEVO: Selector múltiple de Fotografías -->
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <label style="font-weight: bold; font-size: 0.9em;">📸 Fotografías <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Frente, laterales y placas</span></label>
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=camera aria-hidden=true></i> Fotografías <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Frente, laterales y placas</span></label>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <!-- El atributo 'multiple' es la magia que permite elegir varias fotos a la vez -->
                             <input type="file" id="archivosFotos" accept="image/*" multiple style="width: 170px; font-size: 0.8em; color: var(--text-color);">
@@ -392,7 +397,7 @@
 
                     <div style="display: flex; justify-content: center; margin-top: 10px;">
                         <button type="submit" style="background-color: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s;">
-                            ☁️ Subir documentación
+                            <i data-lucide=cloud-upload aria-hidden=true></i> Subir documentación
                         </button>
                     </div>
                 </form>
@@ -406,7 +411,7 @@
                     <p style="color: var(--text-muted); font-size: 0.9em; margin-top: 5px; margin-bottom: 0;">Historial de siniestros registrados.</p>
                 </div>
                 <button onclick="descargarMiExcel()" style="background-color: #2ecc71; color: white; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold;">
-                    📊 Exportar mi Excel
+                    <i data-lucide=file-spreadsheet aria-hidden=true></i> Exportar mi Excel
                 </button>
             </div>
             <div style="overflow-x: auto;">
@@ -429,7 +434,7 @@
 
 <div id="modalDetalle" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center;">
     <div class="card" style="width: 550px; max-width: 90%; background: var(--panel-bg); border-radius: 12px; padding: 20px; position: relative;">
-        <button onclick="cerrarModal()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
+        <button onclick="cerrarModal()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
         <h3 style="margin-top: 0;">Expediente <span id="modalExpId" style="color: var(--primary-color);"></span></h3>
         <p style="color: var(--text-muted); font-size: 0.9em; margin-top: -10px;">Documentos vinculados a este siniestro.</p>
         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -440,10 +445,10 @@
 <!-- MODAL: EDITAR EXPEDIENTE -->
 <div id="modalEditarExpediente" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 2500; justify-content: center; align-items: center;">
     <div class="card" style="width: 540px; max-width: 94%; max-height: 90vh; overflow-y: auto; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
-        <button onclick="cerrarModalEditarExpediente()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
-        <h3 style="margin: 0 0 8px 0; color: var(--primary-color);">✏️ Editar Expediente</h3>
+        <button onclick="cerrarModalEditarExpediente()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
+        <h3 style="margin: 0 0 8px 0; color: var(--primary-color);"><i data-lucide=pencil aria-hidden=true></i> Editar Expediente</h3>
         <div style="background: rgba(243, 156, 18, 0.15); border-left: 4px solid #f39c12; padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 0.82em; color: var(--text-color);">
-            ⚠️ <strong>Aviso:</strong> Editar los datos de este expediente <strong>NO reinicia el reloj de 24 horas</strong>.
+            <i data-lucide=triangle-alert aria-hidden=true></i> <strong>Aviso:</strong> Editar los datos de este expediente <strong>NO reinicia el reloj de 24 horas</strong>.
         </div>
         <form id="formEditarExpediente" style="display: flex; flex-direction: column; gap: 10px;">
             <input type="hidden" id="editExpId">
@@ -516,7 +521,7 @@
             </div>
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
                 <button type="button" onclick="cerrarModalEditarExpediente()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancelar</button>
-                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">💾 Guardar Cambios</button>
+                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=save aria-hidden=true></i> Guardar Cambios</button>
             </div>
         </form>
     </div>
@@ -556,7 +561,7 @@
 <!-- MODAL DE PERFIL DE USUARIO -->
 <div id="modalPerfil" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;">
     <div class="card" style="width: 400px; max-width: 90%; background: var(--panel-bg); border-radius: 12px; padding: 20px; position: relative; text-align: center;">
-        <button onclick="cerrarModalPerfil()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;">✖</button>
+        <button onclick="cerrarModalPerfil()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
         <h3 style="margin-top: 0;">Mi Perfil</h3>
         <p style="color: var(--text-muted); font-size: 0.9em; margin-top: -10px;">Actualiza tu foto y número de contacto.</p>
         <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -577,7 +582,7 @@
                 <input type="text" id="telefonoPerfil" placeholder="Ej. 999 123 4567" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
             </div>
 
-            <button type="submit" style="background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;">💾 Guardar Cambios</button>
+            <button type="submit" style="background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px;"><i data-lucide=save aria-hidden=true></i> Guardar Cambios</button>
         </form>
     </div>
 </div>

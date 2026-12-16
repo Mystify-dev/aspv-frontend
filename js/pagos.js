@@ -12,10 +12,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
@@ -222,11 +222,11 @@ function cargarTablaPagos() {
         <div class="bloque-ajustador" style="margin-bottom: 30px;">
             <div class="header-ajustador" style="background-color: #002060; border: 1px solid #1a3a78;">
                 <h4 style="margin: 0; color: white; font-size: 1.05em;">
-                    🏢 Personal Administrativo y Oficina (Sueldo Fijo) <span style="font-size: 0.8em; color: #bdc3c7;">${lblPeriodoFijo}</span>
+                    <i data-lucide=building-2 aria-hidden=true></i> Personal Administrativo y Oficina (Sueldo Fijo) <span style="font-size: 0.8em; color: #bdc3c7;">${lblPeriodoFijo}</span>
                 </h4>
                 <div class="resumen-nomina-bar">
                     <span class="resumen-nomina-total">
-                        💰 Total Nómina Fija: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalNominaFija)}</strong>
+                        <i data-lucide=wallet aria-hidden=true></i> Total Nómina Fija: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalNominaFija)}</strong>
                     </span>
                 </div>
             </div>
@@ -259,7 +259,7 @@ function cargarTablaPagos() {
                 <td style="padding: 12px 10px; text-align: right; font-weight: bold; color: #2ecc71;">${fmtMXN(pagoPeriodo)}</td>
                 <td style="padding: 12px 10px; text-align: center;">
                     <button onclick="abrirModalNomina(${emp.UsuarioID})" style="background: transparent; color: #f39c12; border: 1px solid #f39c12; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; font-weight: bold;">
-                        ✏️ Asignar Sueldo
+                        <i data-lucide=pencil aria-hidden=true></i> Asignar Sueldo
                     </button>
                 </td>
             </tr>
@@ -276,11 +276,11 @@ function cargarTablaPagos() {
         <div class="bloque-ajustador" style="margin-bottom: 35px;">
             <div class="header-ajustador" style="background-color: #002060; border: 1px solid #1a3a78;">
                 <h4 style="margin: 0; color: white; font-size: 1.05em;">
-                    🚗 Tabulador Oficial y Resumen de Ajustadores
+                    <i data-lucide=car aria-hidden=true></i> Tabulador Oficial y Resumen de Ajustadores
                 </h4>
                 <div class="resumen-nomina-bar">
                     <span class="resumen-nomina-total">
-                        💰 Total Comisiones Ajustadores: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalNominaVariable)}</strong>
+                        <i data-lucide=wallet aria-hidden=true></i> Total Comisiones Ajustadores: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalNominaVariable)}</strong>
                     </span>
                 </div>
             </div>
@@ -322,7 +322,7 @@ function cargarTablaPagos() {
                 <td style="padding: 12px 8px; text-align: right; font-weight: bold; color: #2ecc71;">${fmtMXN(sumaComisiones)}</td>
                 <td style="padding: 12px 8px; text-align: center;">
                     <button onclick="abrirModalNomina(${aj.UsuarioID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; font-weight: bold;">
-                        ✏️ Tarifas
+                        <i data-lucide=pencil aria-hidden=true></i> Tarifas
                     </button>
                 </td>
             </tr>
@@ -358,16 +358,16 @@ function cargarTablaPagos() {
             <div class="bloque-ajustador detalle-expedientes-ajustador">
                 <div class="header-ajustador">
                     <div>
-                        <h4 style="margin: 0; color: var(--primary-color); font-size: 1.05em;">📁 Siniestros de: ${ajustador}</h4>
+                        <h4 style="margin: 0; color: var(--primary-color); font-size: 1.05em;"><i data-lucide=folder aria-hidden=true></i> Siniestros de: ${ajustador}</h4>
                         <span style="font-size: 0.75em; color: var(--text-muted);">
                             Tarifas en BD: Local ${fmtMXN(cLocal)} | Foráneo ${fmtMXN(cForaneo)} | KM ${fmtMXN(cKm)}
                         </span>
                     </div>
                     <div class="resumen-nomina-bar">
-                        <span>📋 Total: <strong>${totalSiniestros}</strong></span>
-                        <span>✅ Concluidos: <strong style="color: #2ecc71;">${listaConcluidos.length}</strong></span>
+                        <span><i data-lucide=clipboard-list aria-hidden=true></i> Total: <strong>${totalSiniestros}</strong></span>
+                        <span><i data-lucide=check-circle-2 aria-hidden=true></i> Concluidos: <strong style="color: #2ecc71;">${listaConcluidos.length}</strong></span>
                         <span class="resumen-nomina-total">
-                            💰 Comisiones: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalQuincena)}</strong>
+                            <i data-lucide=wallet aria-hidden=true></i> Comisiones: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalQuincena)}</strong>
                         </span>
                     </div>
                 </div>
@@ -420,7 +420,7 @@ function cargarTablaPagos() {
                     <td style="padding: 12px 10px;">${txtPago}</td>
                     <td style="padding: 12px 10px;">
                         <button onclick="abrirModalPagos(${exp.AjusteID}, '${folioRealEsc}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                            👁️ Ver Docs
+                            <i data-lucide=eye aria-hidden=true></i> Ver Docs
                         </button>
                     </td>
                 </tr>
@@ -505,14 +505,14 @@ if (formEditarNomina) {
             });
 
             if (res.ok) {
-                mostrarToast("✅ Sueldo y tarifas actualizados en la base de datos.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Sueldo y tarifas actualizados en la base de datos.", "success");
                 cerrarModalNomina();
                 descargarDatosDesdeBD();
             } else {
-                mostrarToast("❌ Error al guardar cambios de nómina.", "error");
+                mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al guardar cambios de nómina.", "error");
             }
         } catch (error) {
-            mostrarToast("❌ Error de conexión con el servidor.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión con el servidor.", "error");
         }
     });
 }
@@ -568,7 +568,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
 
                 <div style="background: var(--bg-color); padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid ${esConcluido ? '#2ecc71' : 'var(--border-color)'}; display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <span style="font-size: 0.85em; font-weight: bold; color: var(--text-color);">💰 Comisión calculada:</span><br>
+                        <span style="font-size: 0.85em; font-weight: bold; color: var(--text-color);"><i data-lucide=wallet aria-hidden=true></i> Comisión calculada:</span><br>
                         <small style="color: var(--text-muted);">${esConcluido ? `(Según tarifas en BD + KM)` : 'Aún no se ha concluido el caso'}</small>
                     </div>
                     <strong style="font-size: 1.1em; color: ${esConcluido ? '#2ecc71' : 'var(--text-muted)'};">${comisionFmt}</strong>
@@ -607,7 +607,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
                 cantArchivos += fotos.length;
                 htmlContenido += `
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
-                    <h4 style="margin: 0 0 10px 0; color: var(--text-color);">📸 Fotografías del Siniestro</h4>
+                    <h4 style="margin: 0 0 10px 0; color: var(--text-color);"><i data-lucide=camera aria-hidden=true></i> Fotografías del Siniestro</h4>
                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px;">
                 `;
 
@@ -633,7 +633,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
                 htmlContenido += `
                     <div style="display: flex; justify-content: center; margin-top: 15px;">
                         <button type="button" onclick="descargarArchivosMasivo(${ajusteId}, this)" style="background-color: transparent; color: #3498db; border: 2px solid #3498db; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%;">
-                            🗃️ Descargar Todos los Archivos (${cantArchivos})
+                            <i data-lucide=archive aria-hidden=true></i> Descargar Todos los Archivos (${cantArchivos})
                         </button>
                     </div>
                 `;
@@ -678,7 +678,7 @@ function filtrarCajasVisuales() {
 
 async function exportarExcel() {
     try {
-        mostrarToast("⏳ Descargando reporte global...", "info");
+        mostrarToast("<i data-lucide=hourglass aria-hidden=true></i> Descargando reporte global...", "info");
         const mes = document.getElementById('filtroMes').value;
         const quincena = document.getElementById('filtroQuincena').value;
         const res = await authFetch(`https://api.aspv.com.mx/api/exportar-excel?mes=${mes}&quincena=${quincena}`);
@@ -693,12 +693,12 @@ async function exportarExcel() {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-            mostrarToast("✅ Excel descargado exitosamente.", "success");
+            mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Excel descargado exitosamente.", "success");
         } else {
-            mostrarToast("❌ Error en el servidor al generar Excel.", "error");
+            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error en el servidor al generar Excel.", "error");
         }
     } catch (error) {
-        mostrarToast("❌ Error al descargar.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al descargar.", "error");
     }
 }
 
@@ -787,11 +787,11 @@ if (formPerfil) {
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
             if (res.ok) {
-                mostrarToast("✅ Perfil actualizado.", "success");
+                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success");
                 cargarDatosPerfil();
                 cerrarModalPerfil();
-            } else { mostrarToast("❌ Error al guardar perfil.", "error"); }
-        } catch (error) { mostrarToast("❌ Error de red.", "error"); }
+            } else { mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al guardar perfil.", "error"); }
+        } catch (error) { mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de red.", "error"); }
     });
 }
 
@@ -802,6 +802,6 @@ async function descargarArchivosMasivo(ajusteId, btnEl = null) {
     if (typeof window.descargarExpedienteZip === 'function') {
         await window.descargarExpedienteZip(ajusteId, folioActual, btnEl);
     } else {
-        mostrarToast("❌ No se cargó el empaquetador ZIP.", "error");
+        mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> No se cargó el empaquetador ZIP.", "error");
     }
 }

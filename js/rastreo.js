@@ -13,10 +13,10 @@ function mostrarToast(mensaje, tipo = 'info') {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `toast ${tipo}`;
-    let icono = 'ℹ️';
-    if (tipo === 'success') icono = '✅';
-    if (tipo === 'error') icono = '❌';
-    if (tipo === 'warning') icono = '⚠️';
+    let icono = '<i data-lucide=info aria-hidden=true></i>';
+    if (tipo === 'success') icono = '<i data-lucide=check-circle-2 aria-hidden=true></i>';
+    if (tipo === 'error') icono = '<i data-lucide=circle-x aria-hidden=true></i>';
+    if (tipo === 'warning') icono = '<i data-lucide=triangle-alert aria-hidden=true></i>';
     toast.innerHTML = `<span>${icono}</span> <span>${mensaje}</span>`;
     container.appendChild(toast);
     setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3500);
@@ -153,9 +153,9 @@ function construirTooltipHTML(info) {
     return `
         <div>
             <div style="font-weight: bold; font-size: 13px; color: #ffffff; margin-bottom: 3px;">${info.nombre}</div>
-            <div>🏙️ <strong>Ciudad:</strong> ${info.ciudad}</div>
-            <div>🚗 <strong>Estado:</strong> <span style="color: ${colorEstado}; font-weight: bold;">${info.estado}</span> (${info.velocidad} km/h)</div>
-            <div>🕒 <strong>Última actualización:</strong> ${formatearUltimaActualizacion(info.actualizado)}</div>
+            <div><i data-lucide=building-2 aria-hidden=true></i> <strong>Ciudad:</strong> ${info.ciudad}</div>
+            <div><i data-lucide=car aria-hidden=true></i> <strong>Estado:</strong> <span style="color: ${colorEstado}; font-weight: bold;">${info.estado}</span> (${info.velocidad} km/h)</div>
+            <div><i data-lucide=clock aria-hidden=true></i> <strong>Última actualización:</strong> ${formatearUltimaActualizacion(info.actualizado)}</div>
         </div>
     `;
 }
@@ -238,7 +238,7 @@ async function cargarUbicacionesIniciales(mostrarFeedback = false) {
     if (mostrarFeedback && btnActualizar) {
         if (actualizarTimer) clearTimeout(actualizarTimer);
         btnActualizar.disabled = true;
-        btnActualizar.innerText = '⏳ Actualizando...';
+        btnActualizar.innerHTML = '<i data-lucide=hourglass aria-hidden=true></i> Actualizando...';
     }
     try {
         const res = await authFetch(`${API_URL}/api/ubicacion/ajustadores`);
@@ -273,10 +273,10 @@ async function cargarUbicacionesIniciales(mostrarFeedback = false) {
 
         if (mostrarFeedback && btnActualizar) {
             btnActualizar.disabled = false;
-            btnActualizar.innerText = 'Actualizado ✓';
+            btnActualizar.innerHTML = '<i data-lucide=check aria-hidden=true></i> Actualizado';
             btnActualizar.style.background = '#2ecc71';
             actualizarTimer = setTimeout(() => {
-                btnActualizar.innerText = '🔄 Actualizar';
+                btnActualizar.innerHTML = '<i data-lucide=refresh-cw aria-hidden=true></i> Actualizar';
                 btnActualizar.style.background = 'var(--primary-color)';
             }, 1800);
         }
@@ -317,7 +317,7 @@ async function buscarCiudadEnMapa(texto) {
             const lon = parseFloat(resultados[0].lon);
             if (!isNaN(lat) && !isNaN(lon)) {
                 mapa.flyTo([lat, lon], 12, { duration: 0.9 });
-                mostrarToast(`📍 Mapa centrado en ${resultados[0].display_name.split(',')[0]}`, 'info');
+                mostrarToast(`<i data-lucide=map-pin aria-hidden=true></i> Mapa centrado en ${resultados[0].display_name.split(',')[0]}`, 'info');
                 return;
             }
         }
@@ -398,11 +398,11 @@ function renderizarListaAjustadores() {
                     <strong style="font-size: 0.86em; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${a.nombre}</strong>
                 </div>
                 <div style="font-size: 0.78em; color: var(--text-muted); display: flex; justify-content: space-between;">
-                    <span>🏙️ ${a.ciudad}</span>
+                    <span><i data-lucide=building-2 aria-hidden=true></i> ${a.ciudad}</span>
                     <span style="color: ${dotColor}; font-weight: bold;">${a.velocidad} km/h</span>
                 </div>
                 <div style="font-size: 0.73em; color: var(--text-muted); margin-top: 4px;">
-                    🕒 ${formatearUltimaActualizacion(a.actualizado)}
+                    <i data-lucide=clock aria-hidden=true></i> ${formatearUltimaActualizacion(a.actualizado)}
                 </div>
             </div>
         `;
@@ -416,7 +416,7 @@ function inicializarSocketRastreo() {
     const estadoEl = document.getElementById('estadoSocketRastreo');
     try {
         if (typeof io === 'undefined') {
-            if (estadoEl) { estadoEl.innerText = '⚪ Solo consulta'; estadoEl.style.color = 'var(--text-muted)'; }
+            if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Solo consulta'; estadoEl.style.color = 'var(--text-muted)'; }
             return;
         }
         const socket = window.socket || io(API_URL, { auth: { token: localStorage.getItem('token') } });
@@ -427,7 +427,7 @@ function inicializarSocketRastreo() {
             socket.emit("join", "rastreo-gerencia");
             socket.emit("unirseRastreo", "rastreo-gerencia");
             if (estadoEl) {
-                estadoEl.innerText = '🟢 En vivo';
+                estadoEl.innerHTML = '<i data-lucide=radio aria-hidden=true></i> En vivo';
                 estadoEl.style.color = '#2ecc71';
             }
         };
@@ -437,14 +437,14 @@ function inicializarSocketRastreo() {
 
         socket.on("connect_error", () => {
             if (estadoEl) {
-                estadoEl.innerText = '🟡 En espera de señal';
+                estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> En espera de señal';
                 estadoEl.style.color = '#f39c12';
             }
         });
 
         socket.on("disconnect", () => {
             if (estadoEl) {
-                estadoEl.innerText = '🔴 Reconectando...';
+                estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Reconectando...';
                 estadoEl.style.color = '#e74c3c';
             }
         });
@@ -478,7 +478,7 @@ function inicializarSocketRastreo() {
         });
     } catch (error) {
         console.error('Error conectando Socket.IO de rastreo:', error);
-        if (estadoEl) { estadoEl.innerText = '🟡 Sin conexión en vivo'; estadoEl.style.color = '#f39c12'; }
+        if (estadoEl) { estadoEl.innerHTML = '<i data-lucide=circle aria-hidden=true></i> Sin conexión en vivo'; estadoEl.style.color = '#f39c12'; }
     }
 }
 
@@ -529,7 +529,7 @@ if (formPerfil) {
         if (foto) formData.append('fotoPerfil', foto);
         try {
             const res = await authFetch(`https://api.aspv.com.mx/api/perfil/${miUsuarioIdGbl}`, { method: 'POST', body: formData });
-            if (res.ok) { mostrarToast("✅ Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
+            if (res.ok) { mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Perfil actualizado.", "success"); cargarDatosPerfil(); cerrarModalPerfil(); }
         } catch (error) {}
     });
 }
