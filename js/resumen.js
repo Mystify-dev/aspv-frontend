@@ -138,7 +138,18 @@ async function cargarTablaAdmin() {
                     <h4 style="margin: 25px 0 10px 0; color: var(--primary-color); border-bottom: 2px solid var(--border-color); padding-bottom: 5px;">
                         <i data-lucide=folder aria-hidden=true></i> Siniestros de: ${ajustador}
                     </h4>
-                    <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 20px;">
+                    <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 20px;">
+                        <colgroup>
+                            <col style="width: 9%;">
+                            <col style="width: 17%;">
+                            <col style="width: 12%;">
+                            <col style="width: 11%;">
+                            <col style="width: 7%;">
+                            <col style="width: 9%;">
+                            <col style="width: 10%;">
+                            <col style="width: 9%;">
+                            <col style="width: 16%;">
+                        </colgroup>
                         <thead>
                         <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                             <th style="padding: 12px 10px;">Folio Siniestro</th>
@@ -170,8 +181,8 @@ async function cargarTablaAdmin() {
                     htmlTabla += `
                         <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                             <td style="padding: 12px 10px; font-weight: bold;">${folioReal}</td>
-                            <td style="padding: 12px 10px;">${asegurado}</td>
-                            <td style="padding: 12px 10px;">${lugar}</td>
+                            <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
+                            <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
                             <td style="padding: 12px 10px;">${seguro}</td>
                             <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
                             <td style="padding: 12px 10px; color: var(--text-muted);">${fecha}</td>
@@ -181,7 +192,7 @@ async function cargarTablaAdmin() {
                                 </span>
                             </td>
                             <td style="padding: 12px 10px; color: #2ecc71; font-weight: bold;">${monto}</td>
-                            <td style="padding: 12px 10px; white-space: nowrap;">
+                            <td class="celda-acciones-expediente celda-acciones-revision" style="padding: 12px 10px; white-space: nowrap;">
                                 <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                                     Revisar y Cerrar
                                 </button>

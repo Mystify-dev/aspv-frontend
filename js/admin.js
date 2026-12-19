@@ -127,9 +127,24 @@ async function cargarPersonal() {
             if(!tablaDirectorio) return;
             tablaDirectorio.innerHTML = '';
 
-            cacheUsuariosAdmin.forEach(u => {
+            const usuariosPorRol = cacheUsuariosAdmin.reduce((grupos, usuario) => {
+                const rol = usuario.Rol || 'Sin rol';
+                if (!grupos[rol]) grupos[rol] = [];
+                grupos[rol].push(usuario);
+                return grupos;
+            }, {});
+
+            Object.entries(usuariosPorRol).sort(([rolA], [rolB]) => rolA.localeCompare(rolB, 'es')).forEach(([rol, usuarios]) => {
+                tablaDirectorio.innerHTML += `
+                    <tr class="fila-grupo-rol">
+                        <th colspan="7" scope="rowgroup">${rol} <span>(${usuarios.length} ${usuarios.length === 1 ? 'usuario' : 'usuarios'})</span></th>
+                    </tr>
+                `;
+
+                usuarios.forEach(u => {
                 let colorRol = u.Rol === 'SuperAdmin' ? '#8e44ad' : (u.Rol === 'Admin' ? '#e74c3c' : (u.Rol === 'Analista' ? '#f39c12' : '#3498db'));
-                const badgeHibrido = (u.Rol !== 'Ajustador' && (u.EsAjustador === 1 || u.EsAjustador === true))
+                const esAjustadorSecundario = u.EsAjustador === 1 || u.EsAjustador === true || u.EsAjustador === '1' || u.EsAjustador === 'true';
+                const badgeHibrido = (u.Rol !== 'Ajustador' && esAjustadorSecundario)
                     ? '<br><span style="font-size: 0.75em; color: #2ecc71; font-weight: bold;">+ Ajustador</span>'
                     : '';
                 const puestoTxt = u.Puesto || u.Rol;
@@ -147,18 +162,19 @@ async function cargarPersonal() {
                 // Añadimos un id al td del estado para actualizarlo fácilmente por socket
                 tablaDirectorio.innerHTML += `
                     <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
-                        <td style="padding: 12px 10px; font-weight: bold;">${u.Nombre.toUpperCase()}</td>
-                        <td style="padding: 12px 10px; color: var(--text-muted);">${puestoTxt.toUpperCase()}</td>
-                        <td style="padding: 12px 10px;">${ciudadTxt.toUpperCase()}</td>
-                        <td style="padding: 12px 10px; color: var(--primary-color);">${u.Correo}</td>
+                        <td class="celda-personal-texto" style="padding: 12px 10px; font-weight: bold;">${u.Nombre.toUpperCase()}</td>
+                        <td class="celda-personal-texto" style="padding: 12px 10px; color: var(--text-muted);">${puestoTxt.toUpperCase()}</td>
+                        <td class="celda-personal-texto" style="padding: 12px 10px;">${ciudadTxt.toUpperCase()}</td>
+                        <td class="celda-personal-texto" style="padding: 12px 10px; color: var(--primary-color);">${u.Correo}</td>
                         <td style="padding: 12px 10px;"><span style="color: ${colorRol}; font-weight: bold;">${u.Rol}</span>${badgeHibrido}</td>
                         <td style="padding: 12px 10px;" id="estado-user-${u.UsuarioID}">${estadoTexto}</td>
-                        <td style="padding: 12px 10px; text-align: center;">
+                        <td class="celda-acciones-personal" style="padding: 12px 10px; text-align: center;">
                             <button onclick="abrirModalEditar(${u.UsuarioID})" style="background: transparent; color: #f39c12; border: 1px solid #f39c12; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold; margin-right: 5px;"><i data-lucide=pencil aria-hidden=true></i> Editar</button>
                             <button onclick="preguntarAccion(${u.UsuarioID}, '${u.Nombre.replace(/'/g, "\\'")}', 'eliminar')" style="background: transparent; color: #e74c3c; border: 1px solid #e74c3c; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.85em; font-weight: bold;"><i data-lucide=trash-2 aria-hidden=true></i> Baja</button>
                         </td>
                     </tr>
                 `;
+                });
             });
             window.refreshIcons?.(tablaDirectorio);
         }

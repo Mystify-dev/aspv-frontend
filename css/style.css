@@ -479,6 +479,72 @@ div[id^="modal"] .card {
     white-space: nowrap;
 }
 
+/* Tablas agrupadas de expedientes: columnas estables y acciones siempre visibles. */
+.dashboard table.tabla-expedientes-agrupados {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1280px;
+}
+
+.dashboard table.tabla-expedientes-agrupados th,
+.dashboard table.tabla-expedientes-agrupados td {
+    overflow: hidden;
+}
+
+.dashboard table.tabla-expedientes-agrupados .celda-texto-largo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.dashboard table.tabla-expedientes-agrupados th:last-child,
+.dashboard table.tabla-expedientes-agrupados .celda-acciones-expediente {
+    min-width: 180px;
+    white-space: nowrap;
+}
+
+.dashboard table.tabla-expedientes-agrupados .celda-acciones-revision {
+    min-width: 260px;
+}
+
+/* Directorio agrupado por rol. */
+.dashboard table.tabla-directorio-personal {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1120px;
+}
+
+.dashboard table.tabla-directorio-personal th,
+.dashboard table.tabla-directorio-personal td {
+    overflow: hidden;
+}
+
+.dashboard table.tabla-directorio-personal .celda-personal-texto {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.dashboard table.tabla-directorio-personal th:last-child,
+.dashboard table.tabla-directorio-personal .celda-acciones-personal {
+    min-width: 180px;
+    white-space: nowrap;
+}
+
+.dashboard table.tabla-directorio-personal .fila-grupo-rol th {
+    padding: 11px 10px;
+    color: var(--primary-color);
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+}
+
+.dashboard table.tabla-directorio-personal .fila-grupo-rol span {
+    color: var(--text-muted);
+    font-size: 0.85em;
+    font-weight: normal;
+}
+
 /* Modales adaptables */
 div[id^="modal"] .card {
     width: 95% !important;

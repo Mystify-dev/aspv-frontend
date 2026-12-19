@@ -372,7 +372,18 @@ function cargarTablaPagos() {
                         </span>
                     </div>
                 </div>
-                <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 10px;">
+                <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 10px;">
+                    <colgroup>
+                        <col style="width: 9%;">
+                        <col style="width: 17%;">
+                        <col style="width: 12%;">
+                        <col style="width: 11%;">
+                        <col style="width: 7%;">
+                        <col style="width: 9%;">
+                        <col style="width: 10%;">
+                        <col style="width: 9%;">
+                        <col style="width: 16%;">
+                    </colgroup>
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                         <th style="padding: 12px 10px;">Folio Siniestro</th>
@@ -380,9 +391,10 @@ function cargarTablaPagos() {
                         <th style="padding: 12px 10px;">Lugar</th>
                         <th style="padding: 12px 10px;">Cobertura</th>
                         <th style="padding: 12px 10px;">KM</th>
+                        <th style="padding: 12px 10px;">Fecha</th>
                         <th style="padding: 12px 10px;">Estado</th>
                         <th style="padding: 12px 10px;">Comisión</th>
-                        <th style="padding: 12px 10px;">Auditoría</th>
+                        <th style="padding: 12px 10px;">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -405,21 +417,19 @@ function cargarTablaPagos() {
 
             htmlTabla += `
                 <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
-                    <td style="padding: 12px 10px; font-weight: bold;">
-                        ${folioReal}
-                        <div style="font-size: 0.75em; color: var(--text-muted); font-weight: normal;">${fechaMx}</div>
-                    </td>
-                    <td style="padding: 12px 10px;">${aseguradoTxt}</td>
-                    <td style="padding: 12px 10px;">${exp.Lugar || 'N/A'}</td>
+                    <td style="padding: 12px 10px; font-weight: bold;">${folioReal}</td>
+                    <td class="celda-texto-largo" style="padding: 12px 10px;" title="${aseguradoTxt}">${aseguradoTxt}</td>
+                    <td class="celda-texto-largo" style="padding: 12px 10px;" title="${exp.Lugar || 'N/A'}">${exp.Lugar || 'N/A'}</td>
                     <td style="padding: 12px 10px;">${exp.TipoCobertura || 'Local'}</td>
                     <td style="padding: 12px 10px;">${colKm}</td>
+                    <td style="padding: 12px 10px; color: var(--text-muted);">${fechaMx}</td>
                     <td style="padding: 12px 10px;">
                         <span class="badge-estado-pago" style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold;">
                             ${exp.Estado}
                         </span>
                     </td>
                     <td style="padding: 12px 10px;">${txtPago}</td>
-                    <td style="padding: 12px 10px;">
+                    <td class="celda-acciones-expediente" style="padding: 12px 10px;">
                         <button onclick="abrirModalPagos(${exp.AjusteID}, '${folioRealEsc}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                             <i data-lucide=eye aria-hidden=true></i> Ver Docs
                         </button>
