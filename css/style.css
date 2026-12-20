@@ -667,7 +667,7 @@ div[id^="modal"] .card {
 
 .inicio-banner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 230px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 24px;
     align-items: center;
     padding: clamp(20px, 3vw, 30px);
@@ -739,6 +739,9 @@ div[id^="modal"] .card {
 }
 
 .inicio-date-card {
+    flex: 1 1 190px;
+    min-width: 185px;
+    max-width: 210px;
     min-height: 112px;
     display: flex;
     flex-direction: column;
@@ -748,6 +751,65 @@ div[id^="modal"] .card {
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: var(--panel-bg);
+}
+
+.inicio-banner-side {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+}
+
+.inicio-weather-card {
+    flex: 1 1 190px;
+    min-width: 185px;
+    max-width: 210px;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--panel-bg);
+}
+
+.inicio-weather-card[hidden] {
+    display: none;
+}
+
+.inicio-weather-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.inicio-weather-heading > strong {
+    overflow: hidden;
+    color: var(--text-color);
+    font-size: 0.9em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.inicio-weather-reading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+}
+
+.inicio-weather-reading > strong {
+    color: var(--text-color);
+    font-size: 1.65em;
+    line-height: 1;
+}
+
+.inicio-weather-reading > span {
+    color: var(--text-muted);
+    font-size: 0.82em;
 }
 
 .inicio-date-label {
@@ -815,6 +877,10 @@ div[id^="modal"] .card {
     border-color: var(--primary-color);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
     outline: none;
+}
+
+.inicio-module-card:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
 }
 
 .inicio-module-icon {
@@ -988,6 +1054,20 @@ div[id^="modal"] .card {
     text-decoration: underline;
 }
 
+@media (min-width: 1440px) {
+    .inicio-modules-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .inicio-module-card:last-child {
+        grid-column: auto;
+    }
+
+    .inicio-module-card:last-child:nth-child(4n + 1) {
+        grid-column: 1 / -1;
+    }
+}
+
 /* Modales adaptables */
 div[id^="modal"] .card {
     width: 95% !important;
@@ -1067,6 +1147,10 @@ div[id^="modal"] .card {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .inicio-module-card:last-child:nth-child(2n + 1) {
+        grid-column: 1 / -1;
+    }
+
     .inicio-widgets-grid {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1100,6 +1184,17 @@ div[id^="modal"] .card {
         margin-bottom: 22px;
     }
 
+    .inicio-banner-side {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    }
+
+    .inicio-date-card,
+    .inicio-weather-card {
+        min-width: 0;
+        max-width: none;
+    }
+
     .inicio-banner-user {
         align-items: flex-start;
         gap: 14px;
@@ -1109,6 +1204,10 @@ div[id^="modal"] .card {
         width: 64px;
         height: 64px;
         flex-basis: 64px;
+    }
+
+    .inicio-banner-side {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .inicio-date-card {

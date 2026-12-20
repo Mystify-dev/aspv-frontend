@@ -69,10 +69,22 @@
                     <p id="resumenJornada">Tu espacio de trabajo está listo para comenzar.</p>
                 </div>
             </div>
-            <aside class="inicio-date-card" aria-label="Fecha de hoy">
-                <span class="inicio-date-label"><i data-lucide=calendar-days aria-hidden=true></i> HOY</span>
-                <strong id="fechaActual"></strong>
-            </aside>
+            <div class="inicio-banner-side">
+                <aside class="inicio-date-card" aria-label="Fecha de hoy">
+                    <span class="inicio-date-label"><i data-lucide=calendar-days aria-hidden=true></i> HOY</span>
+                    <strong id="fechaActual"></strong>
+                </aside>
+                <aside class="inicio-weather-card" id="tarjetaClima" aria-label="Clima actual" hidden>
+                    <div class="inicio-weather-heading">
+                        <span class="inicio-date-label"><i data-lucide=cloud-sun aria-hidden=true></i> CLIMA</span>
+                        <strong id="climaCiudad"></strong>
+                    </div>
+                    <div class="inicio-weather-reading">
+                        <strong id="climaTemperatura"></strong>
+                        <span id="climaDescripcion"></span>
+                    </div>
+                </aside>
+            </div>
         </section>
 
         <section class="inicio-modules-section" aria-labelledby="tituloModulos">

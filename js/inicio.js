@@ -296,6 +296,149 @@ async function cargarAvatar() {
     }
 }
 
+const ubicacionClimaRespaldo = {
+    latitud: 20.9674,
+    longitud: -89.5926,
+    ciudad: 'Mérida, Yucatán'
+};
+
+function obtenerCoordenadasClima() {
+    if (!navigator.geolocation) return Promise.resolve({ ...ubicacionClimaRespaldo, esRespaldo: true });
+
+    return new Promise(resolve => {
+        let temporizador;
+        const crearRespaldo = () => ({ ...ubicacionClimaRespaldo, esRespaldo: true });
+        const tiempoLimite = new Promise(resolver => {
+            temporizador = setTimeout(() => resolver(null), 3000);
+        });
+        const lecturaGps = new Promise(resolver => {
+            navigator.geolocation.getCurrentPosition(
+                posicion => resolver({
+                    latitud: posicion.coords.latitude,
+                    longitud: posicion.coords.longitude,
+                    ciudad: '',
+                    esRespaldo: false
+                }),
+                () => resolver(null),
+                { enableHighAccuracy: false, maximumAge: 600000, timeout: 2500 }
+            );
+        });
+
+        Promise.race([lecturaGps, tiempoLimite]).then(ubicacion => {
+            clearTimeout(temporizador);
+            resolve(ubicacion || crearRespaldo());
+        }).catch(() => {
+            clearTimeout(temporizador);
+            resolve(crearRespaldo());
+        });
+    });
+}
+
+async function obtenerCiudadClima(latitud, longitud) {
+    try {
+        const controlador = new AbortController();
+        const temporizador = setTimeout(() => controlador.abort(), 2500);
+        try {
+            const parametros = new URLSearchParams({
+                format: 'jsonv2',
+                lat: String(latitud),
+                lon: String(longitud),
+                zoom: '10',
+                'accept-language': 'es'
+            });
+            const respuesta = await fetch(`https://nominatim.openstreetmap.org/reverse?${parametros}`, {
+                signal: controlador.signal
+            });
+            if (!respuesta.ok) return 'Ubicación actual';
+            const datos = await respuesta.json();
+            const direccion = datos.address || {};
+            const ciudad = direccion.city || direccion.town || direccion.village || direccion.municipality || direccion.county;
+            const region = direccion.state;
+            return ciudad ? (region && region !== ciudad ? `${ciudad}, ${region}` : ciudad) : 'Ubicación actual';
+        } finally {
+            clearTimeout(temporizador);
+        }
+    } catch (error) {
+        return 'Ubicación actual';
+    }
+}
+
+function describirCodigoClima(codigo) {
+    const descripciones = {
+        0: 'Despejado',
+        1: 'Mayormente despejado',
+        2: 'Parcialmente nublado',
+        3: 'Nublado',
+        45: 'Niebla',
+        48: 'Niebla con escarcha',
+        51: 'Llovizna ligera',
+        53: 'Llovizna',
+        55: 'Llovizna intensa',
+        56: 'Llovizna helada',
+        57: 'Llovizna helada',
+        61: 'Lluvia ligera',
+        63: 'Lluvia',
+        65: 'Lluvia intensa',
+        66: 'Lluvia helada',
+        67: 'Lluvia helada intensa',
+        71: 'Nieve ligera',
+        73: 'Nieve',
+        75: 'Nieve intensa',
+        77: 'Granizo menudo',
+        80: 'Chubascos',
+        81: 'Chubascos',
+        82: 'Chubascos intensos',
+        85: 'Chubascos de nieve',
+        86: 'Chubascos de nieve intensos',
+        95: 'Tormenta eléctrica',
+        96: 'Tormenta con granizo',
+        99: 'Tormenta con granizo intenso'
+    };
+    return descripciones[codigo] || 'Clima variable';
+}
+
+async function cargarClima() {
+    const tarjeta = document.getElementById('tarjetaClima');
+    const ubicacion = await obtenerCoordenadasClima();
+    const parametros = new URLSearchParams({
+        latitude: String(ubicacion.latitud),
+        longitude: String(ubicacion.longitud),
+        current: 'temperature_2m,weather_code',
+        timezone: 'auto'
+    });
+    const ciudadPromise = ubicacion.esRespaldo
+        ? Promise.resolve(ubicacion.ciudad)
+        : obtenerCiudadClima(ubicacion.latitud, ubicacion.longitud);
+    const controlador = new AbortController();
+    const temporizador = setTimeout(() => controlador.abort(), 5000);
+
+    try {
+        const respuesta = await fetch(`https://api.open-meteo.com/v1/forecast?${parametros}`, {
+            signal: controlador.signal
+        });
+        if (!respuesta.ok) throw new Error('No se pudo consultar el clima');
+        const datos = await respuesta.json();
+        const actual = datos.current || datos.current_weather || {};
+        const temperatura = actual.temperature_2m ?? actual.temperature;
+        const codigo = actual.weather_code ?? actual.weathercode;
+        if (!Number.isFinite(Number(temperatura)) || codigo === undefined || codigo === null) {
+            throw new Error('La respuesta del clima está incompleta');
+        }
+
+        const ciudad = await ciudadPromise;
+        document.getElementById('climaCiudad').textContent = ciudad;
+        document.getElementById('climaTemperatura').textContent = `${Math.round(Number(temperatura))}°C`;
+        document.getElementById('climaDescripcion').textContent = describirCodigoClima(Number(codigo));
+        tarjeta.hidden = false;
+        window.refreshIcons?.(tarjeta);
+    } catch (error) {
+        // Si el servicio de clima falla, se conserva únicamente la tarjeta de fecha.
+        tarjeta.hidden = true;
+    } finally {
+        clearTimeout(temporizador);
+    }
+}
+
 function configurarBienvenida() {
     const hora = new Date().getHours();
     const saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
@@ -348,4 +491,5 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarEventos();
     cargarActividad();
     cargarAvatar();
+    cargarClima();
 });
