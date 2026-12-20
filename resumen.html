@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Panel de Análisis y Pagos</title>
-    <link rel="stylesheet" href="css/style.css?v=5">
+    <link rel="stylesheet" href="css/style.css?v=6">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="vendor/lucide.min.js"></script>
@@ -14,11 +14,12 @@
 
 <!-- Menú Lateral Unificado (IDÉNTICO A LOS DEMÁS) -->
 <aside class="sidebar">
-    <img src="assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 110px; margin-bottom: 15px; margin-top: 5px; border-radius: 12px;">
+    <a href="inicio.html" aria-label="ASPV, ir a Inicio" style="display: block; align-self: center;"><img src="assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 110px; margin-bottom: 15px; margin-top: 5px; border-radius: 12px;"></a>
     <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 40px;">GESTIÓN DE SINIESTROS</p>
 
     <nav style="display: flex; flex-direction: column; gap: 15px;" id="navMenu">
         <strong>Menú Principal</strong>
+        <a href="inicio.html" id="btnInicio" style="display: block; color: var(--text-color); text-decoration: none;"><i data-lucide=house aria-hidden=true></i> Inicio</a>
 
         <!-- Enlaces: Orden unificado para evitar que los botones "brinquen" al cambiar de página -->
         <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=bar-chart-3 aria-hidden=true></i> Panel de Análisis</a>
@@ -87,16 +88,28 @@
                 if (!sidebar || !topbar || topbar.querySelector('.btn-menu-hamburguesa')) return;
                 const overlay = document.createElement('div');
                 overlay.className = 'sidebar-overlay';
+                overlay.setAttribute('aria-hidden', 'true');
                 document.body.appendChild(overlay);
                 const btnMenu = document.createElement('button');
                 btnMenu.type = 'button';
                 btnMenu.className = 'btn-menu-hamburguesa';
                 btnMenu.setAttribute('aria-label', 'Abrir menú');
+                btnMenu.setAttribute('aria-expanded', 'false');
                 btnMenu.innerHTML = '<i data-lucide=menu aria-hidden=true></i>';
                 topbar.insertBefore(btnMenu, topbar.firstChild);
-                const toggleMenu = () => { sidebar.classList.toggle('sidebar-open'); overlay.classList.toggle('active'); };
+                const setMenuOpen = (isOpen) => {
+                    sidebar.classList.toggle('sidebar-open', isOpen);
+                    overlay.classList.toggle('active', isOpen);
+                    overlay.setAttribute('aria-hidden', String(!isOpen));
+                    btnMenu.setAttribute('aria-expanded', String(isOpen));
+                    btnMenu.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
+                };
+                const toggleMenu = () => setMenuOpen(!sidebar.classList.contains('sidebar-open'));
                 btnMenu.addEventListener('click', toggleMenu);
-                overlay.addEventListener('click', toggleMenu);
+                overlay.addEventListener('click', () => setMenuOpen(false));
+                window.addEventListener('resize', () => {
+                    if (window.innerWidth > 1024) setMenuOpen(false);
+                });
             });
         </script>
 

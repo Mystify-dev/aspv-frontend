@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASPV - Inicio</title>
+    <link rel="stylesheet" href="css/style.css?v=7">
+    <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1">
+    <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1">
+    <script src="vendor/lucide.min.js"></script>
+    <script src="js/icons.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+    <a class="sidebar-logo" href="inicio.html" aria-label="ASPV, ir a Inicio">
+        <img src="assets/img/LogoASPV.jpg" alt="Logo ASPV">
+    </a>
+    <p class="sidebar-tagline">GESTIÓN DE SINIESTROS</p>
+
+    <nav class="inicio-nav" id="navMenu" aria-label="Menú principal">
+        <strong>Menú Principal</strong>
+        <a href="inicio.html" id="btnInicio" style="display: block; color: var(--text-color); text-decoration: none;"><i data-lucide=house aria-hidden=true></i> Inicio</a>
+        <a href="resumen.html" id="btnAnalista" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=chart-no-axes-column-increasing aria-hidden=true></i> Panel de Análisis</a>
+        <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
+        <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
+        <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
+        <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
+        <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar-days aria-hidden=true></i> Calendario</a>
+        <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
+        <a href="/rastreo" id="btnRastreo" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=map-pin aria-hidden=true></i> Rastreo en Vivo</a>
+    </nav>
+
+    <div class="inicio-sidebar-preferences">
+        <p>Apariencia</p>
+        <div class="inicio-theme-buttons">
+            <button type="button" onclick="cambiarTema('light')" title="Tema claro" aria-label="Tema claro"><i data-lucide=sun aria-hidden=true></i></button>
+            <button type="button" onclick="cambiarTema('dark')" title="Tema oscuro" aria-label="Tema oscuro"><i data-lucide=moon aria-hidden=true></i></button>
+        </div>
+        <div class="font-scale-control">
+            <div class="inicio-scale-label">
+                <span>Tamaño de texto</span>
+                <strong id="valorEscalaTexto">100%</strong>
+            </div>
+            <input type="range" id="sliderTamanoTexto" class="font-scale-slider" min="0" max="5" step="1" value="1" oninput="aplicarEscalaTexto(this.value)" aria-label="Tamaño de texto">
+            <div class="font-scale-labels"><span>A</span><span>A</span><span>A</span></div>
+        </div>
+    </div>
+</aside>
+
+<main class="main-content">
+    <header class="topbar">
+        <div class="user-profile inicio-topbar-profile">
+            <a class="inicio-chat-link" href="chat.html" title="Mensajes operativos"><i data-lucide=message-square aria-hidden=true></i><span>Mensajes</span></a>
+            <strong id="nombreUsuarioUI">Hola</strong>
+            <button type="button" onclick="cerrarSesion()" class="inicio-logout-button">Salir <i data-lucide=log-out aria-hidden=true></i></button>
+        </div>
+    </header>
+
+    <section class="inicio-dashboard">
+        <section class="inicio-banner" aria-labelledby="saludoBienvenida">
+            <div class="inicio-banner-user">
+                <img id="avatarBienvenida" class="inicio-avatar" src="assets/img/LogoASPV.jpg" alt="Foto de perfil">
+                <div class="inicio-banner-copy">
+                    <div class="inicio-role-badges">
+                        <span class="inicio-role-badge" id="badgeRolPrincipal"></span>
+                        <span class="inicio-role-badge inicio-role-badge-secondary" id="badgeRolSecundario" hidden></span>
+                    </div>
+                    <h1 id="saludoBienvenida">¡Bienvenido!</h1>
+                    <p id="resumenJornada">Tu espacio de trabajo está listo para comenzar.</p>
+                </div>
+            </div>
+            <aside class="inicio-date-card" aria-label="Fecha de hoy">
+                <span class="inicio-date-label"><i data-lucide=calendar-days aria-hidden=true></i> HOY</span>
+                <strong id="fechaActual"></strong>
+            </aside>
+        </section>
+
+        <section class="inicio-modules-section" aria-labelledby="tituloModulos">
+            <div class="inicio-section-heading">
+                <div>
+                    <span class="inicio-eyebrow">TU ESPACIO DE TRABAJO</span>
+                    <h2 id="tituloModulos">¿A dónde quieres ir?</h2>
+                </div>
+            </div>
+            <div class="inicio-modules-grid" id="tarjetasModulos"></div>
+        </section>
+
+        <section class="inicio-widgets-grid" aria-label="Agenda y actividad reciente">
+            <article class="card inicio-widget">
+                <header class="inicio-widget-header">
+                    <div class="inicio-widget-title">
+                        <span class="inicio-widget-icon"><i data-lucide=calendar-clock aria-hidden=true></i></span>
+                        <div>
+                            <h2>Próximos eventos</h2>
+                            <p>Tu agenda para hoy y los siguientes días</p>
+                        </div>
+                    </div>
+                </header>
+                <ul class="inicio-widget-list" id="listaEventos">
+                    <li class="inicio-widget-empty">Cargando agenda…</li>
+                </ul>
+                <a class="inicio-widget-link" href="calendario.html">Ver agenda completa <i data-lucide=arrow-right aria-hidden=true></i></a>
+            </article>
+
+            <article class="card inicio-widget">
+                <header class="inicio-widget-header">
+                    <div class="inicio-widget-title">
+                        <span class="inicio-widget-icon inicio-widget-icon-activity"><i data-lucide=bell aria-hidden=true></i></span>
+                        <div>
+                            <h2>Actividad reciente</h2>
+                            <p>Avisos y novedades de tu operación</p>
+                        </div>
+                    </div>
+                </header>
+                <ul class="inicio-widget-list" id="listaActividad">
+                    <li class="inicio-widget-empty">Cargando actividad…</li>
+                </ul>
+                <a class="inicio-widget-link" href="muro.html">Abrir Muro Global <i data-lucide=arrow-right aria-hidden=true></i></a>
+            </article>
+        </section>
+    </section>
+</main>
+
+<script src="js/inicio.js?v=1"></script>
+</body>
+</html>
