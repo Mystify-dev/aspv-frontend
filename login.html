@@ -4,90 +4,66 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Iniciar Sesión</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219">
-    <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
-    <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
-    <style>
-        /* Estilos exclusivos para centrar el login */
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: var(--bg-color);
-        }
-        .login-card {
-            background: var(--panel-bg);
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            width: 100%;
-            max-width: 400px;
-            text-align: center;
-        }
-        .login-card input {
-            width: 100%;
-            padding: 12px;
-            margin: 10px 0 20px 0;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-color);
-            color: var(--text-color);
-            box-sizing: border-box;
-        }
-
-        /* Estilos para notificaciones dinámicas del Login */
-        .toast {
-            min-width: 250px;
-            color: #fff;
-            text-align: center;
-            border-radius: 8px;
-            padding: 16px;
-            position: fixed;
-            z-index: 10000;
-            left: 50%;
-            bottom: 30px;
-            transform: translateX(-50%);
-            font-size: 0.9em;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            animation: fadein 0.5s, fadeout 0.5s 3s;
-        }
-        .toast.error { background-color: #e74c3c; }
-        .toast.success { background-color: #2ecc71; }
-        .toast.info { background-color: #3498db; }
-        @keyframes fadein { from { bottom: 0; opacity: 0; } to { bottom: 30px; opacity: 1; } }
-        @keyframes fadeout { from { bottom: 30px; opacity: 1; } to { bottom: 0; opacity: 0; } }
-    </style>
-    <script src="vendor/lucide.min.js?v=20261219"></script>
-    <script src="js/icons.js?v=20261219"></script>
+    <link rel="stylesheet" href="css/style.css?v=20261221">
+    <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=20261221" />
+    <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=20261221" />
+    <script src="vendor/lucide.min.js?v=20261221"></script>
+    <script src="js/icons.js?v=20261221"></script>
 </head>
-<body>
+<body class="login-page">
+<main class="login-layout">
+    <section class="login-brand" aria-label="ASPV">
+        <img src="assets/img/LogoASPV.jpg?v=20261221" alt="Logo ASPV" class="login-logo">
+        <span class="login-secure-badge"><i data-lucide="shield-check" aria-hidden="true"></i> Conexión segura</span>
+        <p class="login-version">Portal web · versión 1.0.0</p>
+    </section>
 
-<div class="login-card">
-    <img src="assets/img/LogoASPV.jpg" alt="Logo ASPV" style="width: 130px; border-radius: 12px; margin-bottom: 20px;">
-    <h2 style="margin-top: 0; color: var(--text-color);">Bienvenido a ASPV</h2>
-    <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 30px;">Ingresa tus credenciales para continuar.</p>
+    <section class="login-card" aria-labelledby="loginTitle">
+        <header class="login-card-header">
+            <h1 id="loginTitle">Bienvenido a ASPV</h1>
+            <p>Ingresa tus credenciales para continuar.</p>
+        </header>
 
-    <form id="formLogin">
-        <div style="text-align: left;">
-            <label style="font-size: 0.85em; font-weight: bold; color: var(--text-muted);">Correo Electrónico</label>
-            <input type="email" id="loginCorreo" placeholder="ejemplo@aspv.com" required>
-        </div>
+        <form id="formLogin">
+            <div class="login-field">
+                <label for="loginCorreo">Correo</label>
+                <div class="login-input-wrap">
+                    <i data-lucide="mail" aria-hidden="true"></i>
+                    <input type="email" id="loginCorreo" name="correo" placeholder="usuario@aspv.com.mx"
+                        autocomplete="username" autocapitalize="none" required>
+                </div>
+            </div>
 
-        <div style="text-align: left;">
-            <label style="font-size: 0.85em; font-weight: bold; color: var(--text-muted);">Contraseña</label>
-            <input type="password" id="loginPassword" placeholder="••••••••" required>
-        </div>
+            <div class="login-field">
+                <label for="loginPassword">Contraseña</label>
+                <div class="login-input-wrap">
+                    <i data-lucide="lock-keyhole" aria-hidden="true"></i>
+                    <input type="password" id="loginPassword" name="password" placeholder="••••••••"
+                        autocomplete="current-password" required>
+                    <button class="login-eye-button" type="button" id="togglePassword"
+                        aria-label="Mostrar contraseña" aria-pressed="false">
+                        <i data-lucide="eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
 
-        <button type="submit" style="width: 100%; background-color: var(--primary-color); color: white; border: none; padding: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; transition: 0.3s;">
-            Iniciar Sesión
-        </button>
-    </form>
-</div>
+            <label class="login-remember" for="rememberLogin">
+                <input type="checkbox" id="rememberLogin">
+                <span>Recordarme</span>
+            </label>
+
+            <button type="submit" class="login-submit">Iniciar sesión</button>
+        </form>
+    </section>
+
+    <footer class="login-footer">
+        <p>Acceso exclusivo para ajustadores y personal operativo.</p>
+        <a href="mailto:admon.aspv@outlook.com?subject=Problemas%20para%20acceder%20a%20ASPV&amp;body=Solicito%20apoyo%20de%20Gerencia%2FSoporte%20para%20restablecer%20mi%20acceso.">
+            ¿Problemas para entrar? Contactar soporte
+        </a>
+    </footer>
+</main>
+<div id="toast-container" aria-live="polite"></div>
 
 <!-- MODAL DE TÉRMINOS Y CONDICIONES (Bloqueante) -->
 <div id="modalTerminos" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
@@ -194,11 +170,55 @@
     // ==========================================
     const VERSION_ACTUAL_TERMINOS = '1.1';
     let usuarioPendienteGlobal = null;
+    const REMEMBERED_EMAIL_KEY = 'aspv_login_remembered_email';
+    const rememberCheckbox = document.getElementById('rememberLogin');
+    const emailInput = document.getElementById('loginCorreo');
+
+    try {
+        const savedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY);
+        if (savedEmail) {
+            emailInput.value = savedEmail;
+            rememberCheckbox.checked = true;
+        }
+    } catch (error) {
+        // El formulario sigue disponible si el almacenamiento local está bloqueado.
+    }
+
+    rememberCheckbox.addEventListener('change', () => {
+        if (!rememberCheckbox.checked) {
+            try {
+                localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+            } catch (error) {
+                // Ignorar restricciones del almacenamiento del navegador.
+            }
+        }
+    });
+
+    document.getElementById('togglePassword').addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        const passwordInput = document.getElementById('loginPassword');
+        const shouldShow = passwordInput.type === 'password';
+        passwordInput.type = shouldShow ? 'text' : 'password';
+        button.setAttribute('aria-label', shouldShow ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        button.setAttribute('aria-pressed', String(shouldShow));
+        button.innerHTML = `<i data-lucide="${shouldShow ? 'eye-off' : 'eye'}" aria-hidden="true"></i>`;
+        window.refreshIcons?.(button);
+    });
 
     document.getElementById('formLogin').addEventListener('submit', async (e) => {
         e.preventDefault();
         const correo = document.getElementById('loginCorreo').value;
         const password = document.getElementById('loginPassword').value;
+
+        try {
+            if (rememberCheckbox.checked) {
+                localStorage.setItem(REMEMBERED_EMAIL_KEY, correo.trim());
+            } else {
+                localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+            }
+        } catch (error) {
+            // No impedir el inicio de sesión si el navegador bloquea localStorage.
+        }
 
         try {
             const respuesta = await fetch('https://api.aspv.com.mx/api/login', {
@@ -246,7 +266,11 @@
             });
 
             if (respuesta.status === 401) {
+                const rememberedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY);
                 localStorage.clear();
+                if (rememberedEmail) {
+                    localStorage.setItem(REMEMBERED_EMAIL_KEY, rememberedEmail);
+                }
                 window.location.href = 'login.html';
                 return;
             }
