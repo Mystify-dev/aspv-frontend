@@ -134,6 +134,35 @@ a:has([data-lucide]) {
     margin-top: 2px;
 }
 
+.dua-compact-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid var(--primary-color);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--primary-color);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.dua-compact-action:hover,
+.dua-compact-action:focus-visible {
+    background: color-mix(in srgb, var(--primary-color) 10%, var(--bg-color));
+}
+
+.dua-row-action {
+    padding: 5px 8px;
+    font-size: 0.78em;
+}
+
 /* Reseteo y Base */
 * {
     box-sizing: border-box;

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Gestión de Siniestros</title>
-    <link rel="stylesheet" href="css/style.css?v=20261219">
+    <link rel="stylesheet" href="css/style.css?v=20261223">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="vendor/lucide.min.js?v=20261219"></script>
@@ -379,7 +379,10 @@
                 <p style="color: var(--text-muted); font-size: 0.9em;">Selecciona los archivos correspondientes.</p>
                 <form id="formDocumentos" style="display: flex; flex-direction: column; gap: 15px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
-                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=file-text aria-hidden=true></i> DOA <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Declaración de ocurrencia</span></label>
+                        <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 5px;">
+                            <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=file-text aria-hidden=true></i> DOA <span style="color: var(--text-muted); font-weight: normal; font-size: 0.8em;"><br>Declaración de ocurrencia</span></label>
+                            <button type="button" id="btnLlenarDUA" class="dua-compact-action"><i data-lucide=file-signature aria-hidden=true></i> Llenar DUA Digital</button>
+                        </div>
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naDOA_main" onchange="document.getElementById('archivoDOA').disabled = this.checked"> N/A</label>
                             <input type="file" id="archivoDOA" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
@@ -608,7 +611,7 @@
 
 <!-- Cargar tu app.js DESPUÉS para que ya pueda usar Socket.io -->
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/app.js?v=20261219"></script>
+<script src="js/app.js?v=20261223"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>

@@ -14,10 +14,10 @@
 .dua-heading h1 { margin: 0; color: var(--text-color); font-size: clamp(1.5rem, 3vw, 2rem); }
 .dua-heading p { margin: 7px 0 0; color: var(--text-muted); }
 .dua-card { background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; box-shadow: 0 8px 26px rgba(15, 23, 42, .05); }
-.dua-quick-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; background: linear-gradient(120deg, var(--primary-color), #3155a5); color: #fff; }
+.dua-quick-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; background: linear-gradient(120deg, var(--primary-color), var(--primary-hover)); color: #fff; }
 .dua-quick-card h2 { margin: 0 0 5px; font-size: 1.1rem; }
 .dua-quick-card p { margin: 0; opacity: .85; }
-.dua-quick-card .dua-button { background: #fff; color: var(--primary-color); white-space: nowrap; }
+.dua-quick-card .dua-button { background: var(--bg-color); color: var(--primary-color); white-space: nowrap; }
 .dua-list-title { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 .dua-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 99px; background: var(--panel-bg); color: var(--text-muted); font-size: .8rem; }
 .dua-expediente-list { display: grid; gap: 10px; }

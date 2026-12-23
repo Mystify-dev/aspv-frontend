@@ -133,6 +133,19 @@ function formatearFechaDDMMYYYY(fecha) {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
+function construirLinkDUA(exp) {
+    const params = new URLSearchParams({
+        id: String(exp.AjusteID ?? exp.ajusteId ?? exp.id ?? ''),
+        folio: obtenerFolioReal(exp),
+        fecha: exp.FechaOcurrencia || exp.fechaOcurrencia || '',
+        ciudad: exp.Lugar || exp.lugar || '',
+        compania: exp.Seguro || exp.seguro || '',
+        asegurado: exp.nombre_asegurado || exp.NombreAsegurado || exp.nombreAsegurado || '',
+        ajustador: exp.AjustadorNombre || exp.ajustadorNombre || nombreUsuario || ''
+    });
+    return `dua.html?${params.toString()}`;
+}
+
 // Conversión automática a MAYÚSCULAS en inputs de texto de siniestros
 ['numSiniestro', 'nombreAsegurado', 'municipio', 'poliza', 'relatoriaSiniestro'].forEach(id => {
     const el = document.getElementById(id);
@@ -147,6 +160,29 @@ function formatearFechaDDMMYYYY(fecha) {
 });
 
 let expedienteActualId = null;
+
+function abrirDUAActual() {
+    const seleccion = typeof expedienteEditandoActual !== 'undefined' ? expedienteEditandoActual : null;
+    const ajusteActivo = expedienteActualId || seleccion?.ajusteId;
+    if (!ajusteActivo) {
+        window.location.href = 'dua.html';
+        return;
+    }
+    const info = seleccion && String(seleccion.ajusteId) === String(ajusteActivo) ? seleccion.info || {} : {};
+    const esExpedienteEnCaptura = Boolean(expedienteActualId);
+    const params = new URLSearchParams({
+        id: String(ajusteActivo),
+        folio: esExpedienteEnCaptura ? document.getElementById('numSiniestro')?.value || '' : info.folioAseguradora || info.FolioAseguradora || '',
+        fecha: esExpedienteEnCaptura ? document.getElementById('fechaAccidente')?.value || '' : info.fechaOcurrencia || info.FechaOcurrencia || '',
+        ciudad: esExpedienteEnCaptura ? [document.getElementById('municipio')?.value, document.getElementById('estadoLugar')?.value].filter(Boolean).join(', ') : info.lugar || info.Lugar || '',
+        compania: esExpedienteEnCaptura ? document.getElementById('aseguradora')?.value || '' : info.seguro || info.Seguro || '',
+        asegurado: esExpedienteEnCaptura ? document.getElementById('nombreAsegurado')?.value || '' : info.nombre_asegurado || info.nombreAsegurado || info.NombreAsegurado || '',
+        ajustador: info.ajustadorNombre || info.AjustadorNombre || nombreUsuario || ''
+    });
+    window.location.href = `dua.html?${params.toString()}`;
+}
+
+document.getElementById('btnLlenarDUA')?.addEventListener('click', abrirDUAActual);
 
 document.getElementById('formExpediente').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -311,6 +347,7 @@ async function cargarTablaExpedientes() {
             misExpedientes.forEach((exp, index) => {
                 const folioReal = obtenerFolioReal(exp);
                 const folioRealEsc = folioReal.replace(/'/g, "\\'");
+                const linkDUA = construirLinkDUA(exp);
 
                 const fechaOcurrencia = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
                 const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
@@ -330,9 +367,12 @@ async function cargarTablaExpedientes() {
                             </span>
                         </td>
                         <td style="padding: 15px 10px;">
-                            <button onclick="folioVisualApp = '${folioRealEsc}'; verDetalle(${exp.AjusteID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 0.85em;">
-                                Ver detalle
-                            </button>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                                <button onclick="folioVisualApp = '${folioRealEsc}'; verDetalle(${exp.AjusteID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 0.85em;">
+                                    Ver detalle
+                                </button>
+                                <a href="${linkDUA}" class="dua-compact-action dua-row-action"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</a>
+                            </div>
                         </td>
                     </tr>
                 `;
