@@ -350,10 +350,16 @@ function cargarTablaPagos() {
         let totalQuincena = 0;
         listaConcluidos.forEach(exp => { totalQuincena += calcularPagoSiniestro(exp); });
 
-        const ajObj = baseUsuarios.find(u => u.Nombre === ajustador);
+        const ajObj = baseUsuarios.find(u => String(u.UsuarioID) === String(lista[0]?.AjustadorID))
+            || baseUsuarios.find(u => u.Nombre === ajustador);
         const cLocal = ajObj ? (parseFloat(ajObj.CostoLocal) || 230) : 230;
         const cForaneo = ajObj ? (parseFloat(ajObj.CostoForaneo) || 230) : 230;
         const cKm = ajObj ? (parseFloat(ajObj.CostoKm) || 3) : 3;
+        const botonExportarAjustador = ajObj
+            ? `<button type="button" onclick="exportarExcelAjustador(${Number(ajObj.UsuarioID)}, this)" style="background-color: #2ecc71; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; font-size: 0.8em; white-space: nowrap;">
+                    <i data-lucide=file-spreadsheet aria-hidden=true></i> Exportar Excel
+               </button>`
+            : '';
 
         let htmlTabla = `
             <div class="bloque-ajustador detalle-expedientes-ajustador">
@@ -370,6 +376,7 @@ function cargarTablaPagos() {
                         <span class="resumen-nomina-total">
                             <i data-lucide=wallet aria-hidden=true></i> Comisiones: <strong style="color: #2ecc71; font-size: 1.15em;">${fmtMXN(totalQuincena)}</strong>
                         </span>
+                        ${botonExportarAjustador}
                     </div>
                 </div>
                 <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 10px;">
@@ -712,6 +719,57 @@ async function exportarExcel() {
         }
     } catch (error) {
         mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error al descargar.", "error");
+    }
+}
+
+async function exportarExcelAjustador(idAjustador, boton) {
+    const textoOriginal = boton?.innerHTML;
+    if (boton) {
+        boton.disabled = true;
+        boton.style.opacity = '0.7';
+        boton.innerHTML = '<i data-lucide=loader-circle aria-hidden=true></i> Generando...';
+        window.refreshIcons?.(boton);
+    }
+
+    try {
+        const params = new URLSearchParams({
+            mes: document.getElementById('filtroMes').value,
+            quincena: document.getElementById('filtroQuincena').value,
+            busqueda: document.getElementById('buscadorPagos').value.trim(),
+            estado: document.getElementById('filtroEstadoPagos').value
+        });
+        const res = await authFetch(`https://api.aspv.com.mx/api/exportar-excel/ajustador/${encodeURIComponent(idAjustador)}/pagos?${params.toString()}`);
+
+        if (!res.ok) {
+            mostrarToast('Error en el servidor al generar el Excel del ajustador.', 'error');
+            return;
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const nombreAjustador = baseUsuarios.find(u => String(u.UsuarioID) === String(idAjustador))?.Nombre || 'Ajustador';
+        const nombreArchivo = nombreAjustador
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9_-]+/g, '_')
+            .replace(/^_+|_+$/g, '');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Pago_${nombreArchivo || 'Ajustador'}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        mostrarToast('Excel individual descargado exitosamente.', 'success');
+    } catch (error) {
+        mostrarToast('Error al descargar el Excel del ajustador.', 'error');
+    } finally {
+        if (boton) {
+            boton.disabled = false;
+            boton.style.opacity = '1';
+            boton.innerHTML = textoOriginal;
+            window.refreshIcons?.(boton);
+        }
     }
 }
 
