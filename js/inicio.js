@@ -71,7 +71,6 @@ function construirModulosPermitidos() {
         { id: 'pagos', href: 'pagos.html', titulo: 'Panel de Pagos', descripcion: 'Consulta comisiones, expedientes y tarifas del equipo.', icono: 'wallet' },
         { id: 'cobranza', href: 'cobranza.html', titulo: 'Cobranza y Facturación', descripcion: 'Da seguimiento a cobros y facturación operativa.', icono: 'file-text' },
         { id: 'ajustador', href: 'index.html', titulo: 'Mis Expedientes', descripcion: 'Gestiona tus siniestros y actualiza la información.', icono: 'folder' },
-        { id: 'dua', href: 'dua.html', titulo: 'DUA Digital', descripcion: 'Completa la declaración del accidente y sus firmas.', icono: 'file-signature' },
         { id: 'muro', href: 'muro.html', titulo: 'Muro Global', descripcion: 'Comparte y consulta novedades del equipo.', icono: 'globe' },
         { id: 'calendario', href: 'calendario.html', titulo: 'Calendario', descripcion: 'Organiza eventos, recordatorios y actividades.', icono: 'calendar-days' },
         { id: 'admin', href: 'admin.html', titulo: 'Gerencia y Usuarios', descripcion: 'Administra personal, accesos y operación.', icono: 'settings' },
@@ -84,7 +83,6 @@ function construirModulosPermitidos() {
         if (modulo.id === 'pagos') return esAdmin || esPagos;
         if (modulo.id === 'cobranza') return accesoCobranza;
         if (modulo.id === 'ajustador') return puedeMostrarAjustador;
-        if (modulo.id === 'dua') return puedeMostrarAjustador;
         if (modulo.id === 'calendario') return esAdmin || esAnalista || esPagos || esAjustador;
         if (modulo.id === 'admin') return esAdmin;
         if (modulo.id === 'rastreo') return accesoRastreo;
@@ -99,7 +97,6 @@ function aplicarNavegacion(modulos) {
         pagos: 'btnPagos',
         cobranza: 'btnCobranza',
         ajustador: 'btnAjustador',
-        dua: 'btnDUA',
         muro: 'btnMuro',
         calendario: 'btnCalendario',
         admin: 'btnAdmin',

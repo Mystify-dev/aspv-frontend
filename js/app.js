@@ -135,6 +135,7 @@ function formatearFechaDDMMYYYY(fecha) {
 
 function construirLinkDUA(exp) {
     const params = new URLSearchParams({
+        embed: '1',
         id: String(exp.AjusteID ?? exp.ajusteId ?? exp.id ?? ''),
         folio: obtenerFolioReal(exp),
         fecha: exp.FechaOcurrencia || exp.fechaOcurrencia || '',
@@ -145,6 +146,73 @@ function construirLinkDUA(exp) {
     });
     return `dua.html?${params.toString()}`;
 }
+
+function abrirDUAModal(url = 'dua.html?embed=1') {
+    const modal = document.getElementById('modalDUA');
+    const iframe = document.getElementById('iframeDUA');
+    if (!modal || !iframe) {
+        window.location.href = url;
+        return;
+    }
+    window.duaFocusBeforeModal = document.activeElement;
+    const destino = new URL(url, window.location.href);
+    destino.searchParams.set('embed', '1');
+    iframe.src = destino.href;
+    modal.hidden = false;
+    document.body.classList.add('dua-modal-open');
+    window.refreshIcons?.(modal);
+    document.getElementById('cerrarModalDUA')?.focus();
+}
+
+function cerrarDUAModalAhora() {
+    const modal = document.getElementById('modalDUA');
+    const iframe = document.getElementById('iframeDUA');
+    if (iframe) iframe.src = 'about:blank';
+    if (modal) modal.hidden = true;
+    document.body.classList.remove('dua-modal-open');
+    window.duaFocusBeforeModal?.focus?.();
+    window.duaFocusBeforeModal = null;
+}
+
+function solicitarCerrarDUAModal() {
+    const iframe = document.getElementById('iframeDUA');
+    if (!iframe?.contentWindow || !iframe.src || iframe.src === 'about:blank') {
+        cerrarDUAModalAhora();
+        return;
+    }
+    let terminado = false;
+    const cerrar = () => {
+        if (terminado) return;
+        terminado = true;
+        clearTimeout(timeout);
+        window.removeEventListener('message', recibirConfirmacion);
+        cerrarDUAModalAhora();
+    };
+    const recibirConfirmacion = event => {
+        if (event.source === iframe.contentWindow && event.origin === window.location.origin && event.data?.type === 'dua:draft-flushed') cerrar();
+    };
+    const timeout = setTimeout(cerrar, 1800);
+    window.addEventListener('message', recibirConfirmacion);
+    try {
+        iframe.contentWindow.postMessage({ type: 'dua:flush-draft' }, window.location.origin);
+    } catch (error) {
+        cerrar();
+    }
+}
+
+window.abrirDUAModal = abrirDUAModal;
+document.getElementById('cerrarModalDUA')?.addEventListener('click', solicitarCerrarDUAModal);
+document.getElementById('modalDUA')?.addEventListener('click', event => {
+    if (event.target.id === 'modalDUA') solicitarCerrarDUAModal();
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !document.getElementById('modalDUA')?.hidden) solicitarCerrarDUAModal();
+});
+window.addEventListener('message', event => {
+    if (event.source === document.getElementById('iframeDUA')?.contentWindow &&
+        event.origin === window.location.origin &&
+        event.data?.type === 'dua:request-close') solicitarCerrarDUAModal();
+});
 
 // Conversión automática a MAYÚSCULAS en inputs de texto de siniestros
 ['numSiniestro', 'nombreAsegurado', 'municipio', 'poliza', 'relatoriaSiniestro'].forEach(id => {
@@ -165,12 +233,13 @@ function abrirDUAActual() {
     const seleccion = typeof expedienteEditandoActual !== 'undefined' ? expedienteEditandoActual : null;
     const ajusteActivo = expedienteActualId || seleccion?.ajusteId;
     if (!ajusteActivo) {
-        window.location.href = 'dua.html';
+        abrirDUAModal('dua.html?embed=1');
         return;
     }
     const info = seleccion && String(seleccion.ajusteId) === String(ajusteActivo) ? seleccion.info || {} : {};
     const esExpedienteEnCaptura = Boolean(expedienteActualId);
     const params = new URLSearchParams({
+        embed: '1',
         id: String(ajusteActivo),
         folio: esExpedienteEnCaptura ? document.getElementById('numSiniestro')?.value || '' : info.folioAseguradora || info.FolioAseguradora || '',
         fecha: esExpedienteEnCaptura ? document.getElementById('fechaAccidente')?.value || '' : info.fechaOcurrencia || info.FechaOcurrencia || '',
@@ -179,10 +248,16 @@ function abrirDUAActual() {
         asegurado: esExpedienteEnCaptura ? document.getElementById('nombreAsegurado')?.value || '' : info.nombre_asegurado || info.nombreAsegurado || info.NombreAsegurado || '',
         ajustador: info.ajustadorNombre || info.AjustadorNombre || nombreUsuario || ''
     });
-    window.location.href = `dua.html?${params.toString()}`;
+    abrirDUAModal(`dua.html?${params.toString()}`);
 }
 
 document.getElementById('btnLlenarDUA')?.addEventListener('click', abrirDUAActual);
+document.getElementById('tablaExpedientes')?.addEventListener('click', event => {
+    const action = event.target.closest('[data-dua-url]');
+    if (!action) return;
+    event.preventDefault();
+    abrirDUAModal(action.dataset.duaUrl);
+});
 
 document.getElementById('formExpediente').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -371,7 +446,7 @@ async function cargarTablaExpedientes() {
                                 <button onclick="folioVisualApp = '${folioRealEsc}'; verDetalle(${exp.AjusteID})" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 0.85em;">
                                     Ver detalle
                                 </button>
-                                <a href="${linkDUA}" class="dua-compact-action dua-row-action"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</a>
+                                <button type="button" class="dua-compact-action dua-row-action" data-dua-url="${linkDUA}"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</button>
                             </div>
                         </td>
                     </tr>

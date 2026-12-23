@@ -69,6 +69,73 @@ a:has([data-lucide]) {
     gap: 0.4rem !important;
 }
 
+#navMenu a.active {
+    color: var(--primary-color) !important;
+    font-weight: bold !important;
+}
+
+.dua-overlay-host[hidden] {
+    display: none !important;
+}
+
+.dua-overlay-host {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: grid;
+    place-items: center;
+    padding: 2vh 2vw;
+    background: rgba(15, 23, 42, .72);
+}
+
+.dua-modal-window {
+    width: min(1600px, 98vw);
+    height: min(960px, 96vh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--bg-color);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
+}
+
+.dua-modal-header {
+    flex: 0 0 auto;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-color);
+}
+
+.dua-modal-header h2 {
+    margin: 0;
+    color: var(--text-color);
+    font-size: 1rem;
+}
+
+.dua-modal-close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+.dua-modal-window iframe {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: var(--panel-bg);
+}
+
 .lucide-search-wrap {
     position: relative;
     min-width: 0;
@@ -1197,6 +1264,18 @@ div[id^="modal"] .card {
 }
 
 @media (max-width: 640px) {
+    .dua-overlay-host {
+        padding: 0;
+    }
+
+    .dua-modal-window {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        border: 0;
+        border-radius: 0;
+    }
+
     .topbar {
         padding: 10px 12px;
     }

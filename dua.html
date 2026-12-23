@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - DUA Digital</title>
-    <link rel="stylesheet" href="css/style.css?v=20261223">
-    <link rel="stylesheet" href="css/dua.css?v=20261223">
+    <link rel="stylesheet" href="css/style.css?v=20261223b">
+    <link rel="stylesheet" href="css/dua.css?v=20261223b">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1">
     <script src="vendor/lucide.min.js?v=20261219"></script>
     <script src="js/icons.js?v=20261219"></script>
@@ -23,7 +23,6 @@
         <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
         <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
         <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
-        <a href="dua.html" id="btnDUA" style="display: none; color: var(--primary-color); text-decoration: none; font-weight: bold;"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</a>
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar aria-hidden=true></i> Calendario</a>
         <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
@@ -50,7 +49,6 @@
             } else if (rolActualDUA === 'Ajustador') {
                 ['btnAjustador', 'btnCalendario'].forEach(mostrarMenuDUA);
             }
-            if (window.duaCanWork) mostrarMenuDUA('btnDUA');
             if (!rolActualDUA) window.location.href = 'login.html';
             const paginaActualDUA = window.location.pathname.split('/').pop() || 'dua.html';
             document.querySelectorAll('#navMenu a').forEach(enlace => {
@@ -175,6 +173,6 @@
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script src="js/dua-header.js?v=20261223"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
-<script src="js/dua.js?v=20261223"></script>
+<script src="js/dua.js?v=20261223b"></script>
 </body>
 </html>

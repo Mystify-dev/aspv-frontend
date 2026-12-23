@@ -1,4 +1,8 @@
 .dua-main { min-height: 0; overflow: hidden; }
+.dua-embedded .sidebar,
+.dua-embedded .topbar { display: none !important; }
+.dua-embedded .dua-main { width: 100%; max-width: 100%; height: 100vh; min-height: 0; }
+.dua-embedded .dua-page-content { width: 100%; height: 100%; padding: 18px clamp(12px, 2vw, 28px) 28px; }
 .dua-main > .topbar { flex: 0 0 auto; }
 .dua-main .user-profile { margin-left: auto; }
 .dua-home-link { color: var(--primary-color); text-decoration: none; font-weight: 700; }

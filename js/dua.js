@@ -1,6 +1,8 @@
 (() => {
     'use strict';
 
+    const embeddedMode = new URLSearchParams(location.search).get('embed') === '1';
+    if (embeddedMode) document.body.classList.add('dua-embedded');
     const API = 'https://api.aspv.com.mx/api';
     const USER_ID = localStorage.getItem('aspv_id') || '';
     const USER_NAME = localStorage.getItem('aspv_nombre') || '';
@@ -108,7 +110,7 @@
         estimates: ESTIMATES.map(item => ({ ...item, aplica: '', importe: '', numero: '' })),
         signatures: { conductorA: [], conductorB: [], responsable: [], ajustador: [] }
     });
-    const state = { expedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null };
+    const state = { expedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null, loaded: false, pendingFlush: false };
     const listRoot = $('#dua-list-view');
     const formRoot = $('#dua-form-view');
 
@@ -134,6 +136,33 @@
     }
 
     function draftKey(id = state.id) { return `aspv_dua_draft_${id}`; }
+    function flushDraftToParent() {
+        clearTimeout(state.saveTimer);
+        if (state.signatureIndex !== null && state.signatureCanvas) {
+            try {
+                const signer = SIGNERS[state.signatureIndex];
+                const strokes = state.signatureCanvas.getStrokes();
+                if (signer && signatureHasData(strokes)) state.data.signatures[signer.key] = strokes;
+            } catch {}
+        }
+        if (state.id) {
+            try { localStorage.setItem(draftKey(), JSON.stringify(state.data)); } catch {}
+        }
+        window.parent.postMessage({ type: 'dua:draft-flushed' }, location.origin);
+    }
+    if (embeddedMode) {
+        window.addEventListener('message', event => {
+            if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== 'dua:flush-draft') return;
+            if (state.id && !state.loaded) {
+                state.pendingFlush = true;
+                return;
+            }
+            flushDraftToParent();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') window.parent.postMessage({ type: 'dua:request-close' }, location.origin);
+        });
+    }
     function isActive(item) {
         return !['concluido', 'finalizado', 'cancelado', 'cerrado'].includes(
             firstValue(item, 'Estado', 'estado').toLocaleLowerCase('es-MX')
@@ -286,6 +315,8 @@
 
     async function openForm(item) {
         state.id = expedienteId(item);
+        state.loaded = false;
+        state.pendingFlush = false;
         state.folio = firstValue(item, 'FolioAseguradora', 'folioAseguradora', 'folio');
         const formUrl = new URL(window.location.href);
         formUrl.search = new URLSearchParams({
@@ -335,7 +366,9 @@
         try { saved = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch { /* borrador corrupto */ }
         state.data = mergeData(base, saved);
         state.folio = state.data.vehicles.A.folio || state.folio;
+        state.loaded = true;
         renderForm();
+        if (state.pendingFlush) flushDraftToParent();
     }
 
     function inputField(label, key, value, options = {}) {

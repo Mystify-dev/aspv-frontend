@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Gestión de Siniestros</title>
-    <link rel="stylesheet" href="css/style.css?v=20261223">
+    <link rel="stylesheet" href="css/style.css?v=20261223b">
     <link rel="icon" type="image/jpeg" href="assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="assets/img/LogoASPV.jpg?v=1" />
     <script src="vendor/lucide.min.js?v=20261219"></script>
     <script src="js/icons.js?v=20261219"></script>
+    <script defer src="js/sidebar-active.js?v=20261223"></script>
 </head>
 <body>
 
@@ -26,7 +27,6 @@
         <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
         <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
         <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
-        <a href="dua.html" id="btnDUA" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</a>
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar aria-hidden=true></i> Calendario</a>
         <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
@@ -71,10 +71,8 @@
                 if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Ajustador') {
                 mostrarMenu('btnAjustador');
-                mostrarMenu('btnDUA');
                 mostrarMenu('btnCalendario');
             }
-            if (esAjustadorActual && ['SuperAdmin', 'Admin', 'Analista', 'Analista de Pagos'].includes(rolActual)) mostrarMenu('btnDUA');
 
             // Resalta en azul la página actual automáticamente
             const urlActual = window.location.pathname.split('/').pop() || 'index.html';
@@ -546,6 +544,16 @@
     </div>
 </div>
 
+<div id="modalDUA" class="dua-overlay-host" hidden role="dialog" aria-modal="true" aria-labelledby="modalDUATitle">
+    <section class="dua-modal-window">
+        <header class="dua-modal-header">
+            <h2 id="modalDUATitle"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</h2>
+            <button type="button" id="cerrarModalDUA" class="dua-modal-close" aria-label="Cerrar DUA Digital"><i data-lucide=x aria-hidden=true></i></button>
+        </header>
+        <iframe id="iframeDUA" title="Formulario DUA Digital" loading="eager"></iframe>
+    </section>
+</div>
+
 <script>
     document.addEventListener("DOMContentLoaded", () => {
         const campana = document.getElementById('contenedorCampana');
@@ -611,7 +619,7 @@
 
 <!-- Cargar tu app.js DESPUÉS para que ya pueda usar Socket.io -->
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/app.js?v=20261223"></script>
+<script src="js/app.js?v=20261223b"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>
