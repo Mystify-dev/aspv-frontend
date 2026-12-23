@@ -26,6 +26,7 @@
         <a href="pagos.html" id="btnPagos" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=wallet aria-hidden=true></i> Panel de Pagos</a>
         <a href="cobranza.html" id="btnCobranza" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-text aria-hidden=true></i> Cobranza y Facturación</a>
         <a href="index.html" id="btnAjustador" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=folder aria-hidden=true></i> Mis Expedientes</a>
+        <a href="dua.html" id="btnDUA" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=file-signature aria-hidden=true></i> DUA Digital</a>
         <a href="muro.html" id="btnMuro" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=globe aria-hidden=true></i> Muro Global</a>
         <a href="calendario.html" id="btnCalendario" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=calendar aria-hidden=true></i> Calendario</a>
         <a href="admin.html" id="btnAdmin" style="display: none; color: var(--text-color); text-decoration: none;"><i data-lucide=settings aria-hidden=true></i> Gerencia y Usuarios</a>
@@ -70,8 +71,10 @@
                 if (esAjustadorActual) mostrarMenu('btnAjustador');
             } else if (rolActual === 'Ajustador') {
                 mostrarMenu('btnAjustador');
+                mostrarMenu('btnDUA');
                 mostrarMenu('btnCalendario');
             }
+            if (esAjustadorActual && ['SuperAdmin', 'Admin', 'Analista', 'Analista de Pagos'].includes(rolActual)) mostrarMenu('btnDUA');
 
             // Resalta en azul la página actual automáticamente
             const urlActual = window.location.pathname.split('/').pop() || 'index.html';
