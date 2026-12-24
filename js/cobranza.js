@@ -205,7 +205,7 @@ function normalizarRegistroCobranza(r) {
         ajustador: (r.ajustador_cobranza ?? r.AjustadorCobranza ?? r.AjustadorNombre ?? r.ajustador_nombre ?? r.Ajustador ?? r.ajustador ?? '').toString().trim().toUpperCase(),
         analista: (r.Analista ?? r.analista_compania ?? r.analista ?? '').toUpperCase(),
         sipac: (r.Sipac ?? r.SIPAC ?? r.sipac ?? '').toUpperCase(),
-        estatus: (r.Estatus ?? r.estatus ?? 'PENDIENTE').toUpperCase(),
+        estatus: String(r.Estatus ?? r.estatus ?? 'PENDIENTE').trim().toUpperCase().replace(/_/g, ' '),
         fechaPago: r.FechaPago ?? r.fecha_pago ?? r.fechaPago ?? '',
         numeroTransaccion: (r.NumeroTransaccion ?? r.numero_transaccion ?? r.transaccion ?? '').toUpperCase(),
         complemento: (r.Complemento ?? r.complemento ?? '').toUpperCase(),
@@ -686,13 +686,21 @@ function toggleAgruparPorAjustador() {
     renderizarTablaCobranza(cobranzaFiltrada);
 }
 
+function obtenerEstatusNormalizadoCobranza(item) {
+    return String(item?.estatus || '').trim().toUpperCase().replace(/_/g, ' ');
+}
+
 function actualizarKPIsCobranza(lista) {
-    const activas = lista.filter(r =>
-        !r.esPendienteFacturar && !['CANCELADO', 'POR FACTURAR', 'POR_FACTURAR'].includes(r.estatus)
+    const activas = lista.filter(item => {
+        const estatus = obtenerEstatusNormalizadoCobranza(item);
+        return !item.esPendienteFacturar &&
+            !['POR FACTURAR', 'CANCELADO', 'CANCELADA'].includes(estatus);
+    });
+    const pagadas = lista.filter(item => obtenerEstatusNormalizadoCobranza(item) === 'PAGADO');
+    const pendientes = lista.filter(item => obtenerEstatusNormalizadoCobranza(item) === 'PENDIENTE');
+    const incidencias = lista.filter(item =>
+        ['PENALIZACION', 'CANCELADO', 'CANCELADA'].includes(obtenerEstatusNormalizadoCobranza(item))
     );
-    const pagadas = lista.filter(r => r.estatus === 'PAGADO');
-    const pendientes = lista.filter(r => r.estatus === 'PENDIENTE');
-    const incidencias = lista.filter(r => r.estatus === 'PENALIZACION' || r.estatus === 'CANCELADO');
 
     const sum = (arr) => arr.reduce((acc, r) => acc + (Number(r.total) || 0), 0);
 
