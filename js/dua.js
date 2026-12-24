@@ -488,7 +488,7 @@
                 ${signed ? `<button class="dua-button secondary" type="button" data-clear-sign="${esc(signer.key)}">Borrar</button>` : ''}</div></section>`;
             }).join('')}
             <div class="dua-alert" id="dua-pdf-alert" hidden>Captura las firmas requeridas antes de generar la versión final.</div>
-            <div class="dua-signature-actions"><button type="button" class="dua-button" id="dua-download-pdf"><i data-lucide=download aria-hidden=true></i> Generar y descargar PDF</button>
+            <div class="dua-signature-actions"><button type="button" class="dua-button" id="dua-download-pdf"><i data-lucide=download aria-hidden=true></i> Generar, adjuntar y descargar PDF</button>
             <button type="button" class="dua-button secondary" id="dua-print-pdf"><i data-lucide=printer aria-hidden=true></i> Imprimir PDF</button>
             <button type="button" class="dua-button secondary" id="dua-attach-pdf"><i data-lucide=paperclip aria-hidden=true></i> Adjuntar DUA al expediente</button></div>`;
     }
@@ -790,24 +790,35 @@
         button.disabled = true; button.textContent = 'Preparando PDF…';
         try {
             const blob = await renderPdfBlob();
-            if (action === 'attach') {
-                const formData = new FormData();
-                formData.append('expedienteId', String(state.id));
-                formData.append('tipoDocumento', 'DOA');
-                formData.append('noAplica', 'false');
-                formData.append('dispositivoCliente', 'ASPV Web · DUA Digital');
-                formData.append('archivo', new File([blob], pdfFilename(), { type: 'application/pdf' }));
-                const response = await authFetch('/documentos', { method: 'POST', body: formData });
-                const result = await response.json().catch(() => ({}));
-                if (!response.ok || result.exito === false) throw new Error(result.mensaje || result.error || `No se pudo adjuntar el PDF (${response.status}).`);
-                toast('DUA adjunta al expediente.', 'success');
-            } else {
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url; link.download = pdfFilename(); link.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                toast('PDF DUA generado y descargado.', 'success');
+            if (!state.id) throw new Error('Selecciona un expediente para adjuntar el DUA Digital.');
+
+            const formData = new FormData();
+            formData.append('expedienteId', String(state.id));
+            formData.append('tipoDocumento', 'DOA');
+            formData.append('noAplica', 'false');
+            formData.append('reemplazar', 'true');
+            formData.append('dispositivoCliente', 'ASPV Web · DUA Digital');
+            formData.append('archivo', new File([blob], pdfFilename(), { type: 'application/pdf' }));
+            const response = await authFetch('/documentos', { method: 'POST', body: formData });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.exito === false) throw new Error(result.mensaje || result.error || `No se pudo adjuntar el PDF (${response.status}).`);
+
+            if (embeddedMode) {
+                window.parent.postMessage(
+                    { type: 'dua:document-attached', ajusteId: String(state.id) },
+                    location.origin
+                );
             }
+            if (action === 'attach') {
+                toast('DUA adjunta al expediente.', 'success');
+                return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = pdfFilename(); link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            toast('PDF DUA adjunto al expediente y descargado.', 'success');
         } catch (error) { toast(error.message || 'No se pudo generar el PDF.', 'error'); }
         finally { button.disabled = false; button.innerHTML = original; window.refreshIcons?.(button); }
     }

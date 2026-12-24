@@ -269,9 +269,25 @@ document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !document.getElementById('modalDUA')?.hidden) solicitarCerrarDUAModal();
 });
 window.addEventListener('message', event => {
-    if (event.source === document.getElementById('iframeDUA')?.contentWindow &&
-        event.origin === window.location.origin &&
-        event.data?.type === 'dua:request-close') solicitarCerrarDUAModal();
+    const iframe = document.getElementById('iframeDUA');
+    if (event.source !== iframe?.contentWindow || event.origin !== window.location.origin) return;
+
+    if (event.data?.type === 'dua:document-attached') {
+        const ajusteId = event.data.ajusteId;
+        cargarTablaExpedientes();
+        cargarResumenDashboard();
+        const modalDetalle = document.getElementById('modalDetalle');
+        if (
+            ajusteId !== undefined &&
+            modalDetalle?.style.display === 'flex' &&
+            String(expedienteEditandoActual?.ajusteId) === String(ajusteId)
+        ) {
+            verDetalle(ajusteId);
+        }
+        return;
+    }
+
+    if (event.data?.type === 'dua:request-close') solicitarCerrarDUAModal();
 });
 
 // Conversión automática a MAYÚSCULAS en inputs de texto de siniestros
