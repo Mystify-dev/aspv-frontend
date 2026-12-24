@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASPV - Rastreo en Vivo</title>
-    <link rel="stylesheet" href="/css/style.css?v=20261223b">
+    <link rel="stylesheet" href="/css/style.css?v=20261224a">
     <link rel="icon" type="image/jpeg" href="/assets/img/LogoASPV.jpg?v=1" />
     <link rel="apple-touch-icon" href="/assets/img/LogoASPV.jpg?v=1" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -109,7 +109,7 @@
     </style>
     <script src="vendor/lucide.min.js?v=20261219"></script>
     <script src="js/icons.js?v=20261219"></script>
-    <script defer src="js/sidebar-active.js?v=20261223b"></script>
+    <script defer src="js/sidebar-active.js?v=20261224a"></script>
 </head>
 <body>
 
@@ -178,35 +178,6 @@
                 }
             });
 
-            document.addEventListener('DOMContentLoaded', () => {
-                const sidebar = document.querySelector('.sidebar');
-                const topbar = document.querySelector('.topbar');
-                if (!sidebar || !topbar || topbar.querySelector('.btn-menu-hamburguesa')) return;
-                const overlay = document.createElement('div');
-                overlay.className = 'sidebar-overlay';
-                overlay.setAttribute('aria-hidden', 'true');
-                document.body.appendChild(overlay);
-                const btnMenu = document.createElement('button');
-                btnMenu.type = 'button';
-                btnMenu.className = 'btn-menu-hamburguesa';
-                btnMenu.setAttribute('aria-label', 'Abrir menú');
-                btnMenu.setAttribute('aria-expanded', 'false');
-                btnMenu.innerHTML = '<i data-lucide=menu aria-hidden=true></i>';
-                topbar.insertBefore(btnMenu, topbar.firstChild);
-                const setMenuOpen = (isOpen) => {
-                    sidebar.classList.toggle('sidebar-open', isOpen);
-                    overlay.classList.toggle('active', isOpen);
-                    overlay.setAttribute('aria-hidden', String(!isOpen));
-                    btnMenu.setAttribute('aria-expanded', String(isOpen));
-                    btnMenu.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
-                };
-                const toggleMenu = () => setMenuOpen(!sidebar.classList.contains('sidebar-open'));
-                btnMenu.addEventListener('click', toggleMenu);
-                overlay.addEventListener('click', () => setMenuOpen(false));
-                window.addEventListener('resize', () => {
-                    if (window.innerWidth > 1024) setMenuOpen(false);
-                });
-            });
         </script>
 
         <div style="margin-top: 40px;">

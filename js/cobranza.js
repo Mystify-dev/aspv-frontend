@@ -687,7 +687,9 @@ function toggleAgruparPorAjustador() {
 }
 
 function actualizarKPIsCobranza(lista) {
-    const activas = lista.filter(r => r.estatus !== 'CANCELADO');
+    const activas = lista.filter(r =>
+        !r.esPendienteFacturar && !['CANCELADO', 'POR FACTURAR', 'POR_FACTURAR'].includes(r.estatus)
+    );
     const pagadas = lista.filter(r => r.estatus === 'PAGADO');
     const pendientes = lista.filter(r => r.estatus === 'PENDIENTE');
     const incidencias = lista.filter(r => r.estatus === 'PENALIZACION' || r.estatus === 'CANCELADO');

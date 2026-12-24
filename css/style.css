@@ -539,7 +539,7 @@ div[id^="modal"] .card {
 }
 
 .btn-menu-hamburguesa {
-    display: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     background: var(--panel-bg);
@@ -566,8 +566,24 @@ div[id^="modal"] .card {
 }
 
 @media (min-width: 1025px) {
-    .btn-menu-hamburguesa {
-        display: none !important;
+    .sidebar {
+        transition: width 0.25s ease, min-width 0.25s ease, max-width 0.25s ease,
+            flex-basis 0.25s ease, padding 0.25s ease, border-width 0.25s ease;
+    }
+
+    .sidebar-collapsed .sidebar {
+        flex: 0 0 0;
+        width: 0;
+        min-width: 0;
+        max-width: 0;
+        padding: 0;
+        border-width: 0;
+        overflow: hidden;
+    }
+
+    .sidebar-collapsed .main-content {
+        width: 100%;
+        min-width: 0;
     }
 
     .sidebar-overlay,
