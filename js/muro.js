@@ -16,6 +16,7 @@ const TIPOS_DOCUMENTOS_OFICIALES = [
     'RECUPERACION_DOCUMENTO_TRADICIONAL'
 ];
 const ETIQUETAS_DOCUMENTOS = {
+    DOA: 'DUA',
     INVENTARIO: 'Inventario',
     RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
     RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'

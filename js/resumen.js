@@ -27,6 +27,7 @@ const nombreUsuario = localStorage.getItem('aspv_nombre');
 const TIPOS_RECUPERACION_DOCUMENTO = ['RECUPERACION_DOCUMENTO_SIPAC', 'RECUPERACION_DOCUMENTO_TRADICIONAL'];
 const TIPOS_DOCUMENTOS_OFICIALES = ['DOA', 'ORD', 'PM', 'INVENTARIO', ...TIPOS_RECUPERACION_DOCUMENTO];
 const ETIQUETAS_DOCUMENTOS = {
+    DOA: 'DUA',
     INVENTARIO: 'Inventario',
     RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
     RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
@@ -148,19 +149,21 @@ async function cargarTablaAdmin() {
                     <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 20px;">
                         <colgroup>
                             <col style="width: 9%;">
-                            <col style="width: 17%;">
+                            <col style="width: 14%;">
+                            <col style="width: 10%;">
                             <col style="width: 12%;">
-                            <col style="width: 11%;">
-                            <col style="width: 7%;">
+                            <col style="width: 10%;">
+                            <col style="width: 6%;">
                             <col style="width: 9%;">
                             <col style="width: 10%;">
-                            <col style="width: 9%;">
-                            <col style="width: 16%;">
+                            <col style="width: 8%;">
+                            <col style="width: 12%;">
                         </colgroup>
                         <thead>
                         <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                             <th style="padding: 12px 10px;">Folio Siniestro</th>
                             <th style="padding: 12px 10px;">Asegurado</th>
+                            <th style="padding: 12px 10px;">Número de póliza</th>
                             <th style="padding: 12px 10px;">Lugar</th>
                             <th style="padding: 12px 10px;">Seguro</th>
                             <th style="padding: 12px 10px;">Kilometraje</th>
@@ -179,6 +182,7 @@ async function cargarTablaAdmin() {
 
                     const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
                     const asegurado = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
+                    const poliza = exp.Poliza || exp.poliza || exp.NumeroPoliza || '-';
                     let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
                     const lugar = exp.Lugar || 'N/A';
                     const seguro = exp.Seguro || 'N/A';
@@ -189,6 +193,7 @@ async function cargarTablaAdmin() {
                         <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                             <td style="padding: 12px 10px; font-weight: bold;">${folioReal}</td>
                             <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
+                            <td style="padding: 12px 10px;">${poliza || '-'}</td>
                             <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
                             <td style="padding: 12px 10px;">${seguro}</td>
                             <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
@@ -253,11 +258,13 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
             const montoFormateado = info.monto ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(info.monto) : '$0.00';
             const kmsFormateados = info.kilometros ? new Intl.NumberFormat('es-MX').format(info.kilometros) + ' km' : 'N/A';
             const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
+            const polizaDetalle = info.poliza || info.Poliza || info.NumeroPoliza || '-';
             const fechaAccidenteFmt = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
 
             htmlContenido += `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--panel-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Nombre del Asegurado</span><br><strong style="color: var(--text-color);">${aseguradoDetalle}</strong></div>
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Número de póliza</span><br><strong style="color: var(--text-color);">${polizaDetalle}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Fecha del Accidente</span><br><strong style="color: var(--text-color);">${fechaAccidenteFmt}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Lugar (Ciudad/Zona)</span><br><strong style="color: var(--text-color);">${info.lugar || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Tipo de Seguro</span><br><strong style="color: var(--text-color);">${info.seguro || 'N/A'}</strong></div>
@@ -345,7 +352,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                 } else {
                     htmlContenido += `
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px dashed #e74c3c; margin-bottom: 10px;">
-                            <strong style="color: #e74c3c; width: 50px;">${tipo}</strong>
+                            <strong style="color: #e74c3c; width: 50px;">${ETIQUETAS_DOCUMENTOS[tipo] || tipo}</strong>
                             <span style="color: #e74c3c; font-size: 0.85em; font-weight: bold; flex-grow: 1; text-align: right;">Faltante (Pendiente por el Ajustador)</span>
                         </div>
                     `;
@@ -502,7 +509,7 @@ async function generarReportePDF(ajusteId) {
         const filas = [];
         datosDocs.documentos.forEach(docInfo => {
             const estadoArchivo = docInfo.RutaArchivo === 'NO_REQUERIDO' ? 'Omitido (N/A)' : 'Entregado (En BD)';
-            filas.push([docInfo.TipoDocumento, estadoArchivo]);
+            filas.push([ETIQUETAS_DOCUMENTOS[docInfo.TipoDocumento] || docInfo.TipoDocumento, estadoArchivo]);
         });
 
         doc.autoTable({ startY: 85, head: [['Tipo de Documento', 'Estado de Entrega']], body: filas, headStyles: { fillColor: [26, 35, 126] }, theme: 'grid' });

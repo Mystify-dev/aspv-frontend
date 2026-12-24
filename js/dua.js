@@ -440,7 +440,7 @@
         }).join('');
         return `<h2 class="dua-section-title">Informe</h2><div class="dua-fields">
             ${choiceField('Entregamos / Recibimos', report.entregamosRecibimos, ['Entregamos', 'Recibimos'], 'report.entregamosRecibimos')}
-            ${choiceField('Volante de admisión', report.volanteAdmision, ['Sí', 'No'], 'report.volanteAdmision')}
+            ${choiceField('ODA', report.volanteAdmision, ['Sí', 'No'], 'report.volanteAdmision')}
             ${choiceField('Orden tradicional / SIPAC', report.orden, ['Tradicional', 'SIPAC'], 'report.orden')}
             ${choiceField('Aplicó deducible', report.deducible, ['DM', 'RC', 'DM y RC', 'No aplica'], 'report.deducible')}
             ${choiceField('Solicitó grúa', report.solicitoGrua, ['Sí', 'No'], 'report.solicitoGrua')}
@@ -715,7 +715,7 @@
             return `<tr><td>${esc(item.label)}</td><td class="check">${item.aplica === 'Sí' ? '☒' : '☐'}</td><td>${item.importe ? `$${esc(item.importe)}` : '—'}</td><td>${meta?.count ? safeText(item.numero) : ''}</td><td>${item.key === 'otro' ? safeText(data.report.otroEspecificar) : ''}</td></tr>`;
         }).join('');
         const reportRows = [
-            ['Entregamos / Recibimos', data.report.entregamosRecibimos], ['Volante de admisión', data.report.volanteAdmision],
+            ['Entregamos / Recibimos', data.report.entregamosRecibimos], ['ODA', data.report.volanteAdmision],
             ['Orden Tradicional / SIPAC', data.report.orden], ['Aplicó deducible (DM / RC)', data.report.deducible],
             ['Solicitó grúa', data.report.solicitoGrua], ['Vehículo en corralón', data.report.vehiculoCorralon],
             ['Recuperación y/o', data.report.recuperacion], ['Solicitó ambulancia', data.report.solicitoAmbulancia],
@@ -800,7 +800,7 @@
                 const response = await authFetch('/documentos', { method: 'POST', body: formData });
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || result.exito === false) throw new Error(result.mensaje || result.error || `No se pudo adjuntar el PDF (${response.status}).`);
-                toast('DUA adjunta al expediente como documento DOA.', 'success');
+                toast('DUA adjunta al expediente.', 'success');
             } else {
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');

@@ -52,7 +52,7 @@ function esDocumentoOficial(tipoDocumento) {
 
 function obtenerEtiquetaDocumento(tipoDocumento) {
     const etiquetas = {
-        DOA: 'DOA',
+        DOA: 'DUA',
         ORD: 'ORD',
         PM: 'PM',
         INVENTARIO: 'Inventario',
@@ -405,7 +405,7 @@ document.getElementById('formDocumentos').addEventListener('submit', async (e) =
     const archivoRecuperacion = document.getElementById('archivoRecuperacion').files[0]; const naRecuperacion = document.getElementById('naRecuperacion_main').checked;
     const tipoRecuperacion = document.getElementById('tipoRecuperacionDocumento_main').value;
 
-    if (!archivoDOA && !naDOA) return mostrarToast("Para DOA: Sube un archivo o marca N/A", "warning");
+    if (!archivoDOA && !naDOA) return mostrarToast("Para DUA: Sube un archivo o marca N/A", "warning");
     if (!archivoORD && !naORD) return mostrarToast("Para ORD: Sube un archivo o marca N/A", "warning");
     if (!archivoPM && !naPM) return mostrarToast("Para PM: Sube un archivo o marca N/A", "warning");
     if (!archivoInventario && !naInventario) return mostrarToast("Para Inventario: sube un archivo o marca N/A", "warning");
@@ -753,7 +753,7 @@ async function verDetalle(ajusteId) {
         }
 
         const documentosFaltantes = [
-            { id: 'DOA', etiqueta: 'DOA' },
+            { id: 'DOA', etiqueta: 'DUA' },
             { id: 'ORD', etiqueta: 'ORD' },
             { id: 'PM', etiqueta: 'PM' },
             { id: 'INVENTARIO', etiqueta: 'Inventario' }
@@ -783,7 +783,7 @@ async function verDetalle(ajusteId) {
 
 async function subirDesdeModal(ajusteId) {
     const campos = [
-        { id: 'DOA', etiqueta: 'DOA' },
+        { id: 'DOA', etiqueta: 'DUA' },
         { id: 'ORD', etiqueta: 'ORD' },
         { id: 'PM', etiqueta: 'PM' },
         { id: 'INVENTARIO', etiqueta: 'Inventario' },
@@ -983,7 +983,7 @@ async function enviarRespuestaAjustador(ajusteId) {
         const elORD = document.getElementById('modalORD'); const naORD = document.getElementById('naORD_modal') ? document.getElementById('naORD_modal').checked : false;
         const elPM = document.getElementById('modalPM'); const naPM = document.getElementById('naPM_modal') ? document.getElementById('naPM_modal').checked : false;
 
-        if (elDOA && !elDOA.files[0] && !naDOA) return mostrarToast("Falta DOA", "warning");
+        if (elDOA && !elDOA.files[0] && !naDOA) return mostrarToast("Falta DUA", "warning");
         if (elORD && !elORD.files[0] && !naORD) return mostrarToast("Falta ORD", "warning");
         if (elPM && !elPM.files[0] && !naPM) return mostrarToast("Falta PM", "warning");
 

@@ -136,10 +136,14 @@
                         const nombreFoto = `foto_${num}${ext || '.jpg'}`;
                         carpetaFotos.file(nombreFoto, blob);
                     } else {
-                        const tipoLimpio = sanitizarSegmento(doc.TipoDocumento || 'DOC', 'DOC').replace(/\s+/g, '_');
+                        const tipoOriginal = String(doc.TipoDocumento || 'DOC');
+                        const tipoLimpio = sanitizarSegmento(tipoOriginal === 'DOA' ? 'DUA' : tipoOriginal, 'DOC').replace(/\s+/g, '_');
                         const archivoOrig = rutaWeb.split('/').pop() || '';
                         const baseOrigSinExt = archivoOrig.replace(/\.[^.]+$/, '');
-                        const baseOrigLimpio = sanitizarSegmento(baseOrigSinExt, '').replace(/\s+/g, '_');
+                        const baseOrigEtiqueta = tipoOriginal === 'DOA'
+                            ? baseOrigSinExt.replace(/^DOA(?=_|-|$)/i, 'DUA')
+                            : baseOrigSinExt;
+                        const baseOrigLimpio = sanitizarSegmento(baseOrigEtiqueta, '').replace(/\s+/g, '_');
 
                         let nombreBase = baseOrigLimpio && !baseOrigLimpio.toLowerCase().startsWith(tipoLimpio.toLowerCase())
                             ? `${tipoLimpio}_${baseOrigLimpio}`

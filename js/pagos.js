@@ -30,6 +30,7 @@ const nombreUsuario = localStorage.getItem('aspv_nombre');
 const TIPOS_RECUPERACION_DOCUMENTO = ['RECUPERACION_DOCUMENTO_SIPAC', 'RECUPERACION_DOCUMENTO_TRADICIONAL'];
 const TIPOS_DOCUMENTOS_OFICIALES = ['DOA', 'ORD', 'PM', 'INVENTARIO', ...TIPOS_RECUPERACION_DOCUMENTO];
 const ETIQUETAS_DOCUMENTOS = {
+    DOA: 'DUA',
     INVENTARIO: 'Inventario',
     RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
     RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
@@ -389,19 +390,21 @@ function cargarTablaPagos() {
                 <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 10px;">
                     <colgroup>
                         <col style="width: 9%;">
-                        <col style="width: 17%;">
+                        <col style="width: 14%;">
+                        <col style="width: 10%;">
                         <col style="width: 12%;">
-                        <col style="width: 11%;">
-                        <col style="width: 7%;">
+                        <col style="width: 9%;">
+                        <col style="width: 6%;">
                         <col style="width: 9%;">
                         <col style="width: 10%;">
-                        <col style="width: 9%;">
-                        <col style="width: 16%;">
+                        <col style="width: 8%;">
+                        <col style="width: 13%;">
                     </colgroup>
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
                         <th style="padding: 12px 10px;">Folio Siniestro</th>
                         <th style="padding: 12px 10px;">Asegurado</th>
+                        <th style="padding: 12px 10px;">Número de póliza</th>
                         <th style="padding: 12px 10px;">Lugar</th>
                         <th style="padding: 12px 10px;">Cobertura</th>
                         <th style="padding: 12px 10px;">KM</th>
@@ -419,6 +422,7 @@ function cargarTablaPagos() {
             const folioRealEsc = folioReal.replace(/'/g, "\\'");
             const fechaMx = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
             const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
+            const polizaTxt = exp.Poliza || exp.poliza || exp.NumeroPoliza || '-';
             let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
 
             const pagoSiniestro = calcularPagoSiniestro(exp);
@@ -433,6 +437,7 @@ function cargarTablaPagos() {
                 <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                     <td style="padding: 12px 10px; font-weight: bold;">${folioReal}</td>
                     <td class="celda-texto-largo" style="padding: 12px 10px;" title="${aseguradoTxt}">${aseguradoTxt}</td>
+                    <td style="padding: 12px 10px;">${polizaTxt || '-'}</td>
                     <td class="celda-texto-largo" style="padding: 12px 10px;" title="${exp.Lugar || 'N/A'}">${exp.Lugar || 'N/A'}</td>
                     <td style="padding: 12px 10px;">${exp.TipoCobertura || 'Local'}</td>
                     <td style="padding: 12px 10px;">${colKm}</td>
@@ -580,11 +585,13 @@ async function abrirModalPagos(ajusteId, folioReal) {
             const comisionFmt = esConcluido ? fmtMXN(tarifaIndividual) : "$0.00 (Pendiente)";
 
             const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
+            const polizaDetalle = info.poliza || info.Poliza || info.NumeroPoliza || '-';
             const fechaAccidenteFmt = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
 
             htmlContenido += `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--panel-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Nombre del Asegurado</span><br><strong style="color: var(--text-color);">${aseguradoDetalle}</strong></div>
+                    <div><span style="font-size: 0.8em; color: var(--text-muted);">Número de póliza</span><br><strong style="color: var(--text-color);">${polizaDetalle}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Fecha del Accidente</span><br><strong style="color: var(--text-color);">${fechaAccidenteFmt}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Lugar (Municipio, Estado)</span><br><strong style="color: var(--text-color);">${info.lugar || 'N/A'}</strong></div>
                     <div><span style="font-size: 0.8em; color: var(--text-muted);">Tipo de Seguro</span><br><strong style="color: var(--text-color);">${info.seguro || 'N/A'}</strong></div>
