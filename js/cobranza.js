@@ -172,12 +172,27 @@ function obtenerFolioRealExp(exp) {
 }
 
 function normalizarRegistroCobranza(r) {
+    const folioSiniestro = r.Siniestro ??
+        r.siniestro ??
+        r.folio_siniestro ??
+        r.folioSiniestro ??
+        r.FolioSiniestro ??
+        r.siniestro_folio ??
+        r.SiniestroFolio ??
+        r.folio_aseguradora ??
+        r.FolioAseguradora ??
+        r.folio ??
+        r.Folio ??
+        r.SINIESTRO ??
+        '';
     return {
-        id: r.ID ?? r.CobranzaID ?? r.FacturaID ?? r.id,
+        id: r.ID ?? r.CobranzaFacturaID ?? r.cobranza_factura_id ??
+            r.CobranzaID ?? r.cobranza_id ?? r.FacturaID ??
+            r.factura_id ?? r.id_factura ?? r.id,
         clave: r.Clave ?? r.clave ?? r.CLAVE ?? '',
         fechaFactura: r.FechaFactura ?? r.fecha_factura ?? r.fechaFactura ?? '',
         compania: (r.Compania ?? r.compania ?? r.Seguro ?? r.COMPAÑÍA ?? '').toUpperCase(),
-        siniestro: (r.Siniestro ?? r.siniestro ?? r.folio_siniestro ?? r.FolioAseguradora ?? r.SINIESTRO ?? '').toUpperCase(),
+        siniestro: String(folioSiniestro ?? '').trim().toUpperCase(),
         ajusteId: r.AjusteID ?? r.siniestro_id ?? r.ajuste_id_vinculado ?? r.ajuste_id ?? r.ajusteId ?? null,
         ajustesIds: r.AjustesIDs ?? r.ajustes_ids ?? r.siniestros_ids ?? [],
         factura: String(r.Factura ?? r.factura ?? r.numero_factura ?? r.FACTURA ?? '').trim().toUpperCase(),
@@ -195,6 +210,7 @@ function normalizarRegistroCobranza(r) {
         numeroTransaccion: (r.NumeroTransaccion ?? r.numero_transaccion ?? r.transaccion ?? '').toUpperCase(),
         complemento: (r.Complemento ?? r.complemento ?? '').toUpperCase(),
         observaciones: r.Observaciones ?? r.observaciones ?? '',
+        esPendienteFacturar: Boolean(r.es_pendiente_facturar ?? r.esPendienteFacturar),
         evidenciaCompleta: r.EvidenciaCompleta ?? r.evidencia_completa ?? null,
         totalFotos: r.TotalFotos ?? r.total_fotos ?? null
     };
@@ -436,7 +452,7 @@ function obtenerIdsYFoliosFacturados() {
     const folios = new Set();
 
     baseCobranza.forEach(r => {
-        if (r.estatus === 'CANCELADO') return;
+        if (r.estatus === 'CANCELADO' || r.esPendienteFacturar) return;
         if (r.ajusteId !== null && r.ajusteId !== undefined && r.ajusteId !== '') {
             ids.add(String(r.ajusteId));
         }
@@ -724,7 +740,7 @@ function construirFilaCobranzaHTML(r) {
             <td>${r.complemento || '-'}</td>
             <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obtenerObservacionesCobranza(r)}</td>
             <td class="no-strike" style="text-align: center;">
-                ${r.id !== null && r.id !== undefined ? `
+                ${r.id !== null && r.id !== undefined && r.estatus !== 'CANCELADO' ? `
                     <button type="button" onclick="editarFactura('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.78em; margin-right: 4px;">
                         Editar
                     </button>
