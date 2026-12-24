@@ -177,8 +177,8 @@ function normalizarRegistroCobranza(r) {
         clave: r.Clave ?? r.clave ?? r.CLAVE ?? '',
         fechaFactura: r.FechaFactura ?? r.fecha_factura ?? r.fechaFactura ?? '',
         compania: (r.Compania ?? r.compania ?? r.Seguro ?? r.COMPAÑÍA ?? '').toUpperCase(),
-        siniestro: (r.Siniestro ?? r.siniestro ?? r.FolioAseguradora ?? r.SINIESTRO ?? '').toUpperCase(),
-        ajusteId: r.AjusteID ?? r.ajuste_id ?? r.ajusteId ?? null,
+        siniestro: (r.Siniestro ?? r.siniestro ?? r.folio_siniestro ?? r.FolioAseguradora ?? r.SINIESTRO ?? '').toUpperCase(),
+        ajusteId: r.AjusteID ?? r.siniestro_id ?? r.ajuste_id_vinculado ?? r.ajuste_id ?? r.ajusteId ?? null,
         ajustesIds: r.AjustesIDs ?? r.ajustes_ids ?? r.siniestros_ids ?? [],
         factura: String(r.Factura ?? r.factura ?? r.numero_factura ?? r.FACTURA ?? '').trim().toUpperCase(),
         folioFiscal: (r.FolioFiscal ?? r.folio_fiscal ?? r.UUID ?? r.uuid ?? '').toUpperCase(),
@@ -187,8 +187,8 @@ function normalizarRegistroCobranza(r) {
         iva: parseFloat(r.IVA ?? r.iva ?? 0) || 0,
         total: parseFloat(r.Total ?? r.total ?? 0) || 0,
         tramite: (r.Tramite ?? r.tramite ?? '').toUpperCase(),
-        ajustador: (r.AjustadorNombre ?? r.ajustador_nombre ?? r.Ajustador ?? r.ajustador ?? '').toString().trim().toUpperCase(),
-        analista: (r.Analista ?? r.analista ?? '').toUpperCase(),
+        ajustador: (r.ajustador_cobranza ?? r.AjustadorCobranza ?? r.AjustadorNombre ?? r.ajustador_nombre ?? r.Ajustador ?? r.ajustador ?? '').toString().trim().toUpperCase(),
+        analista: (r.Analista ?? r.analista_compania ?? r.analista ?? '').toUpperCase(),
         sipac: (r.Sipac ?? r.SIPAC ?? r.sipac ?? '').toUpperCase(),
         estatus: (r.Estatus ?? r.estatus ?? 'PENDIENTE').toUpperCase(),
         fechaPago: r.FechaPago ?? r.fecha_pago ?? r.fechaPago ?? '',
@@ -724,6 +724,11 @@ function construirFilaCobranzaHTML(r) {
             <td>${r.complemento || '-'}</td>
             <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obtenerObservacionesCobranza(r)}</td>
             <td class="no-strike" style="text-align: center;">
+                ${r.id !== null && r.id !== undefined ? `
+                    <button type="button" onclick="editarFactura('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.78em; margin-right: 4px;">
+                        Editar
+                    </button>
+                ` : ''}
                 <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
                     <i data-lucide=check-circle-2 aria-hidden=true></i> Conciliar
                 </button>
@@ -976,6 +981,24 @@ async function exportarExcelCobranza() {
 // MODAL 1: REGISTRAR FACTURA + LECTURA DE XML CFDI
 // ==========================================
 let fpFechaFactura = null;
+let facturaEnEdicion = null;
+
+function actualizarModoModalFactura(esEdicion) {
+    const titulo = document.getElementById('tituloModalFactura');
+    const boton = document.getElementById('btnGuardarFactura');
+    const selector = document.getElementById('seccionSeleccionSiniestrosFactura');
+    if (titulo) {
+        titulo.innerHTML = esEdicion
+            ? '<i data-lucide=receipt aria-hidden=true></i> Editar Factura'
+            : '<i data-lucide=receipt aria-hidden=true></i> Registrar Factura (Individual o Global)';
+        window.refreshIcons?.(titulo);
+    }
+    if (boton) {
+        boton.innerHTML = `<i data-lucide=save aria-hidden=true></i> ${esEdicion ? 'Guardar Cambios' : 'Guardar Factura'}`;
+        window.refreshIcons?.(boton);
+    }
+    if (selector) selector.style.display = esEdicion ? 'none' : '';
+}
 
 function inicializarFlatpickrFactura() {
     const inputFecha = document.getElementById('facFecha');
@@ -1008,6 +1031,8 @@ function establecerFechaFacturaUI(valorFecha) {
 function abrirModalRegistrarFactura() {
     const form = document.getElementById('formRegistrarFactura');
     if (form) form.reset();
+    facturaEnEdicion = null;
+    actualizarModoModalFactura(false);
     const avisoError = document.getElementById('errorValidacionFactura');
     if (avisoError) {
         avisoError.textContent = '';
@@ -1023,8 +1048,56 @@ function abrirModalRegistrarFactura() {
     document.getElementById('modalRegistrarFactura').style.display = 'flex';
 }
 
+function editarFactura(id) {
+    const registro = baseCobranza.find((r) => String(r.id) === String(id));
+    if (!registro) {
+        mostrarToast('No se encontró la factura seleccionada.', 'error');
+        return;
+    }
+
+    abrirModalRegistrarFactura();
+    facturaEnEdicion = registro;
+    actualizarModoModalFactura(true);
+    siniestrosSeleccionadosFactura = [];
+
+    const campos = {
+        facSiniestro: registro.siniestro,
+        facNumero: registro.factura,
+        facKm: registro.km,
+        facUuid: registro.folioFiscal,
+        facSubtotal: registro.subtotal,
+        facIva: registro.iva,
+        facTotal: registro.total,
+        facAjustador: registro.ajustador,
+        facTramite: registro.tramite,
+        facAnalista: registro.analista,
+        facSipac: registro.sipac,
+        facObservaciones: registro.observaciones
+    };
+    Object.entries(campos).forEach(([campoId, valor]) => {
+        const campo = document.getElementById(campoId);
+        if (campo) campo.value = valor ?? '';
+    });
+    const campoCompania = document.getElementById('facCompania');
+    if (campoCompania && registro.compania) {
+        if (!Array.from(campoCompania.options).some((opcion) => opcion.value === registro.compania)) {
+            campoCompania.add(new Option(registro.compania, registro.compania));
+        }
+        campoCompania.value = registro.compania;
+    }
+    establecerFechaFacturaUI(registro.fechaFactura);
+    renderizarListaSiniestrosModal('');
+    renderizarChipsSiniestros();
+}
+
 function cerrarModalRegistrarFactura() {
-    document.getElementById('modalRegistrarFactura').style.display = 'none';
+    const modal = document.getElementById('modalRegistrarFactura');
+    if (modal) modal.style.display = 'none';
+    const form = document.getElementById('formRegistrarFactura');
+    if (form) form.reset();
+    facturaEnEdicion = null;
+    siniestrosSeleccionadosFactura = [];
+    actualizarModoModalFactura(false);
 }
 
 function recalcularMontosFactura() {
@@ -1399,6 +1472,8 @@ if (formRegistrarFactura) {
 
     formRegistrarFactura.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const registroEdicion = facturaEnEdicion;
+        const editandoFactura = Boolean(registroEdicion);
         const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('facFecha').value);
         if (!fechaISO) {
             if (avisoValidacionFactura) {
@@ -1419,8 +1494,10 @@ if (formRegistrarFactura) {
         formData.append('compania', document.getElementById('facCompania').value.toUpperCase());
         formData.append('folio_siniestro', folioSiniestro);
         formData.append('numero_factura', document.getElementById('facNumero').value.trim().toUpperCase());
-        formData.append('siniestros_ids', JSON.stringify(idsSeleccionados));
-        if (idsSeleccionados.length === 1) {
+        if (!editandoFactura) formData.append('siniestros_ids', JSON.stringify(idsSeleccionados));
+        if (editandoFactura && registroEdicion.ajusteId) {
+            formData.append('siniestro_id', registroEdicion.ajusteId);
+        } else if (idsSeleccionados.length === 1) {
             formData.append('siniestro_id', idsSeleccionados[0]);
         }
         formData.append('folio_fiscal', document.getElementById('facUuid').value.trim().toUpperCase());
@@ -1428,11 +1505,11 @@ if (formRegistrarFactura) {
         formData.append('subtotal', document.getElementById('facSubtotal').value || 0);
         formData.append('iva', document.getElementById('facIva').value || 0);
         formData.append('total', document.getElementById('facTotal').value || 0);
-        formData.append('ajustador', (document.getElementById('facAjustador')?.value || '').trim().toUpperCase());
+        formData.append('ajustador_cobranza', (document.getElementById('facAjustador')?.value || '').trim().toUpperCase());
         formData.append('tramite', document.getElementById('facTramite').value.trim().toUpperCase());
-        formData.append('analista', document.getElementById('facAnalista').value.trim().toUpperCase());
+        formData.append('analista_compania', document.getElementById('facAnalista').value.trim().toUpperCase());
         formData.append('sipac', document.getElementById('facSipac').value.trim().toUpperCase());
-        formData.append('estatus', 'PENDIENTE');
+        formData.append('estatus', editandoFactura ? registroEdicion.estatus : 'PENDIENTE');
         formData.append('observaciones', document.getElementById('facObservaciones').value.trim());
 
         const xmlFile = document.getElementById('inputXmlFactura').files[0];
@@ -1441,30 +1518,44 @@ if (formRegistrarFactura) {
         if (pdfFile) formData.append('pdf', pdfFile);
 
         try {
-            const endpoint = esFacturacionMasiva
+            const endpoint = editandoFactura
+                ? `https://api.aspv.com.mx/api/cobranza/${registroEdicion.id}`
+                : (esFacturacionMasiva
                 ? 'https://api.aspv.com.mx/api/cobranza/masivo'
-                : 'https://api.aspv.com.mx/api/cobranza';
+                : 'https://api.aspv.com.mx/api/cobranza');
             const res = await authFetch(endpoint, {
-                method: 'POST',
+                method: editandoFactura ? 'PUT' : 'POST',
                 body: formData
             });
             if (res.ok) {
-                mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Factura registrada exitosamente.", "success");
+                mostrarToast(
+                    editandoFactura
+                        ? "<i data-lucide=check-circle-2 aria-hidden=true></i> Cambios de factura guardados exitosamente."
+                        : "<i data-lucide=check-circle-2 aria-hidden=true></i> Factura registrada exitosamente.",
+                    "success"
+                );
                 pendientesSeleccionados.clear();
                 if (avisoValidacionFactura) avisoValidacionFactura.style.display = 'none';
                 cerrarModalRegistrarFactura();
                 cargarDatosCobranza();
             } else {
                 const err = await res.json().catch(() => ({}));
-                const mensaje = err.error || 'No se pudo registrar la factura. Verifica los datos.';
+                const mensaje = err.error || (editandoFactura
+                    ? 'No se pudo actualizar la factura. Verifica los datos.'
+                    : 'No se pudo registrar la factura. Verifica los datos.');
                 if (avisoValidacionFactura) {
                     avisoValidacionFactura.textContent = mensaje;
                     avisoValidacionFactura.style.display = 'block';
                 }
-                mostrarToast(`Error al registrar: ${mensaje}`, 'error');
+                mostrarToast(`${editandoFactura ? 'Error al actualizar' : 'Error al registrar'}: ${mensaje}`, 'error');
             }
         } catch (error) {
-            mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al registrar factura.", "error");
+            mostrarToast(
+                editandoFactura
+                    ? "<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al actualizar factura."
+                    : "<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al registrar factura.",
+                "error"
+            );
         }
     });
 }

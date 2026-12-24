@@ -427,7 +427,7 @@
 <div id="modalRegistrarFactura" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); z-index: 2200; justify-content: center; align-items: center;">
     <div class="card" style="width: 650px; max-width: 95%; max-height: 92vh; overflow-y: auto; background: var(--panel-bg); border-radius: 12px; padding: 22px; position: relative;">
         <button onclick="cerrarModalRegistrarFactura()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.2em; color: var(--text-color); cursor: pointer;"><i data-lucide=x aria-hidden=true></i></button>
-        <h3 style="margin: 0 0 6px 0; color: var(--primary-color);"><i data-lucide=receipt aria-hidden=true></i> Registrar Factura (Individual o Global)</h3>
+        <h3 id="tituloModalFactura" style="margin: 0 0 6px 0; color: var(--primary-color);"><i data-lucide=receipt aria-hidden=true></i> Registrar Factura (Individual o Global)</h3>
         <p style="margin: 0 0 14px 0; font-size: 0.82em; color: var(--text-muted);">Sube el XML CFDI para autocompletar Factura, UUID, Fecha, Subtotal, IVA (16%) y Total automáticamente.</p>
 
         <form id="formRegistrarFactura" style="display: flex; flex-direction: column; gap: 12px;">
@@ -445,7 +445,7 @@
             </div>
 
             <!-- Selección de uno o varios siniestros -->
-            <div>
+            <div id="seccionSeleccionSiniestrosFactura">
                 <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">Vincular Siniestro(s) (1 a 1 o Factura Global / Centralizada)</label>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
                     <select id="filtroCompaniaModal" onchange="onChangeFiltroCompaniaModal()" style="flex: 0 1 220px; min-width: 170px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-weight: bold; box-sizing: border-box;">
@@ -550,7 +550,7 @@
 
             <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
                 <button type="button" onclick="cerrarModalRegistrarFactura()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: bold;">Cancelar</button>
-                <button type="submit" style="background: #2ecc71; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=save aria-hidden=true></i> Guardar Factura</button>
+                <button id="btnGuardarFactura" type="submit" style="background: #2ecc71; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: bold;"><i data-lucide=save aria-hidden=true></i> Guardar Factura</button>
             </div>
         </form>
     </div>
