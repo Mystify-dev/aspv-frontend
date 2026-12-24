@@ -27,6 +27,13 @@ function mostrarToast(mensaje, tipo = 'info') {
 // ==========================================
 const rolUsuario = localStorage.getItem('aspv_rol');
 const nombreUsuario = localStorage.getItem('aspv_nombre');
+const TIPOS_RECUPERACION_DOCUMENTO = ['RECUPERACION_DOCUMENTO_SIPAC', 'RECUPERACION_DOCUMENTO_TRADICIONAL'];
+const TIPOS_DOCUMENTOS_OFICIALES = ['DOA', 'ORD', 'PM', 'INVENTARIO', ...TIPOS_RECUPERACION_DOCUMENTO];
+const ETIQUETAS_DOCUMENTOS = {
+    INVENTARIO: 'Inventario',
+    RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
+    RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
+};
 
 if (!rolUsuario || (rolUsuario !== 'SuperAdmin' && rolUsuario !== 'Admin' && rolUsuario !== 'Analista de Pagos')) {
     window.location.href = 'login.html';
@@ -601,7 +608,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
             const datosDocs = await resDocs.json();
             let cantArchivos = 0;
 
-            ['DOA', 'ORD', 'PM'].forEach(tipo => {
+            TIPOS_DOCUMENTOS_OFICIALES.forEach(tipo => {
                 const doc = datosDocs.documentos.find(d => d.TipoDocumento === tipo);
                 if (doc) {
                     if (doc.RutaArchivo !== 'NO_REQUERIDO') cantArchivos++;
@@ -611,7 +618,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
 
                     htmlContenido += `
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px;">
-                            <strong style="color: var(--primary-color);">${doc.TipoDocumento}</strong>
+                            <strong style="color: var(--primary-color);">${ETIQUETAS_DOCUMENTOS[tipo] || tipo}</strong>
                             <span style="color: var(--text-muted); font-size: 0.85em; text-align: right; word-break: break-all; margin-left: 15px;">
                                 ${nombreArchivo}
                             </span>
@@ -620,7 +627,7 @@ async function abrirModalPagos(ajusteId, folioReal) {
                 }
             });
 
-            const fotos = datosDocs.documentos.filter(d => !['DOA', 'ORD', 'PM'].includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
+            const fotos = datosDocs.documentos.filter(d => !TIPOS_DOCUMENTOS_OFICIALES.includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
 
             if (fotos.length > 0) {
                 cantArchivos += fotos.length;

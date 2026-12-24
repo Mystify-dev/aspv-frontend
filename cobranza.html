@@ -374,7 +374,7 @@
                 <div>
                     <h3 style="margin: 0;">Sábana Operativa de Cobranza</h3>
                     <p style="margin: 4px 0 0 0; font-size: 0.82em; color: var(--text-muted);">
-                        Indicador de expediente: <span style="color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Evidencia completa (15+ fotos y docs)</span> &nbsp;|&nbsp; <span style="color: #e74c3c; font-weight: bold;"><i data-lucide=circle aria-hidden=true></i> Falta evidencia / docs pendientes</span>
+                        Indicador de expediente: <span style="color: #2ecc71; font-weight: bold;"><i data-lucide=check-circle-2 aria-hidden=true></i> Evidencia completa (10+ fotos y documentos)</span> &nbsp;|&nbsp; <span style="color: #e74c3c; font-weight: bold;"><i data-lucide=circle aria-hidden=true></i> Falta evidencia / docs pendientes</span>
                     </p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -431,6 +431,7 @@
         <p style="margin: 0 0 14px 0; font-size: 0.82em; color: var(--text-muted);">Sube el XML CFDI para autocompletar Factura, UUID, Fecha, Subtotal, IVA (16%) y Total automáticamente.</p>
 
         <form id="formRegistrarFactura" style="display: flex; flex-direction: column; gap: 12px;">
+            <div id="errorValidacionFactura" role="alert" style="display: none; padding: 9px 11px; border: 1px solid #e74c3c; border-radius: 6px; background: rgba(231, 76, 60, 0.1); color: #e74c3c; font-size: 0.85em; font-weight: bold;"></div>
             <!-- Carga de XML y PDF -->
             <div style="display: flex; gap: 10px; flex-wrap: wrap; background: rgba(52, 152, 219, 0.08); border: 1px dashed var(--primary-color); padding: 12px; border-radius: 8px;">
                 <div style="flex: 1; min-width: 220px;">
@@ -641,7 +642,7 @@
 
 <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/cobranza.js?v=20261219"></script>
+<script src="js/cobranza.js?v=20261224a"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>

@@ -34,6 +34,66 @@ function mostrarToast(mensaje, tipo = 'info') {
 const rolUsuario = localStorage.getItem('aspv_rol');
 const nombreUsuario = localStorage.getItem('aspv_nombre');
 const miUsuarioIdGbl = localStorage.getItem('aspv_id');
+const TIPOS_RECUPERACION_DOCUMENTO = [
+    'RECUPERACION_DOCUMENTO_SIPAC',
+    'RECUPERACION_DOCUMENTO_TRADICIONAL'
+];
+const TIPOS_DOCUMENTOS_OFICIALES = [
+    'DOA',
+    'ORD',
+    'PM',
+    'INVENTARIO',
+    ...TIPOS_RECUPERACION_DOCUMENTO
+];
+
+function esDocumentoOficial(tipoDocumento) {
+    return TIPOS_DOCUMENTOS_OFICIALES.includes(tipoDocumento);
+}
+
+function obtenerEtiquetaDocumento(tipoDocumento) {
+    const etiquetas = {
+        DOA: 'DOA',
+        ORD: 'ORD',
+        PM: 'PM',
+        INVENTARIO: 'Inventario',
+        RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
+        RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
+    };
+    return etiquetas[tipoDocumento] || tipoDocumento;
+}
+
+function claveFechaUTC(valor) {
+    if (!valor) return null;
+    if (valor instanceof Date && !Number.isNaN(valor.getTime())) {
+        return Date.UTC(valor.getFullYear(), valor.getMonth(), valor.getDate());
+    }
+    const soloFecha = String(valor).trim().slice(0, 10);
+    const partes = soloFecha.split('-').map(Number);
+    if (partes.length !== 3 || partes.some((parte) => !Number.isFinite(parte))) return null;
+    return Date.UTC(partes[0], partes[1] - 1, partes[2]);
+}
+
+function calcularDiasDesdeAccidente(fechaAccidente, fechaReferencia = new Date()) {
+    const fechaSiniestroUTC = claveFechaUTC(fechaAccidente);
+    const fechaReferenciaUTC = claveFechaUTC(fechaReferencia);
+    if (fechaSiniestroUTC === null || fechaReferenciaUTC === null) return 0;
+    return Math.max(0, Math.floor((fechaReferenciaUTC - fechaSiniestroUTC) / 86400000));
+}
+
+function actualizarAvisoFechaAccidente() {
+    const campoFecha = document.getElementById('fechaAccidente');
+    const aviso = document.getElementById('alertaFechaFueraTiempo');
+    if (!campoFecha || !aviso) return 0;
+    const diasAtras = calcularDiasDesdeAccidente(campoFecha.value);
+    aviso.style.display = diasAtras > 0 ? 'block' : 'none';
+    aviso.textContent = diasAtras > 0
+        ? `⚠️ FUERA DE TIEMPO: la fecha del accidente es de hace ${diasAtras} día(s).`
+        : '';
+    return diasAtras;
+}
+
+document.getElementById('fechaAccidente')?.addEventListener('change', actualizarAvisoFechaAccidente);
+document.getElementById('fechaAccidente')?.addEventListener('input', actualizarAvisoFechaAccidente);
 
 // Aquí quitamos la restricción de Ajustador. Ahora cualquier usuario logueado puede entrar.
 if (!rolUsuario) window.location.href = 'login.html';
@@ -261,6 +321,7 @@ document.getElementById('tablaExpedientes')?.addEventListener('click', event => 
 
 document.getElementById('formExpediente').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const diasDesdeAccidente = actualizarAvisoFechaAccidente();
 
     const checkComp = document.getElementById('checkComplementario');
     const municipioUpper = document.getElementById('municipio').value.trim().toUpperCase();
@@ -319,7 +380,11 @@ document.getElementById('formExpediente').addEventListener('submit', async (e) =
         }
 
         expedienteActualId = resultado.ajusteId;
-        mostrarToast(`¡Expediente ${datosSiniestro.numSiniestro} creado! Sube tus documentos.`, "success");
+        if (diasDesdeAccidente > 0) {
+            mostrarToast(`Expediente creado. FUERA DE TIEMPO: accidente ocurrido hace ${diasDesdeAccidente} día(s).`, "warning");
+        } else {
+            mostrarToast(`¡Expediente ${datosSiniestro.numSiniestro} creado! Sube tus documentos.`, "success");
+        }
         if (checkComp) checkComp.checked = false; // Limpiamos la casilla tras el éxito
 
         cargarResumenDashboard();
@@ -336,10 +401,15 @@ document.getElementById('formDocumentos').addEventListener('submit', async (e) =
     const archivoDOA = document.getElementById('archivoDOA').files[0]; const naDOA = document.getElementById('naDOA_main').checked;
     const archivoORD = document.getElementById('archivoORD').files[0]; const naORD = document.getElementById('naORD_main').checked;
     const archivoPM = document.getElementById('archivoPM').files[0]; const naPM = document.getElementById('naPM_main').checked;
+    const archivoInventario = document.getElementById('archivoInventario').files[0]; const naInventario = document.getElementById('naInventario_main').checked;
+    const archivoRecuperacion = document.getElementById('archivoRecuperacion').files[0]; const naRecuperacion = document.getElementById('naRecuperacion_main').checked;
+    const tipoRecuperacion = document.getElementById('tipoRecuperacionDocumento_main').value;
 
     if (!archivoDOA && !naDOA) return mostrarToast("Para DOA: Sube un archivo o marca N/A", "warning");
     if (!archivoORD && !naORD) return mostrarToast("Para ORD: Sube un archivo o marca N/A", "warning");
     if (!archivoPM && !naPM) return mostrarToast("Para PM: Sube un archivo o marca N/A", "warning");
+    if (!archivoInventario && !naInventario) return mostrarToast("Para Inventario: sube un archivo o marca N/A", "warning");
+    if (!archivoRecuperacion && !naRecuperacion) return mostrarToast("Para Recuperación de documento: sube el archivo o marca N/A", "warning");
 
     const subirArchivo = async (archivo, tipo, noAplica) => {
         const formData = new FormData();
@@ -347,47 +417,59 @@ document.getElementById('formDocumentos').addEventListener('submit', async (e) =
         formData.append('tipoDocumento', tipo);
         formData.append('noAplica', noAplica ? 'true' : 'false');
         if (archivo) formData.append('archivo', archivo);
-        try { await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: formData }); } catch (error) {}
+        const respuesta = await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: formData });
+        if (!respuesta.ok) {
+            const error = await respuesta.json().catch(() => ({}));
+            throw new Error(error.error || `No se pudo guardar el documento ${tipo}.`);
+        }
     };
 
-    mostrarToast(`Procesando documentación del expediente ${expedienteActualId}...`, "info");
-    await subirArchivo(archivoDOA, 'DOA', naDOA);
-    await subirArchivo(archivoORD, 'ORD', naORD);
-    await subirArchivo(archivoPM, 'PM', naPM);
-
-    // NUEVO: Procesar y subir múltiples fotografías (límite 70)
     const inputFotos = document.getElementById('archivosFotos');
     if (inputFotos && inputFotos.files.length > 70) {
         return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> El límite máximo es de 70 fotografías por expediente.", "error");
     }
 
-    if (inputFotos && inputFotos.files.length > 0) {
-        let contador = 1;
-        for (let foto of inputFotos.files) {
-            const formDataFotos = new FormData();
+    try {
+        mostrarToast(`Procesando documentación del expediente ${expedienteActualId}...`, "info");
+        await subirArchivo(archivoDOA, 'DOA', naDOA);
+        await subirArchivo(archivoORD, 'ORD', naORD);
+        await subirArchivo(archivoPM, 'PM', naPM);
+        await subirArchivo(archivoInventario, 'INVENTARIO', naInventario);
+        await subirArchivo(archivoRecuperacion, tipoRecuperacion, naRecuperacion);
 
-            formDataFotos.append('expedienteId', expedienteActualId);
-
-            // Nombramos dinámicamente: Foto_1, Foto_2, etc.
-            formDataFotos.append('tipoDocumento', `Evidencia_${contador}`);
-            formDataFotos.append('noAplica', 'false');
-            formDataFotos.append('archivo', foto);
-
-            await authFetch('https://api.aspv.com.mx/api/documentos', {
-                method: 'POST',
-                body: formDataFotos
-            });
-
-            contador++;
+        if (inputFotos && inputFotos.files.length > 0) {
+            let contador = 1;
+            for (const foto of inputFotos.files) {
+                const formDataFotos = new FormData();
+                formDataFotos.append('expedienteId', expedienteActualId);
+                formDataFotos.append('tipoDocumento', `Evidencia_${contador}`);
+                formDataFotos.append('noAplica', 'false');
+                formDataFotos.append('archivo', foto);
+                const respuestaFoto = await authFetch('https://api.aspv.com.mx/api/documentos', {
+                    method: 'POST',
+                    body: formDataFotos
+                });
+                if (!respuestaFoto.ok) {
+                    const error = await respuestaFoto.json().catch(() => ({}));
+                    throw new Error(error.error || 'No se pudieron guardar todas las fotografías.');
+                }
+                contador++;
+            }
         }
+    } catch (error) {
+        return mostrarToast(error.message || "Error al subir la documentación del expediente.", "error");
     }
 
     mostrarToast(`¡Documentos guardados con éxito para el Expediente ${expedienteActualId}!`, "success");
     document.getElementById('formExpediente').reset();
+    actualizarAvisoFechaAccidente();
     document.getElementById('formDocumentos').reset();
     document.getElementById('archivoDOA').disabled = false;
     document.getElementById('archivoORD').disabled = false;
     document.getElementById('archivoPM').disabled = false;
+    document.getElementById('archivoInventario').disabled = false;
+    document.getElementById('archivoRecuperacion').disabled = false;
+    document.getElementById('tipoRecuperacionDocumento_main').disabled = false;
     if (inputFotos) inputFotos.value = "";
     expedienteActualId = null;
     cargarResumenDashboard();
@@ -425,6 +507,10 @@ async function cargarTablaExpedientes() {
                 const linkDUA = construirLinkDUA(exp);
 
                 const fechaOcurrencia = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+                const diasDesdeAccidente = calcularDiasDesdeAccidente(exp.FechaOcurrencia, exp.FechaCreacion || new Date());
+                const etiquetaFueraTiempo = diasDesdeAccidente > 0
+                    ? `<span title="Accidente ocurrido ${diasDesdeAccidente} día(s) antes del registro" style="display: inline-block; margin-top: 4px; background: rgba(231, 76, 60, 0.12); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.45); padding: 2px 7px; border-radius: 10px; font-size: 0.72em; font-weight: bold;">⚠ Fuera de tiempo · ${diasDesdeAccidente} día(s)</span>`
+                    : '';
                 const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
                 const colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : '#f39c12';
 
@@ -435,7 +521,7 @@ async function cargarTablaExpedientes() {
                     <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
                         <td style="padding: 15px 10px; font-weight: bold;">${folioReal} ${badgeComp}</td>
                         <td style="padding: 15px 10px;">${aseguradoTxt}</td>
-                        <td style="padding: 15px 10px; color: var(--text-muted);">${fechaOcurrencia}</td>
+                        <td style="padding: 15px 10px; color: var(--text-muted);">${fechaOcurrencia}<br>${etiquetaFueraTiempo}</td>
                         <td style="padding: 15px 10px;">
                             <span style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 5px 10px; border-radius: 20px; font-size: 0.85em; font-weight: bold;">
                                 ${exp.Estado}
@@ -482,7 +568,7 @@ async function verDetalle(ajusteId) {
         const resDocs = await authFetch(`https://api.aspv.com.mx/api/documentos/${ajusteId}`);
         const resInfo = await authFetch(`https://api.aspv.com.mx/api/ajustes/${ajusteId}`);
         let htmlContenido = '';
-        let tieneDOA = false, tieneORD = false, tienePM = false;
+        let documentosDetalle = [];
         let esDuenoExpediente = false;
 
         if (resInfo.ok) {
@@ -530,15 +616,20 @@ async function verDetalle(ajusteId) {
 
         if (resDocs.ok) {
             const datosDocs = await resDocs.json();
+            documentosDetalle = datosDocs.documentos || [];
             let cantArchivos = 0;
 
-            // 1. Mostrar documentos oficiales (DOA, ORD, PM)
-            ['DOA', 'ORD', 'PM'].forEach(tipo => {
-                const doc = datosDocs.documentos.find(d => d.TipoDocumento === tipo);
+            // 1. Mostrar documentos oficiales.
+            const tiposMostrar = [
+                'DOA',
+                'ORD',
+                'PM',
+                'INVENTARIO',
+                ...TIPOS_RECUPERACION_DOCUMENTO
+            ];
+            tiposMostrar.forEach(tipo => {
+                const doc = documentosDetalle.find(d => d.TipoDocumento === tipo);
                 if (doc) {
-                    if (tipo === 'DOA') tieneDOA = true;
-                    if (tipo === 'ORD') tieneORD = true;
-                    if (tipo === 'PM') tienePM = true;
                     if (doc.RutaArchivo !== 'NO_REQUERIDO') cantArchivos++;
 
                     const nombreArchivo = doc.RutaArchivo === 'NO_REQUERIDO'
@@ -552,7 +643,7 @@ async function verDetalle(ajusteId) {
 
                     htmlContenido += `
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px;">
-                            <strong style="color: var(--primary-color);">${doc.TipoDocumento}</strong>
+                            <strong style="color: var(--primary-color);">${obtenerEtiquetaDocumento(doc.TipoDocumento)}</strong>
                             <div style="display: flex; align-items: center; justify-content: flex-end;">
                                 <span style="color: var(--text-muted); font-size: 0.85em; text-align: right; word-break: break-all; margin-left: 15px;">
                                     ${nombreArchivo}
@@ -564,19 +655,19 @@ async function verDetalle(ajusteId) {
                 }
             });
 
-            // 2. Extraer y mostrar las Fotografías (límite 15 a 70)
-            const fotos = datosDocs.documentos.filter(d => !['DOA', 'ORD', 'PM'].includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
+            // 2. Extraer y mostrar las Fotografías (límite 10 a 70).
+            const fotos = documentosDetalle.filter(d => !esDocumentoOficial(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
             const totalFotos = fotos.length;
-            const faltanFotos = Math.max(0, 15 - totalFotos);
+            const faltanFotos = Math.max(0, 10 - totalFotos);
             const limiteAlcanzado = totalFotos >= 70;
-            const estiloContador = totalFotos < 15
+            const estiloContador = totalFotos < 10
                 ? 'background: rgba(231, 76, 60, 0.12); border: 1px solid #e74c3c; color: #e74c3c;'
                 : (limiteAlcanzado
                     ? 'background: rgba(243, 156, 18, 0.15); border: 1px solid #f39c12; color: #f39c12;'
                     : 'background: rgba(46, 204, 113, 0.12); border: 1px solid #2ecc71; color: #2ecc71;');
-            const textoEstadoFotos = totalFotos < 15
-                ? `Mínimo requerido: 15 (Faltan ${faltanFotos})`
-                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (<i data-lucide=check aria-hidden=true></i> Completo)');
+            const textoEstadoFotos = totalFotos < 10
+                ? `Mínimo requerido: 10 (Faltan ${faltanFotos})`
+                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 10 (<i data-lucide=check aria-hidden=true></i> Completo)');
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
@@ -661,12 +752,28 @@ async function verDetalle(ajusteId) {
             }
         }
 
-        if (!tieneDOA || !tieneORD || !tienePM) {
+        const documentosFaltantes = [
+            { id: 'DOA', etiqueta: 'DOA' },
+            { id: 'ORD', etiqueta: 'ORD' },
+            { id: 'PM', etiqueta: 'PM' },
+            { id: 'INVENTARIO', etiqueta: 'Inventario' }
+        ].filter((doc) => !documentosDetalle.some((actual) => actual.TipoDocumento === doc.id));
+        if (!TIPOS_RECUPERACION_DOCUMENTO.some((tipo) => documentosDetalle.some((doc) => doc.TipoDocumento === tipo))) {
+            documentosFaltantes.push({ id: 'RECUPERACION_DOCUMENTO', etiqueta: 'Recuperación de documento', esRecuperacion: true });
+        }
+
+        if (documentosFaltantes.length > 0) {
             htmlContenido += `<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;"><h4 style="margin: 0 0 15px 0; color: var(--text-color);">Cargar Faltantes</h4><form id="formFaltantes" style="display: flex; flex-direction: column; gap: 12px;">`;
-            const generarCampoFaltante = (tipo) => `<div style="display: flex; justify-content: space-between; align-items: center;"><label style="font-weight: bold; font-size: 0.85em; color: var(--text-color);"><i data-lucide=file-text aria-hidden=true></i> ${tipo}</label><div style="display: flex; gap: 10px; align-items: center;"><label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="na${tipo}_modal" onchange="document.getElementById('modal${tipo}').disabled = this.checked"> N/A</label><input type="file" id="modal${tipo}" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);"></div></div>`;
-            if (!tieneDOA) htmlContenido += generarCampoFaltante('DOA');
-            if (!tieneORD) htmlContenido += generarCampoFaltante('ORD');
-            if (!tienePM) htmlContenido += generarCampoFaltante('PM');
+            const generarCampoFaltante = ({ id, etiqueta, esRecuperacion }) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <label style="font-weight: bold; font-size: 0.85em; color: var(--text-color);"><i data-lucide=file-text aria-hidden=true></i> ${etiqueta}</label>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        ${esRecuperacion ? `<select id="tipoRecuperacion_modal" style="padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-size: 0.8em;"><option value="RECUPERACION_DOCUMENTO_SIPAC">SIPAC</option><option value="RECUPERACION_DOCUMENTO_TRADICIONAL">Tradicional</option></select>` : ''}
+                        <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="na${id}_modal" onchange="document.getElementById('modal${id}').disabled = this.checked; ${esRecuperacion ? "document.getElementById('tipoRecuperacion_modal').disabled = this.checked;" : ''}"> N/A</label>
+                        <input type="file" id="modal${id}" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
+                    </div>
+                </div>`;
+            documentosFaltantes.forEach((doc) => { htmlContenido += generarCampoFaltante(doc); });
             htmlContenido += `<button type="button" onclick="subirDesdeModal(${ajusteId})" style="margin-top: 10px; background: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s;"><i data-lucide=cloud-upload aria-hidden=true></i> Completar Expediente</button></form>`;
         }
         modalContenido.innerHTML = htmlContenido;
@@ -675,27 +782,50 @@ async function verDetalle(ajusteId) {
 }
 
 async function subirDesdeModal(ajusteId) {
-    const elDOA = document.getElementById('modalDOA'); const naDOA = document.getElementById('naDOA_modal') ? document.getElementById('naDOA_modal').checked : false;
-    const elORD = document.getElementById('modalORD'); const naORD = document.getElementById('naORD_modal') ? document.getElementById('naORD_modal').checked : false;
-    const elPM = document.getElementById('modalPM'); const naPM = document.getElementById('naPM_modal') ? document.getElementById('naPM_modal').checked : false;
+    const campos = [
+        { id: 'DOA', etiqueta: 'DOA' },
+        { id: 'ORD', etiqueta: 'ORD' },
+        { id: 'PM', etiqueta: 'PM' },
+        { id: 'INVENTARIO', etiqueta: 'Inventario' },
+        { id: 'RECUPERACION_DOCUMENTO', etiqueta: 'Recuperación de documento', esRecuperacion: true }
+    ].map((campo) => ({
+        ...campo,
+        input: document.getElementById(`modal${campo.id}`),
+        checkbox: document.getElementById(`na${campo.id}_modal`)
+    })).filter((campo) => campo.input);
 
-    if (elDOA && !elDOA.files[0] && !naDOA) return mostrarToast("Para DOA: Sube el archivo o marca N/A", "warning");
-    if (elORD && !elORD.files[0] && !naORD) return mostrarToast("Para ORD: Sube el archivo o marca N/A", "warning");
-    if (elPM && !elPM.files[0] && !naPM) return mostrarToast("Para PM: Sube el archivo o marca N/A", "warning");
+    for (const campo of campos) {
+        const noAplica = Boolean(campo.checkbox?.checked);
+        if (!campo.input.files[0] && !noAplica) {
+            return mostrarToast(`Para ${campo.etiqueta}: sube el archivo o marca N/A.`, 'warning');
+        }
+    }
 
-    const subirArchivo = async (archivo, tipo, noAplica) => {
-        if (!archivo && !noAplica) return;
-        const formData = new FormData(); formData.append('expedienteId', ajusteId); formData.append('tipoDocumento', tipo); formData.append('noAplica', noAplica ? 'true' : 'false');
+    const subirArchivo = async (campo) => {
+        const noAplica = Boolean(campo.checkbox?.checked);
+        const tipo = campo.esRecuperacion
+            ? document.getElementById('tipoRecuperacion_modal').value
+            : campo.id;
+        const archivo = campo.input.files[0];
+        const formData = new FormData();
+        formData.append('expedienteId', ajusteId);
+        formData.append('tipoDocumento', tipo);
+        formData.append('noAplica', noAplica ? 'true' : 'false');
         if (archivo) formData.append('archivo', archivo);
-        await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: formData });
+        const respuesta = await authFetch('https://api.aspv.com.mx/api/documentos', { method: 'POST', body: formData });
+        if (!respuesta.ok) {
+            const error = await respuesta.json().catch(() => ({}));
+            throw new Error(error.error || `No se pudo guardar ${campo.etiqueta}.`);
+        }
     };
 
-    mostrarToast("Procesando expediente...", "info");
-    if (elDOA) await subirArchivo(elDOA.files[0], 'DOA', naDOA);
-    if (elORD) await subirArchivo(elORD.files[0], 'ORD', naORD);
-    if (elPM) await subirArchivo(elPM.files[0], 'PM', naPM);
-
-    mostrarToast("¡Expediente actualizado exitosamente!", "success");
+    try {
+        mostrarToast('Procesando expediente...', 'info');
+        for (const campo of campos) await subirArchivo(campo);
+        mostrarToast('¡Expediente actualizado exitosamente!', 'success');
+    } catch (error) {
+        return mostrarToast(error.message || 'No se pudo completar la documentación.', 'error');
+    }
     verDetalle(ajusteId); cargarResumenDashboard();
 }
 

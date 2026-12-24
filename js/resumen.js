@@ -24,6 +24,13 @@ function mostrarToast(mensaje, tipo = 'info') {
 
 const rolUsuario = localStorage.getItem('aspv_rol');
 const nombreUsuario = localStorage.getItem('aspv_nombre');
+const TIPOS_RECUPERACION_DOCUMENTO = ['RECUPERACION_DOCUMENTO_SIPAC', 'RECUPERACION_DOCUMENTO_TRADICIONAL'];
+const TIPOS_DOCUMENTOS_OFICIALES = ['DOA', 'ORD', 'PM', 'INVENTARIO', ...TIPOS_RECUPERACION_DOCUMENTO];
+const ETIQUETAS_DOCUMENTOS = {
+    INVENTARIO: 'Inventario',
+    RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
+    RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
+};
 
 if (!rolUsuario || (rolUsuario !== 'SuperAdmin' && rolUsuario !== 'Admin' && rolUsuario !== 'Analista')) {
     window.location.href = 'login.html';
@@ -306,14 +313,14 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
         if (resDocs.ok) {
             const datosDocs = await resDocs.json();
 
-            // 1. Mostrar documentos oficiales (DOA, ORD, PM)
-            ['DOA', 'ORD', 'PM'].forEach(tipo => {
+            // 1. Mostrar documentos oficiales.
+            TIPOS_DOCUMENTOS_OFICIALES.forEach(tipo => {
                 const doc = datosDocs.documentos.find(d => d.TipoDocumento === tipo);
                 if (doc) {
                     if (doc.RutaArchivo === 'NO_REQUERIDO') {
                         htmlContenido += `
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px;">
-                                <strong style="color: var(--primary-color); width: 50px;">${doc.TipoDocumento}</strong>
+                                <strong style="color: var(--primary-color); width: 50px;">${ETIQUETAS_DOCUMENTOS[tipo] || tipo}</strong>
                                 <span style="color: #f39c12; font-style: italic; font-size: 0.85em; flex-grow: 1; text-align: center;">No requerido para este siniestro</span>
                                 ${esConcluido ? '' : `<button onclick="preguntarAccion(${ajusteId}, '${tipo}', 'rechazar')" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; font-weight: bold;">Rechazar N/A</button>`}
                             </div>
@@ -326,7 +333,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
 
                         htmlContenido += `
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-color); border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 10px;">
-                                <strong style="color: var(--primary-color); width: 50px;">${doc.TipoDocumento}</strong>
+                                <strong style="color: var(--primary-color); width: 50px;">${ETIQUETAS_DOCUMENTOS[tipo] || tipo}</strong>
                                 <span style="color: var(--text-muted); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; flex-grow: 1; text-align: center;">${nombreArchivo}</span>
                                 <div style="display: flex; gap: 8px;">
                                     <a href="${urlCompleta}" target="_blank" style="background: var(--primary-color); color: white; padding: 5px 12px; border-radius: 5px; text-decoration: none; font-size: 0.8em; font-weight: bold; white-space: nowrap;"><i data-lucide=eye aria-hidden=true></i> Ver</a>
@@ -345,19 +352,19 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                 }
             });
 
-            // 2. Extraer y mostrar las Fotografías (límite 15 a 70)
-            const fotos = datosDocs.documentos.filter(d => !['DOA', 'ORD', 'PM'].includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
+            // 2. Extraer y mostrar las Fotografías (límite 10 a 70).
+            const fotos = datosDocs.documentos.filter(d => !TIPOS_DOCUMENTOS_OFICIALES.includes(d.TipoDocumento) && d.RutaArchivo !== 'NO_REQUERIDO');
             const totalFotos = fotos.length;
-            const faltanFotos = Math.max(0, 15 - totalFotos);
+            const faltanFotos = Math.max(0, 10 - totalFotos);
             const limiteAlcanzado = totalFotos >= 70;
-            const estiloContador = totalFotos < 15
+            const estiloContador = totalFotos < 10
                 ? 'background: rgba(231, 76, 60, 0.12); border: 1px solid #e74c3c; color: #e74c3c;'
                 : (limiteAlcanzado
                     ? 'background: rgba(243, 156, 18, 0.15); border: 1px solid #f39c12; color: #f39c12;'
                     : 'background: rgba(46, 204, 113, 0.12); border: 1px solid #2ecc71; color: #2ecc71;');
-            const textoEstadoFotos = totalFotos < 15
-                ? `Mínimo requerido: 15 (Faltan ${faltanFotos})`
-                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 15 (<i data-lucide=check aria-hidden=true></i> Completo)');
+            const textoEstadoFotos = totalFotos < 10
+                ? `Mínimo requerido: 10 (Faltan ${faltanFotos})`
+                : (limiteAlcanzado ? 'Límite máximo alcanzado (70)' : 'Mínimo requerido: 10 (<i data-lucide=check aria-hidden=true></i> Completo)');
 
             htmlContenido += `
                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">

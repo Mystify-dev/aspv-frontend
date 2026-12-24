@@ -104,6 +104,11 @@ function cambiarTexto(tamano) {
 }
 
 const fmtMXN = (valor) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(valor) || 0);
+const ETIQUETAS_DOCUMENTOS_COBRANZA = {
+    INVENTARIO: 'Inventario',
+    RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
+    RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
+};
 
 function formatearFechaDDMMYYYY(fecha) {
     if (!fecha) return '-';
@@ -320,7 +325,7 @@ function poblarFiltroMesesCobranza() {
 function evaluarIndicadorExpediente(reg) {
     // 1. Si el backend ya entrega EvidenciaCompleta o TotalFotos
     if (reg.evidenciaCompleta === true || reg.evidenciaCompleta === 1) {
-        return { ok: true, title: 'Expediente completo (15+ fotos y documentos)' };
+        return { ok: true, title: 'Expediente completo (10+ fotos y documentos)' };
     }
     if (reg.evidenciaCompleta === false || reg.evidenciaCompleta === 0) {
         return { ok: false, title: 'Falta evidencia o documentos pendientes del ajustador' };
@@ -343,10 +348,10 @@ function evaluarIndicadorExpediente(reg) {
     const docsPendientes = Number(exp.DocumentosPendientes ?? exp.docs_pendientes ?? 0);
 
     if (fotosCount >= 0) {
-        if (fotosCount >= 15 && docsPendientes === 0) {
+        if (fotosCount >= 10 && docsPendientes === 0) {
             return { ok: true, title: `Expediente completo (${fotosCount} fotos y documentos OK)` };
         }
-        return { ok: false, title: `Evidencia incompleta (${fotosCount}/15 fotos${docsPendientes > 0 ? `, ${docsPendientes} docs pendientes` : ''})` };
+        return { ok: false, title: `Evidencia incompleta (${fotosCount}/10 fotos${docsPendientes > 0 ? `, ${docsPendientes} docs pendientes` : ''})` };
     }
 
     if (exp.Estado === 'Concluido') {
@@ -1003,6 +1008,11 @@ function establecerFechaFacturaUI(valorFecha) {
 function abrirModalRegistrarFactura() {
     const form = document.getElementById('formRegistrarFactura');
     if (form) form.reset();
+    const avisoError = document.getElementById('errorValidacionFactura');
+    if (avisoError) {
+        avisoError.textContent = '';
+        avisoError.style.display = 'none';
+    }
     siniestrosSeleccionadosFactura = [];
     establecerFechaFacturaUI(new Date());
     poblarFiltroCompaniaModal();
@@ -1245,7 +1255,8 @@ async function abrirModalDocumentosCobranza(ajusteId) {
         }
 
         const listaHtml = documentos.map((doc) => {
-            const tipo = escaparHtml(doc.TipoDocumento || 'Documento');
+            const tipoOriginal = String(doc.TipoDocumento || 'Documento');
+            const tipo = escaparHtml(ETIQUETAS_DOCUMENTOS_COBRANZA[tipoOriginal] || tipoOriginal);
             const ruta = String(doc.RutaArchivo || '').replace(/\\/g, '/');
             const nombre = escaparHtml(ruta.split('/').pop() || tipo);
             const url = escaparHtml(construirUrlArchivo(ruta));
@@ -1350,20 +1361,68 @@ if (buscadorSinModal) {
 
 const formRegistrarFactura = document.getElementById('formRegistrarFactura');
 if (formRegistrarFactura) {
+    const camposFacturaEtiquetas = {
+        facCompania: 'Compañía',
+        facFecha: 'Fecha de factura',
+        facSiniestro: 'Folio del siniestro',
+        facNumero: 'Número de factura',
+        facSubtotal: 'Subtotal',
+        facTotal: 'Total'
+    };
+    const avisoValidacionFactura = document.getElementById('errorValidacionFactura');
+    let avisoInvalidezMostrado = false;
+    formRegistrarFactura.addEventListener('invalid', (e) => {
+        if (avisoInvalidezMostrado) return;
+        avisoInvalidezMostrado = true;
+        const nombreCampo = camposFacturaEtiquetas[e.target.id] || e.target.name || 'un campo obligatorio';
+        if (avisoValidacionFactura) {
+            avisoValidacionFactura.textContent = `Falta completar o corregir: ${nombreCampo}.`;
+            avisoValidacionFactura.style.display = 'block';
+        }
+        mostrarToast(`Falta completar o corregir: ${nombreCampo}.`, 'warning');
+    }, true);
+    formRegistrarFactura.addEventListener('input', () => {
+        avisoInvalidezMostrado = false;
+        if (avisoValidacionFactura) avisoValidacionFactura.style.display = 'none';
+    });
+    formRegistrarFactura.addEventListener('change', () => {
+        avisoInvalidezMostrado = false;
+        if (avisoValidacionFactura) avisoValidacionFactura.style.display = 'none';
+    });
+    formRegistrarFactura.addEventListener('reset', () => {
+        avisoInvalidezMostrado = false;
+        if (avisoValidacionFactura) {
+            avisoValidacionFactura.textContent = '';
+            avisoValidacionFactura.style.display = 'none';
+        }
+    });
+
     formRegistrarFactura.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fechaISO = parsearFechaDDMMYYYYaISO(document.getElementById('facFecha').value);
-        if (!fechaISO) return mostrarToast("<i data-lucide=triangle-alert aria-hidden=true></i> Selecciona una fecha de factura válida.", "warning");
+        if (!fechaISO) {
+            if (avisoValidacionFactura) {
+                avisoValidacionFactura.textContent = 'Fecha de factura: usa el formato DD/MM/AAAA y una fecha válida.';
+                avisoValidacionFactura.style.display = 'block';
+            }
+            return mostrarToast('Fecha de factura: usa el formato DD/MM/AAAA y una fecha válida.', 'warning');
+        }
+
+        const idsSeleccionados = siniestrosSeleccionadosFactura.map((s) => Number(s.AjusteID)).filter(Number.isInteger);
+        const esFacturacionMasiva = idsSeleccionados.length > 1;
+        const folioSiniestro = idsSeleccionados.length === 1
+            ? obtenerFolioRealExp(siniestrosSeleccionadosFactura[0])
+            : document.getElementById('facSiniestro').value.trim().toUpperCase();
 
         const formData = new FormData();
         formData.append('fecha_factura', fechaISO);
         formData.append('compania', document.getElementById('facCompania').value.toUpperCase());
-        formData.append('siniestro', document.getElementById('facSiniestro').value.trim().toUpperCase());
-        formData.append('siniestros_ids', JSON.stringify(siniestrosSeleccionadosFactura.map(s => s.AjusteID)));
-        if (siniestrosSeleccionadosFactura.length === 1) {
-            formData.append('ajuste_id', siniestrosSeleccionadosFactura[0].AjusteID);
+        formData.append('folio_siniestro', folioSiniestro);
+        formData.append('numero_factura', document.getElementById('facNumero').value.trim().toUpperCase());
+        formData.append('siniestros_ids', JSON.stringify(idsSeleccionados));
+        if (idsSeleccionados.length === 1) {
+            formData.append('siniestro_id', idsSeleccionados[0]);
         }
-        formData.append('factura', document.getElementById('facNumero').value.trim().toUpperCase());
         formData.append('folio_fiscal', document.getElementById('facUuid').value.trim().toUpperCase());
         formData.append('km', document.getElementById('facKm').value || 0);
         formData.append('subtotal', document.getElementById('facSubtotal').value || 0);
@@ -1382,18 +1441,27 @@ if (formRegistrarFactura) {
         if (pdfFile) formData.append('pdf', pdfFile);
 
         try {
-            const res = await authFetch('https://api.aspv.com.mx/api/cobranza', {
+            const endpoint = esFacturacionMasiva
+                ? 'https://api.aspv.com.mx/api/cobranza/masivo'
+                : 'https://api.aspv.com.mx/api/cobranza';
+            const res = await authFetch(endpoint, {
                 method: 'POST',
                 body: formData
             });
             if (res.ok) {
                 mostrarToast("<i data-lucide=check-circle-2 aria-hidden=true></i> Factura registrada exitosamente.", "success");
                 pendientesSeleccionados.clear();
+                if (avisoValidacionFactura) avisoValidacionFactura.style.display = 'none';
                 cerrarModalRegistrarFactura();
                 cargarDatosCobranza();
             } else {
                 const err = await res.json().catch(() => ({}));
-                mostrarToast(`<i data-lucide=circle-x aria-hidden=true></i> Error al registrar: ${err.error || 'Verifica los datos.'}`, "error");
+                const mensaje = err.error || 'No se pudo registrar la factura. Verifica los datos.';
+                if (avisoValidacionFactura) {
+                    avisoValidacionFactura.textContent = mensaje;
+                    avisoValidacionFactura.style.display = 'block';
+                }
+                mostrarToast(`Error al registrar: ${mensaje}`, 'error');
             }
         } catch (error) {
             mostrarToast("<i data-lucide=circle-x aria-hidden=true></i> Error de conexión al registrar factura.", "error");

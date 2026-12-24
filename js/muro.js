@@ -7,6 +7,20 @@ function construirUrlArchivo(ruta) {
     return `https://api.aspv.com.mx/${valor.replace(/^\/+/, '')}`;
 }
 
+const TIPOS_DOCUMENTOS_OFICIALES = [
+    'DOA',
+    'ORD',
+    'PM',
+    'INVENTARIO',
+    'RECUPERACION_DOCUMENTO_SIPAC',
+    'RECUPERACION_DOCUMENTO_TRADICIONAL'
+];
+const ETIQUETAS_DOCUMENTOS = {
+    INVENTARIO: 'Inventario',
+    RECUPERACION_DOCUMENTO_SIPAC: 'Recuperación de documento (SIPAC)',
+    RECUPERACION_DOCUMENTO_TRADICIONAL: 'Recuperación de documento (Tradicional)'
+};
+
 const nombreUsuario = localStorage.getItem('aspv_nombre') || 'Usuario Desconocido';
 const miUsuarioIdGbl = localStorage.getItem('aspv_id');
 
@@ -182,11 +196,11 @@ async function cargarArchivosPost(folio) {
                 cantArchivos++;
                 const url = construirUrlArchivo(doc.RutaArchivo);
 
-                // 1. Si es PDF oficial (DOA, ORD, PM), lo dejamos como botón
-                if (['DOA', 'ORD', 'PM'].includes(doc.TipoDocumento)) {
+                // 1. Si es documento oficial, lo dejamos como botón de descarga.
+                if (TIPOS_DOCUMENTOS_OFICIALES.includes(doc.TipoDocumento)) {
                     htmlDocumentos += `
                         <a href="${url}" target="_blank" download style="background: var(--bg-color); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 8px; text-decoration: none; color: var(--text-color); font-size: 0.85em; display: flex; align-items: center; gap: 5px; transition: 0.2s;">
-                            <i data-lucide=file-text aria-hidden=true></i> ${doc.TipoDocumento} <span style="color: var(--primary-color);"><i data-lucide=download aria-hidden=true></i></span>
+                            <i data-lucide=file-text aria-hidden=true></i> ${ETIQUETAS_DOCUMENTOS[doc.TipoDocumento] || doc.TipoDocumento} <span style="color: var(--primary-color);"><i data-lucide=download aria-hidden=true></i></span>
                         </a>
                     `;
                 }

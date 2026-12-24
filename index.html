@@ -244,6 +244,7 @@
                         <div style="flex: 1;">
                             <label style="font-size: 0.85em; color: var(--text-muted); font-weight: bold;">Fecha del accidente</label>
                             <input type="date" id="fechaAccidente" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 5px; box-sizing: border-box;">
+                            <div id="alertaFechaFueraTiempo" role="status" aria-live="polite" style="display: none; margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: rgba(231, 76, 60, 0.12); border: 1px solid #e74c3c; color: #e74c3c; font-size: 0.78em; font-weight: bold;"></div>
                         </div>
                     </div>
 
@@ -400,6 +401,26 @@
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naPM_main" onchange="document.getElementById('archivoPM').disabled = this.checked"> N/A</label>
                             <input type="file" id="archivoPM" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=clipboard-list aria-hidden=true></i> Inventario</label>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naInventario_main" onchange="document.getElementById('archivoInventario').disabled = this.checked"> N/A</label>
+                            <input type="file" id="archivoInventario" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                        <label style="font-weight: bold; font-size: 0.9em;"><i data-lucide=file-check-2 aria-hidden=true></i> Recuperación de documento</label>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                            <select id="tipoRecuperacionDocumento_main" aria-label="Tipo de recuperación de documento" style="padding: 5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-size: 0.8em;">
+                                <option value="RECUPERACION_DOCUMENTO_SIPAC">SIPAC</option>
+                                <option value="RECUPERACION_DOCUMENTO_TRADICIONAL">Tradicional</option>
+                            </select>
+                            <label style="font-size: 0.75em; color: var(--text-muted);"><input type="checkbox" id="naRecuperacion_main" onchange="document.getElementById('archivoRecuperacion').disabled = this.checked; document.getElementById('tipoRecuperacionDocumento_main').disabled = this.checked"> N/A</label>
+                            <input type="file" id="archivoRecuperacion" accept=".pdf, image/*" style="width: 170px; font-size: 0.8em; color: var(--text-color);">
                         </div>
                     </div>
 
@@ -619,7 +640,7 @@
 
 <!-- Cargar tu app.js DESPUÉS para que ya pueda usar Socket.io -->
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/app.js?v=20261223b"></script>
+<script src="js/app.js?v=20261224a"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>
