@@ -130,6 +130,18 @@ async function cargarTablaAdmin() {
         const respuesta = await authFetch('https://api.aspv.com.mx/api/lista-expedientes');
         if (respuesta.ok) {
             const expedientes = await respuesta.json();
+
+            // Ordenar: los pendientes de revisión (corregidos) primero, por fecha de última corrección.
+            expedientes.sort((a, b) => {
+                const pa = (a.PendienteRevision || a.pendienteRevision) ? 1 : 0;
+                const pb = (b.PendienteRevision || b.pendienteRevision) ? 1 : 0;
+                if (pa !== pb) return pb - pa;
+                const fa = a.FechaUltimaRevision || a.fechaUltimaRevision || '';
+                const fb = b.FechaUltimaRevision || b.fechaUltimaRevision || '';
+                if (fa && fb && fa !== fb) return fa < fb ? 1 : -1;
+                return (b.AjusteID || 0) - (a.AjusteID || 0);
+            });
+
             const contenedor = document.getElementById('contenedorTablasSiniestros');
             if(!contenedor) return;
             contenedor.innerHTML = '';
@@ -188,10 +200,14 @@ async function cargarTablaAdmin() {
                     const seguro = exp.Seguro || 'N/A';
                     const kms = exp.Kilometros ? new Intl.NumberFormat('es-MX').format(exp.Kilometros) + ' km' : 'N/A';
                     const monto = exp.Monto ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(exp.Monto) : '$0.00';
+                    const esPendiente = !!(exp.PendienteRevision || exp.pendienteRevision);
+                    const badgePendiente = esPendiente
+                        ? `<div style="margin-top: 4px;"><span style="background-color: #f39c12; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.72em; font-weight: bold; white-space: nowrap;">Corregido / Pendiente de revisión</span></div>`
+                        : '';
 
                     htmlTabla += `
-                        <tr style="border-bottom: 1px solid var(--border-color); transition: background 0.3s;">
-                            <td style="padding: 12px 10px; font-weight: bold;">${folioReal}</td>
+                        <tr data-estado="${exp.Estado}" data-pendiente="${esPendiente ? '1' : '0'}" style="border-bottom: 1px solid var(--border-color); transition: background 0.3s; ${esPendiente ? 'background-color: rgba(243, 156, 18, 0.12);' : ''}">
+                            <td style="padding: 12px 10px; font-weight: bold;">${folioReal}${badgePendiente}</td>
                             <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
                             <td style="padding: 12px 10px;">${poliza || '-'}</td>
                             <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
@@ -519,6 +535,19 @@ async function generarReportePDF(ajusteId) {
 
 function cerrarModalAdmin() { document.getElementById('modalAdmin').style.display = 'none'; }
 
+let filtroPendientesActivo = false;
+
+function toggleFiltroPendientes() {
+    filtroPendientesActivo = !filtroPendientesActivo;
+    const btn = document.getElementById('filtroPendientes');
+    if (btn) {
+        btn.style.background = filtroPendientesActivo ? '#f39c12' : 'var(--panel-bg)';
+        btn.style.color = filtroPendientesActivo ? '#fff' : 'var(--text-color)';
+        btn.style.borderColor = filtroPendientesActivo ? '#f39c12' : 'var(--border-color)';
+    }
+    filtrarTablaAdmin();
+}
+
 function filtrarTablaAdmin() {
     const textoBuscador = document.getElementById("buscadorAdmin").value.toLowerCase();
     const estadoSeleccionado = document.getElementById("filtroEstado").value.toLowerCase();
@@ -532,13 +561,18 @@ function filtrarTablaAdmin() {
         const filas = tablas[t].getElementsByTagName("tr");
         let filasVisibles = 0;
         for (let i = 1; i < filas.length; i++) {
-            const textoFila = filas[i].textContent || filas[i].innerText;
-            const columnaEstado = filas[i].getElementsByTagName("span")[0];
-            const textoEstado = columnaEstado ? columnaEstado.textContent.toLowerCase() : "";
+            const fila = filas[i];
+            const textoFila = fila.textContent || fila.innerText;
+            const textoEstado = (fila.getAttribute('data-estado') || '').toLowerCase();
+            const esPendiente = fila.getAttribute('data-pendiente') === '1';
 
-            if (textoFila.toLowerCase().indexOf(textoBuscador) > -1 && (estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1)) {
-                filas[i].style.display = ""; filasVisibles++;
-            } else { filas[i].style.display = "none"; }
+            const coincideTexto = textoFila.toLowerCase().indexOf(textoBuscador) > -1;
+            const coincideEstado = estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1;
+            const coincidePendiente = !filtroPendientesActivo || esPendiente;
+
+            if (coincideTexto && coincideEstado && coincidePendiente) {
+                fila.style.display = ""; filasVisibles++;
+            } else { fila.style.display = "none"; }
         }
         tablas[t].style.display = filasVisibles === 0 ? "none" : "";
         if(titulos[t]) titulos[t].style.display = filasVisibles === 0 ? "none" : "";
@@ -726,6 +760,17 @@ if (typeof io !== 'undefined') {
         if (window.Notification && Notification.permission === 'granted') {
             new Notification('ASPV - Nueva Notificación', { body: mensaje });
         }
+    });
+
+    // Recargar la Bandeja de Revisión cuando un ajustador resuba documentos (correcciones pendientes).
+    socket.on('expedienteActualizado', () => {
+        cargarTablaAdmin();
+        cargarDashboardAdmin();
+    });
+
+    socket.on('siniestro:actualizado', () => {
+        cargarTablaAdmin();
+        cargarDashboardAdmin();
     });
 }
 
