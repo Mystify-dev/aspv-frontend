@@ -752,7 +752,6 @@ div[id^="modal"] .card {
 }
 
 .inicio-topbar-profile {
-    width: 100%;
     justify-content: flex-end;
 }
 

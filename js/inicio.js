@@ -142,39 +142,6 @@ function aplicarNavegacion(modulos) {
     window.refreshIcons?.(tarjetas);
 }
 
-function configurarMenuLateral() {
-    const sidebar = document.querySelector('.sidebar');
-    const topbar = document.querySelector('.topbar');
-    if (!sidebar || !topbar) return;
-
-    const overlay = document.createElement('div');
-    overlay.className = 'sidebar-overlay';
-    overlay.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(overlay);
-
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    boton.className = 'btn-menu-hamburguesa';
-    boton.setAttribute('aria-label', 'Abrir menú');
-    boton.setAttribute('aria-expanded', 'false');
-    boton.innerHTML = '<i data-lucide="menu" aria-hidden="true"></i>';
-    topbar.insertBefore(boton, topbar.firstChild);
-    window.refreshIcons?.(boton);
-
-    const establecerAbierto = abierto => {
-        sidebar.classList.toggle('sidebar-open', abierto);
-        overlay.classList.toggle('active', abierto);
-        overlay.setAttribute('aria-hidden', String(!abierto));
-        boton.setAttribute('aria-expanded', String(abierto));
-        boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
-    };
-    boton.addEventListener('click', () => establecerAbierto(!sidebar.classList.contains('sidebar-open')));
-    overlay.addEventListener('click', () => establecerAbierto(false));
-    window.addEventListener('resize', () => {
-        if (window.innerWidth > 1024) establecerAbierto(false);
-    });
-}
-
 function formatearFechaLocal(fecha) {
     if (!fecha) return null;
     const valor = String(fecha);
@@ -485,7 +452,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!rolInicio) return;
     aplicarPreferenciasInicio();
     configurarBienvenida();
-    configurarMenuLateral();
     const modulos = construirModulosPermitidos();
     aplicarNavegacion(modulos);
     cargarEventos();
