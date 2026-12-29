@@ -142,7 +142,7 @@
         <div class="page-toolbar">
             <div class="lucide-search-wrap lucide-search-wrap--toolbar">
                 <i data-lucide=search aria-hidden=true></i>
-                <input type="text" id="buscadorPagos" class="page-toolbar-search" onkeyup="filtrarCajasVisuales()" placeholder="Buscar ID, Nombre, Ciudad..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
+                <input type="text" id="buscadorPagos" class="page-toolbar-search" oninput="filtrarCajasVisuales()" placeholder="Buscar Nombre, Puesto, Ciudad..." style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color);">
             </div>
 
             <input type="month" id="filtroMes" onchange="cargarTablaPagos()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;" title="Selecciona un mes y año">

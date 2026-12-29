@@ -681,32 +681,58 @@ function cerrarModalPagos() {
     document.getElementById('modalPagos').style.display = 'none';
 }
 
+function normalizarTexto(texto) {
+    return (texto || '').toString().toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
 function filtrarCajasVisuales() {
-    const textoBuscador = document.getElementById("buscadorPagos").value.toLowerCase();
-    const estadoSeleccionado = document.getElementById("filtroEstadoPagos").value.toLowerCase();
+    const textoBuscador = normalizarTexto(document.getElementById("buscadorPagos").value);
+    const estadoSeleccionado = normalizarTexto(document.getElementById("filtroEstadoPagos").value);
     const contenedor = document.getElementById("contenedorTablasPagos");
     if (!contenedor) return;
 
-    const bloques = contenedor.getElementsByClassName("detalle-expedientes-ajustador");
+    // Filtra TODAS las tablas de nómina: personal administrativo, ajustadores
+    // y los desgloses de expedientes por ajustador.
+    const bloques = contenedor.querySelectorAll(".bloque-ajustador");
 
     for (let b = 0; b < bloques.length; b++) {
-        const tabla = bloques[b].getElementsByTagName("table")[0];
+        const bloque = bloques[b];
+        const tabla = bloque.getElementsByTagName("table")[0];
+        if (!tabla) continue;
+
+        const esDetalle = bloque.classList.contains("detalle-expedientes-ajustador");
+        // En los desgloses, el nombre del ajustador está en el encabezado, no en las filas.
+        const textoEncabezado = esDetalle
+            ? normalizarTexto(bloque.querySelector(".header-ajustador")?.textContent || '')
+            : '';
+
         const filas = tabla.getElementsByTagName("tr");
         let filasVisibles = 0;
 
         for (let i = 1; i < filas.length; i++) {
-            const textoFila = filas[i].textContent || filas[i].innerText;
-            const columnaEstado = filas[i].querySelector(".badge-estado-pago") || filas[i].getElementsByTagName("span")[0];
-            const textoEstado = columnaEstado ? columnaEstado.textContent.toLowerCase() : "";
+            const fila = filas[i];
+            const textoFila = normalizarTexto(fila.textContent || fila.innerText);
+            const textoCompleto = `${textoEncabezado} ${textoFila}`;
 
-            if (textoFila.toLowerCase().indexOf(textoBuscador) > -1 && (estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1)) {
-                filas[i].style.display = "";
+            const coincideTexto = textoCompleto.indexOf(textoBuscador) > -1;
+
+            let coincideEstado = true;
+            if (esDetalle) {
+                const columnaEstado = fila.querySelector(".badge-estado-pago") || fila.getElementsByTagName("span")[0];
+                const textoEstado = columnaEstado ? normalizarTexto(columnaEstado.textContent) : "";
+                coincideEstado = estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1;
+            }
+
+            if (coincideTexto && coincideEstado) {
+                fila.style.display = "";
                 filasVisibles++;
             } else {
-                filas[i].style.display = "none";
+                fila.style.display = "none";
             }
         }
-        bloques[b].style.display = filasVisibles === 0 ? "none" : "";
+        bloque.style.display = filasVisibles === 0 ? "none" : "";
     }
 }
 

@@ -548,8 +548,14 @@ function toggleFiltroPendientes() {
     filtrarTablaAdmin();
 }
 
+function normalizarTexto(texto) {
+    return (texto || '').toString().toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
 function filtrarTablaAdmin() {
-    const textoBuscador = document.getElementById("buscadorAdmin").value.toLowerCase();
+    const textoBuscador = normalizarTexto(document.getElementById("buscadorAdmin").value);
     const estadoSeleccionado = document.getElementById("filtroEstado").value.toLowerCase();
     const contenedor = document.getElementById("contenedorTablasSiniestros");
     if (!contenedor) return;
@@ -560,13 +566,18 @@ function filtrarTablaAdmin() {
     for (let t = 0; t < tablas.length; t++) {
         const filas = tablas[t].getElementsByTagName("tr");
         let filasVisibles = 0;
+
+        // El nombre del ajustador vive en el encabezado (h4) de cada grupo, no en las filas.
+        const textoAjustador = titulos[t] ? normalizarTexto(titulos[t].textContent || titulos[t].innerText) : '';
+
         for (let i = 1; i < filas.length; i++) {
             const fila = filas[i];
-            const textoFila = fila.textContent || fila.innerText;
+            const textoFila = normalizarTexto(fila.textContent || fila.innerText);
+            const textoCompleto = `${textoAjustador} ${textoFila}`;
             const textoEstado = (fila.getAttribute('data-estado') || '').toLowerCase();
             const esPendiente = fila.getAttribute('data-pendiente') === '1';
 
-            const coincideTexto = textoFila.toLowerCase().indexOf(textoBuscador) > -1;
+            const coincideTexto = textoCompleto.indexOf(textoBuscador) > -1;
             const coincideEstado = estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1;
             const coincidePendiente = !filtroPendientesActivo || esPendiente;
 
