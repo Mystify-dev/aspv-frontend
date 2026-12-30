@@ -62,22 +62,59 @@ function obtenerEtiquetaDocumento(tipoDocumento) {
     return etiquetas[tipoDocumento] || tipoDocumento;
 }
 
-function claveFechaUTC(valor) {
+function parsearFechaLocalOInstante(valor) {
     if (!valor) return null;
     if (valor instanceof Date && !Number.isNaN(valor.getTime())) {
-        return Date.UTC(valor.getFullYear(), valor.getMonth(), valor.getDate());
+        return valor;
     }
-    const soloFecha = String(valor).trim().slice(0, 10);
-    const partes = soloFecha.split('-').map(Number);
-    if (partes.length !== 3 || partes.some((parte) => !Number.isFinite(parte))) return null;
-    return Date.UTC(partes[0], partes[1] - 1, partes[2]);
+
+    const texto = String(valor).trim();
+    const fechaCalendario = texto.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (fechaCalendario) {
+        const [, anio, mes, dia] = fechaCalendario;
+        const fecha = new Date(Number(anio), Number(mes) - 1, Number(dia));
+        if (
+            fecha.getFullYear() !== Number(anio) ||
+            fecha.getMonth() !== Number(mes) - 1 ||
+            fecha.getDate() !== Number(dia)
+        ) return null;
+        return fecha;
+    }
+
+    const fecha = new Date(texto);
+    return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
+function claveFechaLocal(valor) {
+    const fecha = parsearFechaLocalOInstante(valor);
+    if (!fecha) return null;
+    return Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
 }
 
 function calcularDiasDesdeAccidente(fechaAccidente, fechaReferencia = new Date()) {
-    const fechaSiniestroUTC = claveFechaUTC(fechaAccidente);
-    const fechaReferenciaUTC = claveFechaUTC(fechaReferencia);
-    if (fechaSiniestroUTC === null || fechaReferenciaUTC === null) return 0;
-    return Math.max(0, Math.floor((fechaReferenciaUTC - fechaSiniestroUTC) / 86400000));
+    const fechaSiniestroLocal = claveFechaLocal(fechaAccidente);
+    const fechaReferenciaLocal = claveFechaLocal(fechaReferencia);
+    if (fechaSiniestroLocal === null || fechaReferenciaLocal === null) return 0;
+    return Math.max(0, Math.floor((fechaReferenciaLocal - fechaSiniestroLocal) / 86400000));
+}
+
+function documentacionEntregadaATiempo(expediente) {
+    const documentosCompletos = expediente?.docsCompletos ?? expediente?.DocsCompletos;
+    if (![true, 1, '1', 'true'].includes(
+        typeof documentosCompletos === 'string' ? documentosCompletos.toLowerCase() : documentosCompletos
+    )) return false;
+
+    const fechaInicio = parsearFechaLocalOInstante(
+        expediente.FechaCreacion || expediente.fechaCreacion ||
+        expediente.FechaOcurrencia || expediente.fechaOcurrencia
+    );
+    const fechaEntrega = parsearFechaLocalOInstante(
+        expediente.FechaEntregaDocs || expediente.fechaEntregaDocs
+    );
+    if (!fechaInicio || !fechaEntrega) return false;
+
+    const horasTranscurridas = (fechaEntrega.getTime() - fechaInicio.getTime()) / (60 * 60 * 1000);
+    return horasTranscurridas >= 0 && horasTranscurridas <= 24;
 }
 
 function actualizarAvisoFechaAccidente() {
@@ -524,7 +561,7 @@ async function cargarTablaExpedientes() {
 
                 const fechaOcurrencia = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
                 const diasDesdeAccidente = calcularDiasDesdeAccidente(exp.FechaOcurrencia, exp.FechaCreacion || new Date());
-                const etiquetaFueraTiempo = diasDesdeAccidente > 0
+                const etiquetaFueraTiempo = diasDesdeAccidente > 0 && !documentacionEntregadaATiempo(exp)
                     ? `<span title="Accidente ocurrido ${diasDesdeAccidente} día(s) antes del registro" style="display: inline-block; margin-top: 4px; background: rgba(231, 76, 60, 0.12); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.45); padding: 2px 7px; border-radius: 10px; font-size: 0.72em; font-weight: bold;">⚠ Fuera de tiempo · ${diasDesdeAccidente} día(s)</span>`
                     : '';
                 const aseguradoTxt = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
