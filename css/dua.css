@@ -67,6 +67,9 @@
 }
 .dua-field input:focus, .dua-field select:focus, .dua-field textarea:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 15%, transparent); }
 .dua-field textarea { min-height: 92px; resize: vertical; }
+.dua-field input.dua-invalid, .dua-field select.dua-invalid { border-color: #e74c3c !important; box-shadow: 0 0 0 3px rgba(231, 76, 60, .15); }
+.dua-field-error { color: #e74c3c; font-size: .72rem; font-weight: 700; margin-top: 2px; }
+.dua-add-vehicles { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .dua-option-group { display: flex; flex-wrap: wrap; gap: 7px; }
 .dua-option { border: 1px solid var(--border-color); border-radius: 99px; padding: 7px 12px; background: var(--bg-color); color: var(--text-color); cursor: pointer; }
 .dua-option.selected { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }

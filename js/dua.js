@@ -24,6 +24,11 @@
         const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
         return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
     };
+    // Convierte "dd/mm/yyyy" a "yyyy-mm-dd" para los <input type="date"> nativos.
+    const toISODate = value => {
+        const match = String(value ?? '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return match ? `${match[3]}-${match[2]}-${match[1]}` : String(value ?? '');
+    };
     const firstValue = (record, ...keys) => {
         for (const key of keys) {
             const value = record?.[key];
@@ -32,13 +37,35 @@
         return '';
     };
     const field = (key, label, options = {}) => ({ key, label, ...options });
+
+    // ==========================================
+    // CATÁLOGOS CENTRALIZADOS
+    // ==========================================
+    const ASEGURADORAS = [
+        'SEGUROS INBURSA', 'HDI SEGUROS', 'GENERAL DE SEGUROS', 'SEGUROS EL POTOSI',
+        'ANA SEGUROS', 'ZURICH SEGUROS', 'SURA SEGUROS', 'SPT SEGUROS', 'AIG SEGUROS',
+        'AZTECA SEGUROS', 'MOMENTO SEGUROS', 'BEPENSA AUTOSEGUROS', 'CRABI SEGUROS',
+        'NOVA MUTUALISTA', 'KIN MUTUALISTA', 'BANORTE SEGUROS', 'ATLAS SEGUROS', 'MAPS SEGUROS'
+    ];
+    const ENTIDADES_LICENCIA = [
+        'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua',
+        'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato',
+        'Guerrero', 'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos', 'Nayarit', 'Nuevo León', 'Oaxaca',
+        'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco',
+        'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas'
+    ];
+    const TIPOS_LICENCIA = ['Automovilista', 'Chofer', 'Motociclista'];
+    const USO_VEHICULO = ['Particular', 'Comercial'];
+    const PUNTO_CHOQUE = ['Frontal', 'Posterior', 'Lateral izquierdo', 'Lateral derecho', 'Esquina delantera', 'Esquina trasera', 'Varios', 'Otro'];
+
+    // Campos por vehículo (A/B y opcionales C/D). Sin "Clase", "Tipo de vehículo" ni campos compartidos.
     const VEHICLE_FIELDS = [
-        field('fechaOcurrido', 'Fecha ocurrido'), field('horaOcurrido', 'Hora ocurrido'),
-        field('fechaAtencion', 'Fecha de atención'), field('ciudad', 'Ciudad'),
-        field('coloniaCruce', 'Colonia / crucero'), field('compania', 'Nombre de compañía'),
-        field('numeroPoliza', 'No. de póliza'), field('numeroSiniestro', 'No. de siniestro'),
-        field('numeroReporte', 'No. de reporte'), field('vigenciaDe', 'Vigencia de'),
-        field('vigenciaA', 'Vigencia a'), field('cobertura', 'Cobertura'),
+        field('fechaOcurrido', 'Fecha ocurrido', { type: 'date' }), field('horaOcurrido', 'Hora ocurrido', { type: 'time' }),
+        field('fechaAtencion', 'Fecha de atención', { type: 'date' }), field('ciudad', 'Ciudad'),
+        field('coloniaCruce', 'Colonia / crucero'), field('compania', 'Aseguradora', { select: ASEGURADORAS }),
+        field('numeroPoliza', 'No. de póliza'), field('numeroSiniestro', 'Número de Siniestro'),
+        field('numeroReporte', 'No. de reporte'), field('vigenciaDe', 'Vigencia de', { type: 'date' }),
+        field('vigenciaA', 'Vigencia a', { type: 'date' }), field('cobertura', 'Cobertura'),
         field('cobranza', 'Cobranza', { options: ['Pagada', 'No pagada'] }),
         field('tipoPoliza', 'Tipo de póliza', { options: ['Póliza', 'Carta Cobertura'] }),
         field('causa', 'Causa'), field('asegurado', 'Asegurado — nombre'),
@@ -49,19 +76,13 @@
         field('conductorDomicilio', 'Conductor — domicilio', { multiline: true }),
         field('conductorTelefono', 'Conductor — teléfono', { type: 'tel' }),
         field('conductorCorreo', 'Conductor — correo', { type: 'email' }),
-        field('licenciaNumero', 'Licencia — número'), field('licenciaEntidad', 'Licencia — entidad'),
-        field('licenciaTipo', 'Licencia — tipo'), field('licenciaValidaHasta', 'Licencia — válida hasta'),
-        field('vehiculoMarca', 'Vehículo — marca'), field('vehiculoTipo', 'Vehículo — tipo'),
-        field('vehiculoModelo', 'Vehículo — modelo'), field('vehiculoColor', 'Vehículo — color'),
-        field('vehiculoPlacas', 'Vehículo — placas'), field('vehiculoClase', 'Vehículo — clase'),
-        field('vehiculoVin', 'Vehículo — serie / VIN'), field('tipoVehiculo', 'Tipo de vehículo'),
-        field('usoVehiculo', 'Uso del vehículo'),
-        field('tipoRiesgo', 'Tipo de riesgo / circunstancia', { multiline: true }),
-        field('narracion', 'Breve narración del accidente', { multiline: true }),
-        field('horaArribo', 'Hora de arribo del ajustador'), field('horaTermino', 'Hora de término del ajustador'),
-        field('danosApreciables', 'Descripción de daños apreciables', { multiline: true }),
-        field('danosPreexistentes', 'Complementario de daños preexistentes', { multiline: true }),
-        field('puntoChoque', 'Punto de choque', { options: ['Frontal', 'Posterior', 'Lateral izquierdo', 'Lateral derecho', 'Esquina delantera', 'Esquina trasera', 'Varios', 'Otro'] })
+        field('licenciaNumero', 'Licencia — número'), field('licenciaEntidad', 'Licencia — entidad', { select: ENTIDADES_LICENCIA }),
+        field('licenciaTipo', 'Licencia — tipo', { select: TIPOS_LICENCIA }),
+        field('licenciaValidaHasta', 'Licencia — válida hasta', { type: 'date' }),
+        field('vehiculoMarca', 'Marca'), field('vehiculoTipo', 'Tipo'),
+        field('vehiculoModelo', 'Modelo (año)'), field('vehiculoColor', 'Color'),
+        field('vehiculoPlacas', 'Placas'), field('vehiculoVin', 'Serie / VIN'),
+        field('usoVehiculo', 'Uso', { select: USO_VEHICULO })
     ];
     const CIRCUMSTANCES = [
         'Circulaba en línea recta', 'Estaba estacionado', 'Iniciaba marcha',
@@ -89,9 +110,10 @@
     ];
     const SIGNERS = [
         { key: 'conductorA', label: 'Conductor A' }, { key: 'conductorB', label: 'Conductor B' },
-        { key: 'responsable', label: 'Responsable' }, { key: 'ajustador', label: 'Ajustador' }
+        { key: 'responsable', label: 'Responsable' }, { key: 'ajustador', label: 'Ajustador' },
+        { key: 'ajustador2', label: 'Ajustador 2' }
     ];
-    const STEPS = ['Vehículo A', 'Vehículo B', 'Circunstancias', 'Involucrados', 'Informe', 'Firmas'];
+    const SHARED_STEPS = ['Circunstancias', 'Involucrados', 'Informe', 'Firmas'];
     const REPORT_DEFAULTS = {
         entregamosRecibimos: '', volanteAdmision: '', orden: '', deducible: '', solicitoGrua: '',
         vehiculoCorralon: '', recuperacion: '', solicitoAmbulancia: '', solicitoAbogado: '',
@@ -102,15 +124,19 @@
     const emptyPerson = () => ({ nombre: '', apellidos: '', edad: '', sexo: '', telefono: '', correo: '', paseMedico: '', lesiones: '', requiereNarracion: '' });
     const emptyVehicle = () => Object.fromEntries(VEHICLE_FIELDS.map(item => [item.key, '']));
     const defaults = () => ({
-        vehicles: { A: emptyVehicle(), B: emptyVehicle() },
+        vehicles: {
+            A: { ...emptyVehicle(), active: true }, B: { ...emptyVehicle(), active: true },
+            C: { ...emptyVehicle(), active: false }, D: { ...emptyVehicle(), active: false }
+        },
         circumstances: { A: [], B: [] }, responsible: '', orderType: '', pendingOpinion: false,
-        adjusterName: USER_NAME, adjusterKey: USER_ID,
+        narracion: '', horaArribo: '', horaTermino: '', danosApreciables: '', danosPreexistentes: '', puntoChoque: '',
+        adjusterName: USER_NAME, adjusterKey: USER_ID, adjuster2Name: '', adjuster2Key: '',
         involved: { A: [emptyPerson(), emptyPerson(), emptyPerson()], B: [emptyPerson(), emptyPerson(), emptyPerson()] },
         report: { ...REPORT_DEFAULTS },
         estimates: ESTIMATES.map(item => ({ ...item, aplica: '', importe: '', numero: '' })),
-        signatures: { conductorA: [], conductorB: [], responsable: [], ajustador: [] }
+        signatures: { conductorA: [], conductorB: [], responsable: [], ajustador: [], ajustador2: [] }
     });
-    const state = { expedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null, loaded: false, pendingFlush: false };
+    const state = { expedientes: [], allExpedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null, loaded: false, pendingFlush: false };
     const listRoot = $('#dua-list-view');
     const formRoot = $('#dua-form-view');
 
@@ -170,6 +196,26 @@
     }
     function expedienteId(item) { return firstValue(item, 'AjusteID', 'ajusteId', 'expedienteId', 'id'); }
 
+    function normalizeSiniestro(value) {
+        return String(value ?? '').trim().replace(/\./g, '').replace(/\s+$/g, '').toUpperCase();
+    }
+    function isSiniestroDuplicado(value, excludeId = state.id) {
+        const normalized = normalizeSiniestro(value);
+        if (!normalized) return false;
+        return (state.allExpedientes || []).some(item =>
+            String(expedienteId(item)) !== String(excludeId) &&
+            normalizeSiniestro(firstValue(item, 'FolioAseguradora', 'folioAseguradora', 'folio')) === normalized
+        );
+    }
+    function formatMoney(value) {
+        const cleaned = String(value ?? '').replace(/[^\d.]/g, '');
+        if (!cleaned) return '';
+        const [intPart, decPart] = cleaned.split('.');
+        const intFormatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return decPart !== undefined ? `${intFormatted}.${decPart.slice(0, 2)}` : intFormatted;
+    }
+    function stripMoney(value) { return String(value ?? '').replace(/,/g, ''); }
+
     async function loadExpedientes() {
         if (!window.duaCanWork) return;
         listRoot.innerHTML = `<div class="dua-shell"><div class="dua-heading"><div><h1>DUA Digital</h1><p>Selecciona un expediente activo para completar la declaración.</p></div></div><div class="dua-card">Cargando expedientes…</div></div>`;
@@ -178,6 +224,7 @@
             if (!response.ok) throw new Error(`No se pudo cargar la lista (${response.status}).`);
             const body = await response.json();
             const list = Array.isArray(body) ? body : (body.expedientes || body.datos || []);
+            state.allExpedientes = list;
             const mine = list.filter(item => isActive(item) &&
                 (!USER_ID || String(item.AjustadorID ?? item.ajustadorId ?? item.ajustador_id ?? '') === String(USER_ID)));
             state.expedientes = mine;
@@ -219,10 +266,10 @@
         const root = $('#dua-dialog-root');
         root.innerHTML = `<div class="dua-signature-modal"><form class="dua-dialog dua-quick-form" id="dua-quick-form">
             <h2 class="wide">Nuevo expediente rápido</h2>
-            <label>Folio del siniestro *<input name="folio" required autocomplete="off"></label>
+            <label>Número de Siniestro *<input name="folio" required autocomplete="off"></label>
             <label>Fecha del accidente *<input name="fecha" type="date" required value="${todayISO()}"></label>
             <label>Nombre del asegurado<input name="asegurado" autocomplete="name"></label>
-            <label>Aseguradora<input name="seguro"></label>
+            <label>Aseguradora<select name="seguro">${ASEGURADORAS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
             <label>Ciudad / lugar<input name="lugar"></label>
             <label>Tipo de cobertura<select name="cobertura"><option>Local</option><option>Carretero / Foráneo</option></select></label>
             <label>Tipo de siniestro<select name="tipo"><option>Colisión</option><option>Daños</option><option>No Localizado</option><option>Cancelado</option></select></label>
@@ -238,9 +285,15 @@
             const button = $('button[type="submit"]', form);
             button.disabled = true;
             const values = new FormData(form);
+            const folio = normalizeSiniestro(values.get('folio'));
+            if (isSiniestroDuplicado(folio, '')) {
+                toast('El Número de Siniestro ya existe en otro expediente.', 'error');
+                button.disabled = false;
+                return;
+            }
             const payload = {
                 AjustadorID: USER_ID,
-                FolioAseguradora: String(values.get('folio') || '').trim().toUpperCase(),
+                FolioAseguradora: folio,
                 FechaOcurrencia: values.get('fecha'),
                 nombre_asegurado: String(values.get('asegurado') || '').trim().toUpperCase(),
                 Seguro: String(values.get('seguro') || '').trim().toUpperCase(),
@@ -261,6 +314,7 @@
                 $('#dua-dialog-root').replaceChildren();
                 const created = { AjusteID: result.ajusteId, AjustadorID: USER_ID, FolioAseguradora: payload.FolioAseguradora, FechaOcurrencia: payload.FechaOcurrencia, Lugar: payload.Lugar, Seguro: payload.Seguro, nombre_asegurado: payload.nombre_asegurado, AjustadorNombre: USER_NAME };
                 state.expedientes.unshift(created);
+                state.allExpedientes.unshift(created);
                 openForm(created);
                 toast('Expediente creado. Ya puedes completar la DUA.', 'success');
             } catch (error) {
@@ -284,7 +338,7 @@
             conductorTelefono: ['ConductorTelefono', 'conductorTelefono', 'TelefonoConductor'],
             vehiculoMarca: ['Marca', 'marca', 'VehiculoMarca', 'vehiculoMarca'], vehiculoModelo: ['Modelo', 'modelo', 'VehiculoModelo', 'vehiculoModelo'],
             vehiculoColor: ['Color', 'color', 'VehiculoColor', 'vehiculoColor'], vehiculoPlacas: ['Placas', 'placas', 'VehiculoPlacas', 'vehiculoPlacas'],
-            vehiculoVin: ['Serie', 'serie', 'VIN', 'vin', 'NumeroSerie'], narracion: ['Relatoria', 'relatoria', 'RelatoriaAjustador', 'Narracion']
+            vehiculoVin: ['Serie', 'serie', 'VIN', 'vin', 'NumeroSerie'], usoVehiculo: ['Uso', 'uso', 'UsoVehiculo', 'usoVehiculo']
         };
         const mapped = {};
         VEHICLE_FIELDS.forEach(item => {
@@ -297,8 +351,13 @@
     function mergeData(base, saved) {
         const result = defaults();
         Object.assign(result, base || {}, saved || {});
+        for (const vehicle of ['A', 'B', 'C', 'D']) {
+            result.vehicles[vehicle] = {
+                ...emptyVehicle(), active: vehicle === 'A' || vehicle === 'B',
+                ...(base?.vehicles?.[vehicle] || {}), ...(saved?.vehicles?.[vehicle] || {})
+            };
+        }
         for (const vehicle of ['A', 'B']) {
-            result.vehicles[vehicle] = { ...defaults().vehicles[vehicle], ...(base?.vehicles?.[vehicle] || {}), ...(saved?.vehicles?.[vehicle] || {}) };
             result.circumstances[vehicle] = saved?.circumstances?.[vehicle] || base?.circumstances?.[vehicle] || [];
             result.involved[vehicle] = Array.from({ length: 3 }, (_, index) => ({
                 ...emptyPerson(), ...(base?.involved?.[vehicle]?.[index] || {}), ...(saved?.involved?.[vehicle]?.[index] || {})
@@ -352,6 +411,7 @@
                 mapped.folio = mapped.folio || firstValue(record, 'folioAseguradora', 'FolioAseguradora') || state.folio;
                 base = mergeData(base, {
                     vehicles: { A: mapped },
+                    narracion: firstValue(record, 'Relatoria', 'relatoria', 'RelatoriaAjustador', 'Narracion') || base.narracion,
                     adjusterName: firstValue(record, 'ajustadorNombre', 'AjustadorNombre') || base.adjusterName,
                     adjusterKey: firstValue(record, 'AjustadorID', 'ajustadorId') || base.adjusterKey
                 });
@@ -375,32 +435,59 @@
         const wide = options.wide || options.multiline;
         const attr = `data-vehicle-field="${esc(key)}"`;
         let control;
-        if (options.options) {
+        if (options.select) {
+            control = `<select ${attr}>${options.select.map(option => `<option value="${esc(option)}" ${value === option ? 'selected' : ''}>${esc(option)}</option>`).join('')}</select>`;
+        } else if (options.options) {
             control = `<div class="dua-option-group">${options.options.map(option => `<button type="button" class="dua-option ${value === option ? 'selected' : ''}" data-choice="vehicle" data-key="${esc(key)}" data-value="${esc(option)}">${esc(option)}</button>`).join('')}</div>`;
         } else if (options.multiline) {
             control = `<textarea ${attr} rows="3" placeholder="${esc(options.placeholder || '')}">${esc(value)}</textarea>`;
+        } else if (options.type === 'date') {
+            control = `<input ${attr} type="date" value="${esc(toISODate(value))}">`;
+        } else if (options.type === 'time') {
+            control = `<input ${attr} type="time" value="${esc(value)}">`;
         } else {
-            control = `<input ${attr} type="${options.type || 'text'}" value="${esc(value)}" placeholder="${options.date ? 'DD/MM/YYYY' : ''}" ${options.type === 'number' ? 'min="0"' : ''}>`;
+            control = `<input ${attr} type="${options.type || 'text'}" value="${esc(value)}" ${options.type === 'number' ? 'min="0"' : ''}>`;
         }
-        return `<div class="dua-field ${wide ? 'wide' : ''}"><label>${esc(label)}</label>${control}</div>`;
+        return `<div class="dua-field ${wide ? 'wide' : ''}"><label>${esc(label)}</label>${control}<small class="dua-field-error" hidden></small></div>`;
     }
 
     function choiceField(label, value, options, path, wide = false) {
-        return `<div class="dua-field ${wide ? 'wide' : ''}"><label>${esc(label)}</label><div class="dua-option-group">${options.map(option => `<button type="button" class="dua-option ${value === option ? 'selected' : ''}" data-choice="path" data-path="${esc(path)}" data-value="${esc(option)}">${esc(option)}</button>`).join('')}</div></div>`;
+        return `<div class="dua-field ${wide ? 'wide' : ''}"><label>${esc(label)}</label><div class="dua-option-group">${options.map(option => `<button type="button" class="dua-option ${value === option ? 'selected' : ''}" data-choice="path" data-path="${esc(path)}" data-value="${esc(option)}">${esc(option)}</button>`).join('')}</div><small class="dua-field-error" hidden></small></div>`;
     }
 
-    function textPathField(label, value, path, { multiline = false, type = 'text', wide = false } = {}) {
-        const input = multiline
-            ? `<textarea data-path="${esc(path)}" rows="3">${esc(value || '')}</textarea>`
-            : `<input data-path="${esc(path)}" type="${type}" value="${esc(value || '')}" ${type === 'number' ? 'min="0"' : ''}>`;
-        return `<div class="dua-field ${wide || multiline ? 'wide' : ''}"><label>${esc(label)}</label>${input}</div>`;
+    function textPathField(label, value, path, { multiline = false, type = 'text', wide = false, money = false } = {}) {
+        let input;
+        const displayValue = money ? formatMoney(value) : value;
+        if (multiline) {
+            input = `<textarea data-path="${esc(path)}" rows="3">${esc(displayValue || '')}</textarea>`;
+        } else if (type === 'date') {
+            input = `<input data-path="${esc(path)}" type="date" value="${esc(toISODate(value))}">`;
+        } else if (type === 'time') {
+            input = `<input data-path="${esc(path)}" type="time" value="${esc(value || '')}">`;
+        } else {
+            const extra = money ? 'inputmode="decimal" class="dua-money"' : (type === 'number' ? 'min="0"' : '');
+            input = `<input data-path="${esc(path)}" type="${money ? 'text' : type}" value="${esc(displayValue || '')}" ${extra}>`;
+        }
+        return `<div class="dua-field ${wide || multiline ? 'wide' : ''}"><label>${esc(label)}</label>${input}<small class="dua-field-error" hidden></small></div>`;
+    }
+
+    function vehicleOrder() {
+        return ['A', 'B', 'C', 'D'].filter(v => state.data.vehicles[v]?.active);
+    }
+    function stepsList() {
+        return [
+            ...vehicleOrder().map(v => ({ type: 'vehicle', vehicle: v, label: `Vehículo ${v}` })),
+            ...SHARED_STEPS.map(label => ({ type: label, label }))
+        ];
+    }
+    function currentVehicle() {
+        return stepsList()[state.step]?.vehicle || 'A';
     }
 
     function vehicleStep(vehicle) {
         const data = state.data.vehicles[vehicle];
         const fields = VEHICLE_FIELDS.map(item => inputField(item.label, item.key, data[item.key] || '', {
-            options: item.options, multiline: item.multiline, type: item.type,
-            wide: item.multiline, date: item.key.includes('fecha') || item.key === 'licenciaValidaHasta'
+            select: item.select, options: item.options, multiline: item.multiline, type: item.type, wide: item.multiline
         })).join('');
         return `${vehicle === 'A' ? `<h2 class="dua-section-title">Datos del siniestro y póliza</h2><div class="dua-fields">${inputField('Folio general', 'folio', state.folio, {})}</div>` : ''}
             <div class="dua-fields">${fields}</div>`;
@@ -410,12 +497,21 @@
         const rows = CIRCUMSTANCES.map(item => `<tr><td>${esc(item)}</td>${['A', 'B'].map(vehicle => `<td><input type="checkbox" aria-label="${esc(item)} vehículo ${vehicle}" data-circumstance="${esc(item)}" data-vehicle="${vehicle}" ${state.data.circumstances[vehicle].includes(item) ? 'checked' : ''}></td>`).join('')}</tr>`).join('');
         return `<h2 class="dua-section-title">Maniobras del vehículo A y B</h2><p class="dua-exp-detail">Marca todas las circunstancias que describan el accidente.</p>
             <div style="overflow:auto"><table class="dua-check-table"><thead><tr><th>Circunstancia</th><th>A</th><th>B</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <h2 class="dua-section-title">Punto de choque y narración</h2><div class="dua-fields">
+            ${choiceField('Punto de choque', state.data.puntoChoque, PUNTO_CHOQUE, 'puntoChoque', true)}
+            ${textPathField('Breve narración del accidente (compartida)', state.data.narracion, 'narracion', { multiline: true })}
+            ${textPathField('Hora de arribo del ajustador', state.data.horaArribo, 'horaArribo', { type: 'time' })}
+            ${textPathField('Hora de término del ajustador', state.data.horaTermino, 'horaTermino', { type: 'time' })}
+            ${textPathField('Descripción de daños apreciables', state.data.danosApreciables, 'danosApreciables', { multiline: true })}
+            ${textPathField('Complementario de daños preexistentes', state.data.danosPreexistentes, 'danosPreexistentes', { multiline: true })}</div>
             <h2 class="dua-section-title">Determinación</h2><div class="dua-fields">
             ${choiceField('Responsable', state.data.responsible, ['Vehículo A', 'Vehículo B', 'Compartida', 'Por determinar'], 'responsible')}
             ${choiceField('Tipo de orden', state.data.orderType, ['SIPAC', 'Tradicional'], 'orderType')}
             ${choiceField('En espera de dictamen', state.data.pendingOpinion ? 'Sí' : 'No', ['Sí', 'No'], 'pendingOpinion')}
             ${textPathField('Nombre del ajustador', state.data.adjusterName, 'adjusterName')}
-            ${textPathField('Clave del ajustador', state.data.adjusterKey, 'adjusterKey')}</div>`;
+            ${textPathField('Clave del ajustador', state.data.adjusterKey, 'adjusterKey')}
+            ${textPathField('Nombre del segundo ajustador (opcional)', state.data.adjuster2Name, 'adjuster2Name')}
+            ${textPathField('Clave del segundo ajustador (opcional)', state.data.adjuster2Key, 'adjuster2Key')}</div>`;
     }
 
     function involvedStep() {
@@ -436,7 +532,7 @@
             ${item.key === 'otro' ? textPathField('Especificar', report.otroEspecificar, 'report.otroEspecificar') : ''}
             ${choiceField('¿Aplica?', item.aplica, ['Sí', 'No'], `estimate.${item.key}.aplica`)}
             ${meta.count ? textPathField('No.', item.numero, `estimate.${item.key}.numero`, { type: 'number' }) : ''}
-            ${textPathField('Importe estimado ($)', item.importe, `estimate.${item.key}.importe`, { type: 'number' })}</div></section>`;
+            ${textPathField('Importe estimado ($)', item.importe, `estimate.${item.key}.importe`, { money: true })}</div></section>`;
         }).join('');
         return `<h2 class="dua-section-title">Informe</h2><div class="dua-fields">
             ${choiceField('Entregamos / Recibimos', report.entregamosRecibimos, ['Entregamos', 'Recibimos'], 'report.entregamosRecibimos')}
@@ -478,7 +574,7 @@
     }
 
     function signaturesStep() {
-        return `<p class="dua-exp-detail">Las cuatro firmas se guardan en orden y se insertan como imágenes dentro del PDF.</p>
+        return `<p class="dua-exp-detail">Las firmas se guardan en orden y se insertan como imágenes dentro del PDF.</p>
             <button type="button" class="dua-button dua-sign-sequence" id="dua-start-sequence"><i data-lucide=signature aria-hidden=true></i> Firmar uno por uno</button>
             ${SIGNERS.map((signer, index) => {
                 const signed = signatureHasData(state.data.signatures[signer.key]);
@@ -521,17 +617,29 @@
     }
 
     function renderForm() {
-        const content = [
-            vehicleStep('A'), vehicleStep('B'), circumstancesStep(), involvedStep(), reportStep(), signaturesStep()
-        ][state.step];
+        const steps = stepsList();
+        const step = steps[state.step] || steps[0];
+        let content;
+        if (step.type === 'vehicle') content = vehicleStep(step.vehicle);
+        else if (step.type === 'Circunstancias') content = circumstancesStep();
+        else if (step.type === 'Involucrados') content = involvedStep();
+        else if (step.type === 'Informe') content = reportStep();
+        else content = signaturesStep();
+
+        const addVehicleButtons = ['C', 'D']
+            .filter(v => !(state.data.vehicles[v]?.active))
+            .map(v => `<button type="button" class="dua-button secondary" id="dua-add-${v}"><i data-lucide=plus aria-hidden=true></i> Agregar Vehículo ${v}</button>`)
+            .join('');
+
         formRoot.innerHTML = `<div class="dua-shell">
             <div class="dua-form-top"><button class="dua-back" type="button" id="dua-back-list" aria-label="Volver a expedientes"><i data-lucide=arrow-left aria-hidden=true></i></button>
             <div class="dua-form-heading"><h1>DUA · ${esc(state.folio || `Expediente #${state.id}`)}</h1><p>Declaración Universal del Accidente</p></div></div>
-            <nav class="dua-progress" aria-label="Pasos del formulario">${STEPS.map((title, index) => `<button type="button" class="dua-step-tab" data-step="${index}" ${state.step === index ? 'aria-current="step"' : ''}><span class="dua-step-number">${index + 1}</span><span>${esc(title)}</span></button>`).join('')}</nav>
+            <nav class="dua-progress" aria-label="Pasos del formulario">${steps.map((item, index) => `<button type="button" class="dua-step-tab" data-step="${index}" ${state.step === index ? 'aria-current="step"' : ''}><span class="dua-step-number">${index + 1}</span><span>${esc(item.label)}</span></button>`).join('')}</nav>
+            ${addVehicleButtons ? `<div class="dua-add-vehicles">${addVehicleButtons}</div>` : ''}
             <section class="dua-card dua-step-panel"><div id="dua-step-content">${content}</div>
             <div class="dua-step-actions"><button type="button" class="dua-button secondary" id="dua-prev" ${state.step === 0 ? 'disabled' : ''}><i data-lucide=arrow-left aria-hidden=true></i> Anterior</button>
             <span class="dua-autosave" id="dua-save-status">Borrador local</span>
-            ${state.step < 5 ? `<button type="button" class="dua-button" id="dua-next">Siguiente <i data-lucide=arrow-right aria-hidden=true></i></button>` : `<button type="button" class="dua-button secondary" id="dua-back-expedientes">Volver a expedientes</button>`}</div></section>
+            ${state.step < steps.length - 1 ? `<button type="button" class="dua-button" id="dua-next">Siguiente <i data-lucide=arrow-right aria-hidden=true></i></button>` : `<button type="button" class="dua-button secondary" id="dua-back-expedientes">Volver a expedientes</button>`}</div></section>
         </div>`;
         window.refreshIcons?.(formRoot);
         $('#dua-back-list').addEventListener('click', closeForm);
@@ -539,6 +647,12 @@
         $('#dua-prev').addEventListener('click', () => goStep(state.step - 1));
         $('#dua-next')?.addEventListener('click', () => goStep(state.step + 1));
         $$('[data-step]', formRoot).forEach(button => button.addEventListener('click', () => goStep(Number(button.dataset.step))));
+        $$('#dua-add-C, #dua-add-D').forEach(button => button.addEventListener('click', () => {
+            const vehicle = button.id.replace('dua-add-', '');
+            state.data.vehicles[vehicle].active = true;
+            queueSave();
+            renderForm();
+        }));
         $('#dua-step-content').addEventListener('input', handleFormInput);
         $('#dua-step-content').addEventListener('change', handleFormInput);
         $('#dua-step-content').addEventListener('click', handleFormClick);
@@ -551,6 +665,34 @@
         $('#dua-download-pdf')?.addEventListener('click', () => buildPdf('download'));
         $('#dua-attach-pdf')?.addEventListener('click', () => buildPdf('attach'));
         $('#dua-print-pdf')?.addEventListener('click', printPdf);
+    }
+
+    function setFieldError(input, message) {
+        input.classList.toggle('dua-invalid', !!message);
+        let hint = input.parentElement.querySelector('.dua-field-error');
+        if (message) {
+            if (!hint) {
+                hint = document.createElement('small');
+                hint.className = 'dua-field-error';
+                input.insertAdjacentElement('afterend', hint);
+            }
+            hint.hidden = false;
+            hint.textContent = message;
+        } else if (hint) {
+            hint.hidden = true;
+            hint.textContent = '';
+        }
+    }
+
+    function validateVehicleField(input, key, value) {
+        if (key === 'vehiculoVin') {
+            const vin = String(value || '').trim();
+            setFieldError(input, (vin && vin.length !== 17) ? 'El Serie / VIN debe tener exactamente 17 caracteres.' : '');
+        }
+        if (key === 'numeroSiniestro') {
+            const dup = isSiniestroDuplicado(value);
+            setFieldError(input, dup ? 'Este Número de Siniestro ya existe en otro expediente.' : '');
+        }
     }
 
     function handleFormInput(event) {
@@ -568,21 +710,33 @@
         if (target.matches('[data-vehicle-field]')) {
             let value = target.value;
             const key = target.dataset.vehicleField;
-            if ((key === 'fechaOcurrido' || key === 'fechaAtencion' || key === 'licenciaValidaHasta') && /^\d{4}-\d{2}-\d{2}$/.test(value)) value = formatDate(value);
-            const vehicle = state.step === 1 ? 'B' : 'A';
+            const meta = VEHICLE_FIELDS.find(item => item.key === key);
+            if (meta?.type === 'date') value = formatDate(value);
+            const vehicle = currentVehicle();
             state.data.vehicles[vehicle][key] = value;
             if (vehicle === 'A' && key === 'folio') state.folio = value;
+            validateVehicleField(target, key, value);
             queueSave();
             return;
         }
-        if (target.matches('[data-path]')) { setValue(target.dataset.path, target.value); }
+        if (target.matches('[data-path]')) {
+            let value = target.value;
+            if (target.classList.contains('dua-money')) {
+                value = stripMoney(value);
+                if (event.type === 'change') {
+                    target.value = formatMoney(value);
+                    value = target.value;
+                }
+            }
+            setValue(target.dataset.path, value);
+        }
     }
     function handleFormClick(event) {
         const button = event.target.closest('[data-choice]');
         if (!button) return;
         const { choice, path, key, value } = button.dataset;
         if (choice === 'vehicle') {
-            const vehicle = state.step === 1 ? 'B' : 'A';
+            const vehicle = currentVehicle();
             state.data.vehicles[vehicle][key] = state.data.vehicles[vehicle][key] === value ? '' : value;
         } else if (path === 'pendingOpinion') {
             state.data.pendingOpinion = value === 'Sí';
@@ -593,8 +747,26 @@
         queueSave();
         renderForm();
     }
+    function validateStep(step) {
+        const item = stepsList()[step];
+        if (item?.type !== 'vehicle') return true;
+        const vehicle = state.data.vehicles[item.vehicle];
+        const vin = String(vehicle?.vehiculoVin || '').trim();
+        if (vin && vin.length !== 17) {
+            toast('El Serie / VIN del Vehículo ' + item.vehicle + ' debe tener exactamente 17 caracteres.', 'error');
+            return false;
+        }
+        if (isSiniestroDuplicado(vehicle?.numeroSiniestro)) {
+            toast('El Número de Siniestro del Vehículo ' + item.vehicle + ' ya existe en otro expediente.', 'error');
+            return false;
+        }
+        return true;
+    }
     function goStep(next) {
-        state.step = Math.max(0, Math.min(5, next));
+        const steps = stepsList();
+        const target = Math.max(0, Math.min(steps.length - 1, next));
+        if (target > state.step && !validateStep(state.step)) return;
+        state.step = target;
         renderForm();
         formRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -695,86 +867,140 @@
     }
 
     function safeText(value) { return esc(value || '—'); }
-    function pdfVehicleTable(vehicle, includeFolio = false) {
-        const items = VEHICLE_FIELDS.filter(item => includeFolio || item.key !== 'folio');
-        const rows = items.map(item => {
-            const value = vehicle[item.key] || '';
-            const shown = item.options?.includes(value) ? `☒ ${safeText(value)}` : safeText(value);
-            return `<tr><th>${esc(item.label)}</th><td>${shown}</td></tr>`;
-        }).join('');
-        return `<table>${rows}</table>`;
+
+    // ==========================================
+    // PDF DUA · 2 HOJAS TAMAÑO CARTA · ESTILO AMIS
+    // ==========================================
+    function pdfField(label, value) {
+        return `<div class="p-row"><span class="p-label">${esc(label)}</span><span class="p-value">${safeText(value)}</span></div>`;
+    }
+    function pdfVehicleBlock(vehicle) {
+        return `<div class="p-vehicle">
+            ${pdfField('Aseguradora', vehicle.compania)}
+            ${pdfField('Póliza', vehicle.numeroPoliza)}
+            ${pdfField('N.º Siniestro', vehicle.numeroSiniestro)}
+            ${pdfField('Reporte', vehicle.numeroReporte)}
+            ${pdfField('Asegurado', vehicle.asegurado)}
+            ${pdfField('Conductor', `${vehicle.conductorNombre} ${vehicle.conductorApellidos}`.trim())}
+            ${pdfField('Licencia', `${vehicle.licenciaNumero}${vehicle.licenciaEntidad ? ' · ' + vehicle.licenciaEntidad : ''}${vehicle.licenciaTipo ? ' · ' + vehicle.licenciaTipo : ''}`)}
+            ${pdfField('Marca / Tipo', `${vehicle.vehiculoMarca} ${vehicle.vehiculoTipo}`.trim())}
+            ${pdfField('Modelo / Color', `${vehicle.vehiculoModelo} ${vehicle.vehiculoColor}`.trim())}
+            ${pdfField('Placas / Uso', `${vehicle.vehiculoPlacas} ${vehicle.usoVehiculo}`.trim())}
+            ${pdfField('Serie / VIN', vehicle.vehiculoVin)}
+        </div>`;
     }
     function makePdfHtml() {
         const data = state.data;
-        const circumstanceRows = CIRCUMSTANCES.map(item => `<tr><td>${esc(item)}</td><td class="check">${data.circumstances.A.includes(item) ? '☒' : '☐'}</td><td class="check">${data.circumstances.B.includes(item) ? '☒' : '☐'}</td></tr>`).join('');
-        const peopleRows = ['A', 'B'].flatMap(vehicle => data.involved[vehicle].map((person, index) =>
-            `<tr><td>${vehicle}${index + 1}</td><td>${safeText(`${person.nombre} ${person.apellidos}`.trim())}</td><td>${safeText(person.edad)}</td><td>${safeText(person.sexo)}</td><td>${safeText(person.telefono)}</td><td>${safeText(person.correo)}</td><td>${person.paseMedico ? `☒ ${esc(person.paseMedico)}` : '—'}</td><td>${safeText(person.lesiones)}</td><td>${index > 0 && person.requiereNarracion ? `☒ ${esc(person.requiereNarracion)}` : '—'}</td></tr>`
-        )).join('');
+        const circumstanceRows = CIRCUMSTANCES.map(item => `<tr><td>${esc(item)}</td><td class="ck">${data.circumstances.A.includes(item) ? '☒' : '☐'}</td><td class="ck">${data.circumstances.B.includes(item) ? '☒' : '☐'}</td></tr>`).join('');
+        const peopleCol = vehicle => data.involved[vehicle].map((person, index) => {
+            const nombre = `${person.nombre} ${person.apellidos}`.trim();
+            if (!nombre && !person.edad && !person.telefono && !person.correo) return '';
+            return `<div class="p-row"><span class="p-label">${vehicle}${index + 1} · ${safeText(nombre || '—')}</span><span class="p-value">${safeText(person.edad)}${person.sexo ? ' · ' + safeText(person.sexo) : ''}${person.telefono ? ' · ' + safeText(person.telefono) : ''}${person.paseMedico ? ' · Pase ' + safeText(person.paseMedico) : ''}</span></div>`;
+        }).join('');
         const estimateRows = data.estimates.map(item => {
             const meta = ESTIMATES.find(entry => entry.key === item.key);
-            return `<tr><td>${esc(item.label)}</td><td class="check">${item.aplica === 'Sí' ? '☒' : '☐'}</td><td>${item.importe ? `$${esc(item.importe)}` : '—'}</td><td>${meta?.count ? safeText(item.numero) : ''}</td><td>${item.key === 'otro' ? safeText(data.report.otroEspecificar) : ''}</td></tr>`;
+            const importe = item.importe ? `$${formatMoney(item.importe)}` : '—';
+            return `<tr><td>${esc(item.label)}</td><td class="ck">${item.aplica === 'Sí' ? 'Sí' : 'No'}</td><td>${meta?.count ? safeText(item.numero) : ''}</td><td class="num">${esc(importe)}</td></tr>`;
         }).join('');
         const reportRows = [
             ['Entregamos / Recibimos', data.report.entregamosRecibimos], ['ODA', data.report.volanteAdmision],
-            ['Orden Tradicional / SIPAC', data.report.orden], ['Aplicó deducible (DM / RC)', data.report.deducible],
-            ['Solicitó grúa', data.report.solicitoGrua], ['Vehículo en corralón', data.report.vehiculoCorralon],
-            ['Recuperación y/o', data.report.recuperacion], ['Solicitó ambulancia', data.report.solicitoAmbulancia],
-            ['Solicitó abogado', data.report.solicitoAbogado], ['Folio', data.report.folio],
-            ['Autoridad que tomó conocimiento', data.report.informeAutoridad], ['Abogado asignado', data.report.abogadoAsignado],
-            ['Número de acta', data.report.numeroActa], ['Número de reporte', data.report.numeroReporte],
-            ['Supervisión de campo', data.report.supervisionCampo], ['Supervisor asignado', data.report.supervisorAsignado],
-            ['Ajuste terminado', data.report.ajusteTerminado], ['Pendiente', data.report.pendiente],
-            ['Conclusión del ajustador', data.report.conclusion]
-        ].map(([label, value]) => `<tr><th>${esc(label)}</th><td>${value === 'Sí' || value === 'No' ? `☒ ${esc(value)}` : safeText(value)}</td></tr>`).join('');
-        const signatureRows = SIGNERS.map(({ key, label }) => {
-            const img = signatureHasData(data.signatures[key]) ? `<img src="${signatureSvg(data.signatures[key])}">` : '<div class="empty-sign"></div>';
-            return `<div class="sig"><div>${esc(label)}</div>${img}<small>Firma</small></div>`;
-        }).join('');
-        const vehicleA = { ...data.vehicles.A, folio: state.folio || data.vehicles.A.folio };
+            ['Orden', data.report.orden], ['Deducible', data.report.deducible], ['Grúa', data.report.solicitoGrua],
+            ['Corralón', data.report.vehiculoCorralon], ['Ambulancia', data.report.solicitoAmbulancia], ['Abogado', data.report.solicitoAbogado],
+            ['Folio', data.report.folio], ['Autoridad', data.report.informeAutoridad], ['Acta', data.report.numeroActa],
+            ['Supervisión', data.report.supervisionCampo], ['Supervisor', data.report.supervisorAsignado],
+            ['Ajuste terminado', data.report.ajusteTerminado], ['Pendiente', data.report.pendiente]
+        ].map(([label, value]) => pdfField(label, value)).join('');
+        const sigImg = key => signatureHasData(data.signatures[key]) ? `<img src="${signatureSvg(data.signatures[key])}" alt="Firma">` : '<div class="p-empty"></div>';
+        const extraVehicles = ['C', 'D'].filter(v => state.data.vehicles[v]?.active)
+            .map(v => `<div class="p-extra-vehicle"><h3>Vehículo ${v} (adicional)</h3>${pdfVehicleBlock(data.vehicles[v])}</div>`).join('');
+
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
-        *{box-sizing:border-box}html,body{margin:0;padding:0;font:8px Arial,sans-serif;color:#111827}
-        .pdf-page{width:1122px;height:794px;padding:16px;overflow:hidden;background:#fff;page-break-after:always}
-        .pdf-page:last-child{page-break-after:auto}.title{height:42px;border-bottom:2px solid #12356e;display:flex;justify-content:space-between}
-        h1{font-size:17px;margin:0;color:#12356e}h2{font-size:10px;margin:0 0 5px;padding:5px;background:#e8eef8;color:#12356e;text-transform:uppercase}
-        .muted{color:#475569}.vehicle-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-top:8px}
-        table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px}th,td{border:1px solid #94a3b8;padding:2px 3px;vertical-align:top;overflow-wrap:anywhere}
-        th{width:34%;background:#f1f5f9;text-align:left}td{min-height:12px}
-        .page2{display:grid;grid-template-columns:1.04fr 1.16fr;gap:10px;padding-top:8px}
-        .page2 table th{width:auto}.page2 .report th{width:39%}.check{text-align:center;width:22px;font-size:9px}
-        .people th{background:#e8eef8}.people td,.people th{font-size:6.4px;padding:2px}.people td:nth-child(2){width:17%}
-        .estimate td,.estimate th{padding:2px}.sig-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:5px}
-        .sig{height:71px;border:1px solid #94a3b8;text-align:center;padding:3px}.sig img{display:block;width:100%;height:43px;object-fit:contain;border-bottom:1px solid #94a3b8}
-        .empty-sign{height:43px;border-bottom:1px solid #94a3b8}.sig small{font-size:5px;color:#475569}
-        .circumstances th:first-child{width:auto}.circumstances th{width:24px}.folio{font-size:9px;font-weight:bold}
-        .vehicle-note{font-size:7px;margin:0 0 4px;color:#475569}
+        *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
+        .pdf-page{width:816px;height:1056px;padding:22px;overflow:hidden;background:#fff;page-break-after:always;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:8px}
+        .pdf-page:last-child{page-break-after:auto}
+        .p2{page-break-before:always}
+        .head{border:2px solid #666;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;background:#eaeaea}
+        .head h1{font-size:13px;margin:0;color:#12356e;text-transform:uppercase}
+        .head .folio{font-size:9px;font-weight:bold}
+        .grid3{display:grid;grid-template-columns:1fr 0.9fr 1fr;gap:8px;margin-top:8px}
+        .block{border:1px solid #666;background:#dcdcdc;padding:6px}
+        .block h2{font-size:9px;margin:0 0 4px;padding:3px 5px;background:#eaeaea;border:1px solid #666;text-transform:uppercase;color:#12356e}
+        .p-vehicle{background:#fff;border:1px solid #666;padding:4px}
+        .p-row{display:flex;border-bottom:1px dotted #999;padding:1px 0}
+        .p-label{width:44%;color:#444;font-weight:bold;padding-right:4px}
+        .p-value{width:56%}
+        table{width:100%;border-collapse:collapse}
+        .circ td,.circ th{border:1px solid #666;padding:1px 4px}
+        .circ .ck{text-align:center;width:18px}
+        .section{margin-top:8px}
+        .section h2{font-size:9px;margin:0 0 4px;padding:3px 5px;background:#eaeaea;border:1px solid #666;text-transform:uppercase;color:#12356e}
+        .narr{border:1px solid #666;background:#fff;min-height:46px;padding:4px}
+        .times{display:flex;gap:8px;margin-top:6px}
+        .times .narr{flex:1;min-height:22px}
+        .crash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .svgbox{border:1px solid #666;background:#fff;height:120px;display:grid;place-items:center}
+        .sign-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+        .sig{border:1px solid #666;height:66px;background:#fff;text-align:center;padding:2px}
+        .sig img{display:block;width:100%;height:42px;object-fit:contain}
+        .p-empty{height:42px}
+        .sig small{font-size:7px;color:#444}
+        .num{text-align:right;font-weight:bold}
+        .est th,.est td{border:1px solid #666;padding:1px 4px}
+        .est .ck{text-align:center;width:22px}
+        .concl{border:1px solid #666;background:#fff;min-height:40px;padding:4px;margin-top:6px}
+        .two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .p-extra-vehicle{margin-top:8px;border:1px solid #666;background:#eaeaea;padding:6px}
+        .p-extra-vehicle h3{margin:0 0 4px;font-size:9px;color:#12356e}
         </style></head><body>
-        <section class="pdf-page"><div class="title"><div><h1>DUA DIGITAL · DECLARACIÓN UNIVERSAL DEL ACCIDENTE</h1><div class="muted">ASPV · Formato de atención de siniestro</div></div><div class="folio">Folio: ${safeText(state.folio)}</div></div>
-        <div class="vehicle-grid"><div><h2>Vehículo A</h2><p class="vehicle-note">Datos de póliza, asegurado, conductor, unidad y atención</p>${pdfVehicleTable(vehicleA, true)}</div>
-        <div><h2>Vehículo B</h2><p class="vehicle-note">Datos de póliza, asegurado, conductor, unidad y atención</p>${pdfVehicleTable(data.vehicles.B)}</div></div></section>
-        <section class="pdf-page"><div class="title"><div><h1>DUA DIGITAL · CIRCUNSTANCIAS, INFORME Y FIRMAS</h1><div class="muted">Folio: ${safeText(state.folio)} · Ajustador: ${safeText(data.adjusterName || USER_NAME)} · Clave: ${safeText(data.adjusterKey || '—')}</div></div><div class="folio">Página 2 de 2</div></div>
-        <div class="page2"><div><h2>Circunstancias</h2><table class="circumstances"><tr><th>Maniobra / circunstancia</th><th>A</th><th>B</th></tr>${circumstanceRows}</table>
-        <table><tr><th>Responsable</th><td>${safeText(data.responsible)}</td><th>Tipo de orden</th><td>${safeText(data.orderType)}</td></tr><tr><th>En espera de dictamen</th><td>${data.pendingOpinion ? '☒ Sí' : '☐ No'}</td><th>Ajustador</th><td>${safeText(data.adjusterName || USER_NAME)} / ${safeText(data.adjusterKey)}</td></tr></table>
-        <h2>Informe y cierre</h2><table class="report">${reportRows}</table></div>
-        <div><h2>Involucrados (hasta 3 por vehículo)</h2><table class="people"><tr><th>Veh.</th><th>Nombre</th><th>Edad</th><th>Sexo</th><th>Teléfono</th><th>Correo</th><th>Pase</th><th>Lesiones</th><th>Narr.</th></tr>${peopleRows}</table>
-        <h2>Registro de estimaciones</h2><table class="estimate"><tr><th>Concepto</th><th>Aplica</th><th>Importe</th><th>No.</th><th>Especifique</th></tr>${estimateRows}</table>
-        <h2>Firmas</h2><div class="sig-row">${signatureRows}</div></div></div></section></body></html>`;
+        <section class="pdf-page"><div class="head"><div><h1>DUA · Declaración Universal del Accidente</h1><div>ASPV · Ajuste y valuación de siniestros</div></div><div class="folio">Folio: ${safeText(state.folio)}<br>N.º Siniestro: ${safeText(data.vehicles.A.numeroSiniestro)}</div></div>
+        <div class="grid3">
+            <div class="block"><h2>Vehículo A</h2>${pdfVehicleBlock(data.vehicles.A)}</div>
+            <div class="block"><h2>Circunstancias A/B</h2><table class="circ"><tr><th>Maniobra</th><th>A</th><th>B</th></tr>${circumstanceRows}</table></div>
+            <div class="block"><h2>Vehículo B</h2>${pdfVehicleBlock(data.vehicles.B)}</div>
+        </div>
+        ${extraVehicles}
+        <div class="section"><h2>Narración del accidente</h2><div class="narr">${safeText(data.narracion)}</div></div>
+        <div class="times"><div class="narr"><b>Hora de arribo:</b> ${safeText(data.horaArribo)}</div><div class="narr"><b>Hora de término:</b> ${safeText(data.horaTermino)}</div></div>
+        <div class="crash section">
+            <div><h2>Punto de choque</h2><div class="svgbox"><svg width="150" height="96" viewBox="0 0 150 96" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#666" stroke-width="2"><rect x="18" y="30" width="50" height="30" rx="6"/><rect x="82" y="30" width="50" height="30" rx="6"/><circle cx="43" cy="20" r="8"/><circle cx="43" cy="70" r="8"/><circle cx="107" cy="20" r="8"/><circle cx="107" cy="70" r="8"/><line x1="75" y1="45" x2="75" y2="45"/></g><circle cx="75" cy="45" r="6" fill="#e74c3c" stroke="#c0392b"/><text x="75" y="85" font-size="7" text-anchor="middle" fill="#333">${esc(data.puntoChoque || '')}</text></svg></div></div>
+            <div><h2>Croquis</h2><div class="svgbox" style="height:96px"></div></div>
+        </div>
+        <div class="section"><h2>Daños apreciables / preexistentes</h2><div class="narr">${safeText(data.danosApreciables)}</div><div class="narr" style="margin-top:4px">${safeText(data.danosPreexistentes)}</div></div>
+        <div class="section"><h2>Firmas</h2><div class="sign-row">${SIGNERS.map(signer => `<div class="sig">${sigImg(signer.key)}<small>${esc(signer.label)}</small></div>`).join('')}</div></div>
+        <div class="section" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:10px">
+            <div class="narr"><b>Responsable:</b> ${safeText(data.responsible)}</div>
+            <div class="narr"><b>Tipo de orden:</b> ${safeText(data.orderType)}</div>
+            <div class="narr"><b>Dictamen:</b> ${data.pendingOpinion ? 'En espera' : 'Emitido'}</div>
+            <div class="narr"><b>Ajustador:</b> ${safeText(data.adjusterName)}<br><b>Ajustador 2:</b> ${safeText(data.adjuster2Name)}</div>
+        </div>
+        </section>
+        <section class="pdf-page p2"><div class="head"><div><h1>DUA · Involucrados, informe y estimaciones</h1><div>Folio: ${safeText(state.folio)} · Ajustador: ${safeText(data.adjusterName || USER_NAME)}</div></div><div class="folio">Página 2 de 2</div></div>
+        <div class="two-col section">
+            <div class="block"><h2>Involucrados · Vehículo A</h2>${peopleCol('A')}</div>
+            <div class="block"><h2>Involucrados · Vehículo B</h2>${peopleCol('B')}</div>
+        </div>
+        <div class="section"><h2>Informe del ajustador</h2><div class="block">${reportRows}</div></div>
+        <div class="section"><h2>Registro de estimaciones</h2><table class="est"><tr><th>Concepto</th><th>Aplica</th><th>No.</th><th>Importe</th></tr>${estimateRows}</table></div>
+        <div class="section"><h2>Conclusión</h2><div class="concl">${safeText(data.report.conclusion)}</div>
+        <div class="sign-row">${SIGNERS.filter(s => s.key === 'ajustador' || s.key === 'ajustador2').map(signer => `<div class="sig">${sigImg(signer.key)}<small>${esc(signer.label)} · Clave: ${esc(signer.key === 'ajustador' ? data.adjusterKey : data.adjuster2Key)}</small></div>`).join('')}</div></div>
+        </section></body></html>`;
     }
 
     async function renderPdfBlob() {
         if (!window.jspdf?.jsPDF || !window.html2canvas) throw new Error('No se cargaron las herramientas PDF. Revisa tu conexión a internet e inténtalo de nuevo.');
         const root = document.createElement('div');
         root.id = 'dua-pdf-print-root';
-        root.style.cssText = 'position:fixed;left:-12000px;top:0;width:1122px;z-index:-1;background:#fff;';
+        root.style.cssText = 'position:fixed;left:-12000px;top:0;width:816px;z-index:-1;background:#fff;';
         root.innerHTML = makePdfHtml();
         document.body.appendChild(root);
         try {
             await document.fonts?.ready;
             const pages = $$('.pdf-page', root);
-            const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+            const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter', compress: true });
             for (let index = 0; index < pages.length; index++) {
                 const canvas = await window.html2canvas(pages[index], { scale: 1.5, backgroundColor: '#ffffff', useCORS: true });
-                if (index > 0) pdf.addPage('a4', 'landscape');
-                pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+                if (index > 0) pdf.addPage('letter', 'portrait');
+                pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 215.9, 279.4, undefined, 'FAST');
             }
             return pdf.output('blob');
         } finally {
@@ -826,7 +1052,7 @@
         const printWindow = window.open('', '_blank');
         if (!printWindow) { toast('Permite las ventanas emergentes para imprimir la DUA.', 'error'); return; }
         printWindow.document.open();
-        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:A4 landscape;margin:0}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:297mm;height:210mm;padding:4mm}</style></head>'));
+        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:6mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
         printWindow.document.close();
         printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
     }
