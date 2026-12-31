@@ -1206,57 +1206,80 @@
             return `<div class="esig"><div class="esig-img">${has ? `<img src="${signatureSvg(data.signatures[key])}" alt="${esc(label)}" style="width:100%;height:100%;object-fit:contain;display:block">` : ''}</div><div class="esig-l">${esc(label)}</div></div>`;
         };
 
-        // ---------- columnas de vehículo ----------
-        const vehicleColumn = (letter, raw) => {
+        // ---------- HOJA 1: helpers con tablas clásicas + CSS 100% inline ----------
+        // (html2canvas no maneja bien grid/flex anidado; todo se dibuja con <table>.)
+        const p1Mono = "font-family:'JetBrains Mono','SFMono-Regular',Consolas,Menlo,monospace;";
+        const p1Field = (label, value, opts = {}) => {
+            const filled = hasVal(value);
+            const bg = opts.bg || (filled ? '#FFFFFF' : '#F3F4F5');
+            const align = opts.align || 'center';
+            const mono = opts.mono ? p1Mono : '';
+            return `<table width="100%" style="border-collapse:collapse;table-layout:fixed;"><tr>
+                <td style="border:1px solid #C2C7D1;background:#F3F4F5;padding:1px 3px;font-size:5.4px;font-weight:800;text-transform:uppercase;color:#5B6470;width:38%;vertical-align:middle;">${esc(label)}</td>
+                <td style="border:1px solid #C2C7D1;background:${bg};padding:1px 4px;font-size:7px;font-weight:700;text-align:${align};vertical-align:middle;${mono}">${filled ? esc(String(value).trim()) : '&nbsp;'}</td>
+            </tr></table>`;
+        };
+        const p1Gap = (html, top = 2) => `<table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:${top}px;"><tr><td style="padding:0;vertical-align:top;">${html}</td></tr></table>`;
+        const p1Row2 = (a, b, top = 2) => `<table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:${top}px;"><tr>
+            <td width="50%" valign="top" style="padding:0 2px 0 0;vertical-align:top;">${a}</td>
+            <td width="50%" valign="top" style="padding:0 0 0 2px;vertical-align:top;">${b}</td></tr></table>`;
+        const p1Row3 = (a, b, c, top = 2) => `<table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:${top}px;"><tr>
+            <td width="33.33%" valign="top" style="padding:0 2px 0 0;vertical-align:top;">${a}</td>
+            <td width="33.33%" valign="top" style="padding:0 2px 0 2px;vertical-align:top;">${b}</td>
+            <td width="33.33%" valign="top" style="padding:0 0 0 2px;vertical-align:top;">${c}</td></tr></table>`;
+        const p1Bar = text => `<table width="100%" style="border-collapse:collapse;margin-top:3px;"><tr><td style="background:#00355F;color:#FFFFFF;padding:2px 5px;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;text-align:center;">${esc(text)}</td></tr></table>`;
+        const p1Card = (title, body, titleBg = '#00355F') => `<table width="100%" style="border-collapse:collapse;border:1px solid #C2C7D1;background:#FFFFFF;table-layout:fixed;">
+            <tr><td style="background:${titleBg};color:#FFFFFF;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;">${esc(title)}</td></tr>
+            <tr><td style="padding:4px 5px;vertical-align:top;">${body}</td></tr>
+        </table>`;
+
+        const vehA = data.vehicles[0] || {};
+        const vehB = data.vehicles[1] || {};
+
+        // ---------- VEHÍCULO A / B (tabla interna con bordes finos) ----------
+        const p1Vehicle = (letter, raw) => {
             const v = raw || {};
             const vigencia = [v.vigenciaDe, v.vigenciaA].filter(hasVal).join(' → ');
             const nombreConductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
             const edadSexo = [v.conductorEdad, v.conductorSexo].filter(hasVal).join(' / ');
-            const top = fld2([
-                [fld('Fecha ocurr.', v.fechaOcurrido, true, true), fld('Hora ocurr.', v.horaOcurrido, true, true)],
-                [fld('Fecha atención', v.fechaAtencion, true, true), fld('Ciudad', v.ciudad)],
-                [fld('Colonia / crucero', v.coloniaCruce)],
-                [fld('Nombre Cía.', v.compania, false, true)],
-                [fld('No. Póliza', v.numeroPoliza, true, true), fld('No. Siniestro', v.numeroSiniestro, true, true)],
-                [fld('No. Reporte', v.numeroReporte, true, true), fld('Vigencia', vigencia, true, true)]
-            ]) + fld2([
-                [fld('Cobertura', v.cobertura), fld('Cobranza', v.cobranza)],
-                [fld('Tipo póliza', v.tipoPoliza), fld('Causa', v.causa)]
-            ], 'eft4') + fld2([
-                [fld('VIN (emisión)', v.vehiculoVin, true)]
-            ], 'eftgap');
-            const asegurado = fld2([
-                [fld('Nombre', v.asegurado)],
-                [fld('Teléfono', v.telefonoAsegurado, true)]
-            ]);
-            const conductor = fld2([
-                [fld('Nombre', nombreConductor)],
-                [fld('Edad / Sexo', edadSexo), fld('Teléfono', v.conductorTelefono, true)],
-                [fld('Domicilio', v.conductorDomicilio)],
-                [fld('Correo', v.conductorCorreo)],
-                [fld('No. licencia', v.licenciaNumero, true), fld('Vigencia lic.', v.licenciaValidaHasta, true)],
-                [fld('Entidad', v.licenciaEntidad), fld('Tipo', v.licenciaTipo)]
-            ]);
-            const vehiculo = fld2([
-                [fld('Marca', v.vehiculoMarca), fld('Tipo', v.vehiculoTipo)],
-                [fld('Modelo', v.vehiculoModelo), fld('Color', v.vehiculoColor)],
-                [fld('Placas', v.vehiculoPlacas, true), fld('Uso', v.usoVehiculo)],
-                [fld('Serie / VIN', v.vehiculoVin, true)]
-            ]);
-            return `<div class="ecard e-vcard">
-                <div class="ebar">VEHÍCULO ${esc(letter)}</div>
-                <div class="ebody">
-                    ${top}
-                    <div class="sub-h">Asegurado</div>${asegurado}
-                    <div class="sub-h">Conductor</div>${conductor}
-                    <div class="sub-h">Vehículo</div>${vehiculo}
-                </div>
-            </div>`;
-        };
-        const vehA = data.vehicles[0] || {};
-        const vehB = data.vehicles[1] || {};
+            let body = '';
+            body += p1Row3(
+                p1Field('Fecha ocurr.', v.fechaOcurrido, { mono: true }),
+                p1Field('Hora ocurr.', v.horaOcurrido, { mono: true }),
+                p1Field('Fecha atención', v.fechaAtencion, { mono: true }), 0);
+            body += p1Row2(p1Field('Ciudad', v.ciudad), p1Field('Colonia / crucero', v.coloniaCruce));
+            body += p1Gap(p1Field('Nombre Cía.', v.compania, { bg: '#EAF1FF' }));
+            body += p1Row2(p1Field('No. Póliza', v.numeroPoliza, { mono: true }), p1Field('No. Siniestro', v.numeroSiniestro, { mono: true }));
+            body += p1Row2(p1Field('No. Reporte', v.numeroReporte, { mono: true }), p1Field('Vigencia', vigencia, { mono: true }));
+            body += p1Row2(p1Field('Cobertura', v.cobertura), p1Field('Cobranza', v.cobranza));
+            body += p1Row2(p1Field('Tipo póliza', v.tipoPoliza), p1Field('Causa', v.causa));
+            body += p1Gap(p1Field('VIN', v.vehiculoVin, { mono: true }));
 
-        // ---------- circunstancias 1..19 ----------
+            body += p1Bar('Asegurado');
+            body += p1Gap(p1Field('Nombre', v.asegurado));
+            body += p1Gap(p1Field('Teléfono', v.telefonoAsegurado, { mono: true }));
+
+            body += p1Bar('Conductor');
+            body += p1Gap(p1Field('Nombre', nombreConductor));
+            body += p1Row2(p1Field('Edad / Sexo', edadSexo), p1Field('Teléfono', v.conductorTelefono, { mono: true }));
+            body += p1Gap(p1Field('Domicilio', v.conductorDomicilio));
+            body += p1Gap(p1Field('Correo', v.conductorCorreo));
+            body += p1Row2(p1Field('No. licencia', v.licenciaNumero, { mono: true }), p1Field('Vigencia lic.', v.licenciaValidaHasta, { mono: true }));
+            body += p1Row2(p1Field('Entidad', v.licenciaEntidad), p1Field('Tipo', v.licenciaTipo));
+
+            body += p1Bar('Vehículo');
+            body += p1Row2(p1Field('Marca', v.vehiculoMarca), p1Field('Tipo', v.vehiculoTipo));
+            body += p1Row2(p1Field('Modelo', v.vehiculoModelo), p1Field('Color', v.vehiculoColor));
+            body += p1Row2(p1Field('Placas', v.vehiculoPlacas, { mono: true }), p1Field('Uso', v.usoVehiculo));
+            body += p1Gap(p1Field('Serie / VIN', v.vehiculoVin, { mono: true }));
+
+            return `<table width="100%" style="border-collapse:collapse;border:1px solid #C2C7D1;background:#FFFFFF;table-layout:fixed;">
+                <tr><td style="background:#00355F;color:#FFFFFF;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;">VEHÍCULO ${esc(letter)}</td></tr>
+                <tr><td style="padding:4px 5px;vertical-align:top;">${body}</td></tr>
+            </table>`;
+        };
+
+        // ---------- CIRCUNSTANCIAS 1..19 ----------
         const officialCirc = [
             'Circulaba en línea recta', 'Estaba estacionado', 'Iniciaba marcha',
             'Se incorporaba a la circulación', 'Daba vuelta a la derecha', 'Daba vuelta a la izquierda',
@@ -1267,79 +1290,119 @@
         ];
         const circA = data.circumstances?.A || [];
         const circB = data.circumstances?.B || [];
-        const circRows = officialCirc.map((item, index) => {
-            const a = circA.includes(item);
-            const b = circB.includes(item);
-            return `<tr class="${a || b ? 'ecr-on' : ''}">
-                <td class="ec-side${a ? ' eca-on' : ''}"><span class="ec-a-lbl">A</span><span class="ec-box">${a ? '☒' : '☐'}</span><span class="ec-num">${index + 1}</span></td>
-                <td class="ect">${esc(item)}</td>
-                <td class="ec-side ec-side-r${b ? ' ecb-on' : ''}"><span class="ec-num">${index + 1}</span><span class="ec-box">${b ? '☒' : '☐'}</span><span class="ec-b-lbl">B</span></td>
-            </tr>`;
-        }).join('');
-        const circunstanciasCard = `<div class="ecard e-vcard">
-            <div class="ebar">CIRCUNSTANCIAS</div>
-            <div class="ebody">
-                <table class="ecc">
-                    <colgroup><col style="width:62px"><col><col style="width:62px"></colgroup>
-                    <thead><tr><th class="ec-side eca">A</th><th class="ect">Maniobra / circunstancia</th><th class="ec-side ec-side-r ecb">B</th></tr></thead>
-                    <tbody>${circRows}</tbody>
-                </table>
-                <div class="enote">Firma obligatoria del conductor al calce de esta declaración.</div>
-                <div class="eriesgo"><span class="eriesgo-k">Tipo de riesgo</span><span class="eriesgo-v">${safeText(data.tipoRiesgo || data.puntoChoque)}</span></div>
-            </div>
-        </div>`;
+        const p1Circunstancias = () => {
+            const rows = officialCirc.map(item => {
+                const a = circA.includes(item);
+                const b = circB.includes(item);
+                return `<tr>
+                    <td width="12%" style="width:12%;padding:2.5px 3px;border-top:1px solid #C2C7D1;background:${a ? '#EAF1FF' : '#FFFFFF'};color:${a ? '#00355F' : '#9AA3AE'};font-size:8px;font-weight:800;vertical-align:middle;text-align:center;">${a ? '☒' : '☐'}</td>
+                    <td width="76%" style="width:76%;padding:2.5px 3px;border-top:1px solid #C2C7D1;background:#FFFFFF;font-size:7.6px;line-height:1.15;font-weight:${a || b ? '700' : '500'};vertical-align:middle;text-align:center;">${esc(item)}</td>
+                    <td width="12%" style="width:12%;padding:2.5px 3px;border-top:1px solid #C2C7D1;background:${b ? '#FEF3C7' : '#FFFFFF'};color:${b ? '#78350F' : '#9AA3AE'};font-size:8px;font-weight:800;vertical-align:middle;text-align:center;">${b ? '☒' : '☐'}</td>
+                </tr>`;
+            }).join('');
+            return `<table width="100%" style="border-collapse:collapse;border:1px solid #C2C7D1;background:#FFFFFF;table-layout:fixed;">
+                <tr><td colspan="3" style="background:#00355F;color:#FFFFFF;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;">CIRCUNSTANCIAS (1–19)</td></tr>
+                <tr>
+                    <td width="12%" style="width:12%;background:#EAF1FF;color:#00355F;padding:2.5px 3px;font-size:7px;font-weight:800;text-align:center;border-bottom:1px solid #C2C7D1;">A</td>
+                    <td width="76%" style="width:76%;background:#EAF1FF;color:#00355F;padding:2.5px 3px;font-size:7px;font-weight:800;text-align:center;border-bottom:1px solid #C2C7D1;">MANIOBRA / CIRCUNSTANCIA</td>
+                    <td width="12%" style="width:12%;background:#EAF1FF;color:#00355F;padding:2.5px 3px;font-size:7px;font-weight:800;text-align:center;border-bottom:1px solid #C2C7D1;">B</td>
+                </tr>
+                ${rows}
+            </table>`;
+        };
 
-        // ---------- vehículos adicionales (C, D, E...) ----------
+        // ---------- VEHÍCULOS ADICIONALES (C, D, E...) ----------
         const extraList = (data.vehicles || []).slice(2);
-        const extraHtml = extraList.length ? `<div class="eextra">
-            <div class="eextra-h">Vehículos adicionales</div>
-            <table class="eextra-t"><tbody>${extraList.map((v, idx) => {
+        const p1Extras = () => {
+            if (!extraList.length) return '';
+            const rows = extraList.map((v, idx) => {
                 const letter = vehicleLabel(idx + 2);
                 const veh = [v.vehiculoMarca, v.vehiculoTipo, v.vehiculoModelo, v.vehiculoColor].filter(hasVal).join(' ');
                 const placas = [v.vehiculoPlacas, v.vehiculoVin].filter(hasVal).join(' · ');
                 const poliza = [v.compania, v.numeroPoliza].filter(hasVal).join(' · ');
                 const conductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
                 return `<tr>
-                    <td class="eextra-l">VEHÍCULO ${esc(letter)}</td>
-                    <td class="eextra-c"><b>Aseguradora / Póliza:</b> ${safeText(poliza)}</td>
-                    <td class="eextra-c"><b>Conductor:</b> ${safeText(conductor)}</td>
-                    <td class="eextra-c"><b>Vehículo:</b> ${safeText(veh)}${placas ? ` · ${esc(placas)}` : ''}</td>
-                    <td class="eextra-c"><b>N.º siniestro:</b> ${safeText(v.numeroSiniestro)}</td>
+                    <td width="11%" style="width:11%;border:1px solid #C2C7D1;background:#EAF1FF;color:#00355F;padding:2px 5px;font-size:6.3px;font-weight:800;">VEHÍCULO ${esc(letter)}</td>
+                    <td style="border:1px solid #C2C7D1;padding:2px 5px;font-size:6.3px;"><b>Aseguradora / Póliza:</b> ${safeText(poliza)}</td>
+                    <td style="border:1px solid #C2C7D1;padding:2px 5px;font-size:6.3px;"><b>Conductor:</b> ${safeText(conductor)}</td>
+                    <td style="border:1px solid #C2C7D1;padding:2px 5px;font-size:6.3px;"><b>Vehículo:</b> ${safeText(veh)}${placas ? ` · ${esc(placas)}` : ''}</td>
+                    <td style="border:1px solid #C2C7D1;padding:2px 5px;font-size:6.3px;"><b>N.º siniestro:</b> ${safeText(v.numeroSiniestro)}</td>
                 </tr>`;
-            }).join('')}</tbody></table>
-        </div>` : '';
+            }).join('');
+            return `<table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
+                <tr><td colspan="5" style="background:#0F4C81;color:#FFFFFF;padding:2px 8px;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;">VEHÍCULOS ADICIONALES</td></tr>
+                ${rows}
+            </table>`;
+        };
 
-        // ---------- punto de choque y croquis ----------
+        // ---------- PUNTO DE CHOQUE A | CROQUIS | PUNTO DE CHOQUE B ----------
         const choquePos = data.puntoChoquePos || { x: 50, y: 50 };
         const xPct = pct(choquePos.x);
         const yPct = pct(choquePos.y);
-        const silueta = letter => `<div class="esil">
-            <img src="assets/img/silueta-carro.png" alt="Vehículo ${esc(letter)}" style="width:100%;height:100%;object-fit:contain;opacity:.45;display:block">
-            <span class="ex" style="left:${xPct}%;top:${yPct}%">✕</span>
-        </div>`;
-        const danosA = hasVal(data.danosApreciables) ? esc(data.danosApreciables) : '<span style="color:#9AA3AE">Sin registro</span>';
-        const danosPre = hasVal(data.danosPreexistentes) ? esc(data.danosPreexistentes) : '<span style="color:#9AA3AE">Sin registro</span>';
-        const choqueCard = letter => `<div class="ecard">
-            <div class="ebar">PUNTO DE CHOQUE · VEHÍCULO ${esc(letter)}</div>
-            <div class="ebody ecenter">
-                ${silueta(letter)}
-                <div class="edano"><span class="edano-k">Daños apreciables</span><span class="edano-v">${danosA}</span></div>
-                <div class="edano"><span class="edano-k">Daños preexistentes</span><span class="edano-v">${danosPre}</span></div>
-            </div>
-        </div>`;
-        const croquisCard = `<div class="ecard">
-            <div class="ebar">CROQUIS DE CRUCERO</div>
-            <div class="ebody ecenter">
-                <div class="ecroquis">${data.croquisCaptura
-                    ? `<img src="${data.croquisCaptura}" alt="Croquis" style="width:100%;height:100%;object-fit:contain;display:block">`
-                    : `<span class="tag tag-warn" style="margin-top:42px">Sin croquis</span>`}</div>
-                <div class="etags">
-                    ${tag('blue', `Responsable: ${data.responsible || '—'}`)}
-                    ${tag('soft', `Orden: ${data.orderType || '—'}`)}
+        const danosMarks = (data.danosChoque || [])
+            .map(d => `<span style="position:absolute;left:${pct(d.x)}%;top:${pct(d.y)}%;color:#D97706;font-weight:900;font-size:12px;line-height:1;transform:translate(-50%,-50%);">✕</span>`).join('');
+        const p1Choque = letter => `<table width="100%" style="border-collapse:collapse;border:1px solid #C2C7D1;background:#FFFFFF;table-layout:fixed;">
+            <tr><td style="background:#00355F;color:#FFFFFF;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;">PUNTO DE CHOQUE · VEHÍCULO ${esc(letter)}</td></tr>
+            <tr><td style="padding:6px 5px;text-align:center;vertical-align:top;">
+                <div style="position:relative;display:inline-block;height:95px;">
+                    <img src="assets/img/silueta-carro.png" alt="Vehículo ${esc(letter)}" style="height:95px;width:auto;object-fit:contain;opacity:.45;display:block;">
+                    <span style="position:absolute;left:${xPct}%;top:${yPct}%;color:#DC2626;font-weight:900;font-size:14px;line-height:1;transform:translate(-50%,-50%);">✕</span>
+                    ${danosMarks}
                 </div>
-                <div class="edano"><span class="edano-k">Punto de choque</span><span class="edano-v">${safeText(data.puntoChoque)}</span></div>
-            </div>
-        </div>`;
+                <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:5px;"><tr>
+                    <td style="border:1px solid #C2C7D1;background:#F3F4F5;padding:1px 4px;font-size:5.6px;font-weight:800;text-transform:uppercase;color:#5B6470;width:42%;text-align:left;">Daños apreciables</td>
+                    <td style="border:1px solid #C2C7D1;background:#FFFFFF;padding:1px 4px;font-size:6.4px;text-align:left;">${hasVal(data.danosApreciables) ? esc(data.danosApreciables) : '&nbsp;'}</td>
+                </tr><tr>
+                    <td style="border:1px solid #C2C7D1;background:#F3F4F5;padding:1px 4px;font-size:5.6px;font-weight:800;text-transform:uppercase;color:#5B6470;width:42%;text-align:left;">Daños preexistentes</td>
+                    <td style="border:1px solid #C2C7D1;background:#FFFFFF;padding:1px 4px;font-size:6.4px;text-align:left;">${hasVal(data.danosPreexistentes) ? esc(data.danosPreexistentes) : '&nbsp;'}</td>
+                </tr></table>
+            </td></tr>
+        </table>`;
+        const p1Croquis = () => {
+            const captura = data.croquisCaptura;
+            const box = captura
+                ? `<img src="${captura}" alt="Croquis" style="width:100%;height:95px;object-fit:contain;display:block;border:1px solid #C2C7D1;background:#F3F4F5;">`
+                : `<table width="100%" style="border-collapse:collapse;table-layout:fixed;"><tr><td style="height:95px;border:1px solid #C2C7D1;background:#F3F4F5;text-align:center;vertical-align:middle;font-size:7px;font-weight:700;color:#5B6470;">Sin croquis</td></tr></table>`;
+            return `<table width="100%" style="border-collapse:collapse;border:1px solid #C2C7D1;background:#FFFFFF;table-layout:fixed;">
+                <tr><td style="background:#00355F;color:#FFFFFF;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;">CROQUIS DE CRUCERO</td></tr>
+                <tr><td style="padding:6px 5px;text-align:center;vertical-align:top;">
+                    ${box}
+                    <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:5px;"><tr>
+                        <td style="border:1px solid #C2C7D1;background:#EAF1FF;color:#00355F;padding:1px 4px;font-size:6.2px;font-weight:800;text-align:center;">Responsable: ${safeText(data.responsible)}</td>
+                        <td style="border:1px solid #C2C7D1;background:#F3F4F5;color:#00355F;padding:1px 4px;font-size:6.2px;font-weight:800;text-align:center;">Orden: ${safeText(data.orderType)}</td>
+                    </tr></table>
+                    <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:3px;"><tr>
+                        <td style="border:1px solid #C2C7D1;background:#F3F4F5;padding:1px 4px;font-size:5.6px;font-weight:800;text-transform:uppercase;color:#5B6470;width:42%;text-align:left;">Punto de choque</td>
+                        <td style="border:1px solid #C2C7D1;background:#FFFFFF;padding:1px 4px;font-size:6.4px;text-align:left;">${safeText(data.puntoChoque)}</td>
+                    </tr></table>
+                </td></tr>
+            </table>`;
+        };
+
+        // ---------- firmas Hoja 1 ----------
+        const p1SigCell = (key, label) => {
+            const has = signatureHasData(data.signatures[key]);
+            return `<td width="50%" style="padding:3px 4px;vertical-align:bottom;text-align:center;">
+                <div style="height:40px;border-bottom:1px solid #5B6470;background:#FFFFFF;">${has ? `<img src="${signatureSvg(data.signatures[key])}" alt="${esc(label)}" style="width:100%;height:100%;object-fit:contain;display:block;">` : ''}</div>
+                <div style="font-size:5.8px;font-weight:700;color:#5B6470;text-transform:uppercase;margin-top:2px;">${esc(label)}</div>
+            </td>`;
+        };
+        const p1Firmas = () => {
+            const signers = [
+                ['conductorA', 'Conductor A'], ['conductorB', 'Conductor B'],
+                ['responsable', 'Responsable'], ['ajustador', 'Ajustador']
+            ];
+            if (hasVal(data.adjuster2Name) || hasVal(data.adjuster2Key) || signatureHasData(data.signatures.ajustador2)) {
+                signers.push(['ajustador2', 'Ajustador 2']);
+            }
+            const rowsHtml = [];
+            for (let i = 0; i < signers.length; i += 2) {
+                const a = signers[i];
+                const b = signers[i + 1];
+                rowsHtml.push(`<tr>${p1SigCell(a[0], a[1])}${b ? p1SigCell(b[0], b[1]) : '<td width="50%"></td>'}</tr>`);
+            }
+            return `<table width="100%" style="border-collapse:collapse;table-layout:fixed;">${rowsHtml.join('')}</table>`;
+        };
 
         // ---------- página 2: involucrados ----------
         const peopleCard = letter => {
@@ -1402,16 +1465,6 @@
             ['Ajuste terminado', rep.ajusteTerminado],
             ['Pendiente', rep.pendiente]
         ].map(([label, value]) => `<td class="estd">${fld(label, value)}</td>`).join('');
-
-        // ---------- pie hoja 1 ----------
-        const hasAdj2 = hasVal(data.adjuster2Name) || hasVal(data.adjuster2Key);
-        const footCols = [
-            fld('Ajustador', data.adjusterName || USER_NAME),
-            fld('Clave', data.adjusterKey, true),
-            ...(hasAdj2 ? [fld('Ajustador 2', [data.adjuster2Name, data.adjuster2Key].filter(hasVal).join(' · '))] : []),
-            fld('En espera de dictamen', data.pendingOpinion ? 'Sí' : 'No')
-        ];
-        const footCells = footCols.map(cell => `<td class="estd">${cell}</td>`).join('');
 
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
         @page{size:letter;margin:6mm}
@@ -1566,50 +1619,78 @@
         .e-p2 .econcl-tx{font-size:8.5px}
         </style></head><body>
         <section class="pdf-page">
-            <div class="eband">
-                <table class="eband-t"><tr>
-                    <td class="eband-l">
-                        <div class="ebrand">ASPV · Ajuste y valuación de siniestros</div>
-                        <div class="etitle">Declaración Universal del Accidente</div>
+            <!-- Encabezado azul (2 celdas) -->
+            <table width="100%" style="border-collapse:collapse;background:#00355F;color:#FFFFFF;margin-bottom:8px;">
+                <tr>
+                    <td width="58%" style="padding:10px 14px;vertical-align:middle;">
+                        <div style="font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:2px;">ASPV · Ajuste y valuación de siniestros</div>
+                        <div style="font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1;">Declaración Universal del Accidente</div>
+                        <div style="margin-top:4px;">
+                            <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap;background:#FFFFFF;color:#00355F;margin-right:4px;">Responsable: ${esc(data.responsible || '—')}</span>
+                            <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap;background:#FFFFFF;color:#00355F;">Tipo de orden: ${esc(data.orderType || '—')}</span>
+                        </div>
                     </td>
-                    <td class="eband-r">
-                        <div class="eband-tags">${tag('white', `Responsable: ${data.responsible || '—'}`)}${tag('white', `Tipo de orden: ${data.orderType || '—'}`)}</div>
-                        <div class="efolio"><span class="efolio-k">Folio</span><span class="efolio-v mono">${safeText(state.folio)}</span><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro)}</span></div>
-                    </td>
-                </tr></table>
-            </div>
-            <table class="elayout elayout-upper"><tr>
-                <td class="ecol ecol31">${vehicleColumn('A', vehA)}</td>
-                <td class="ecol ecol38">${circunstanciasCard}</td>
-                <td class="ecol ecol31">${vehicleColumn('B', vehB)}</td>
-            </tr></table>
-            ${extraHtml}
-            <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
-            <div class="esec">Breve narración del accidente</div>
-            <table class="enart"><tr>
-                <td class="enartd" style="width:62%">
-                    <div class="enar">
-                        <div class="enar-h">Narración del accidente</div>
-                        <div class="enar-tx">${safeText(data.narracion)}</div>
-                        <div class="etimes"><span><b>Arribo:</b> ${safeText(data.horaArribo)}</span><span><b>Término:</b> ${safeText(data.horaTermino)}</span></div>
-                    </div>
-                </td>
-                <td class="enartd" style="width:38%">
-                    <div class="enar">
-                        <div class="enar-h">Firmas de conformidad</div>
-                        <table class="esign-t"><tr>
-                            <td class="esign-td">${sigCell('conductorA', 'Conductor A')}</td>
-                            <td class="esign-td">${sigCell('conductorB', 'Conductor B')}</td>
+                    <td width="42%" style="padding:10px 14px;vertical-align:middle;text-align:right;">
+                        <table style="display:inline-table;vertical-align:middle;border-collapse:collapse;background:#FFFFFF;color:#00355F;"><tr>
+                            <td style="padding:4px 8px;text-align:left;">
+                                <span style="font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;">Folio</span>
+                                <span style="font-size:8.5px;font-weight:800;${p1Mono}margin-left:4px;margin-right:10px;">${safeText(state.folio)}</span>
+                                <span style="font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;">N.º Siniestro</span>
+                                <span style="font-size:8.5px;font-weight:800;${p1Mono}margin-left:4px;">${safeText(vehA.numeroSiniestro)}</span>
+                            </td>
                         </tr></table>
-                    </div>
-                </td>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Bloque principal: 3 columnas (32% | 36% | 32%) -->
+            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
+                <tr>
+                    <td width="32%" valign="top" style="width:32%;vertical-align:top;padding:0 4px 0 0;">${p1Vehicle('A', vehA)}</td>
+                    <td width="36%" valign="top" style="width:36%;vertical-align:top;padding:0 4px;">${p1Circunstancias()}</td>
+                    <td width="32%" valign="top" style="width:32%;vertical-align:top;padding:0 0 0 4px;">${p1Vehicle('B', vehB)}</td>
+                </tr>
+            </table>
+            ${p1Extras()}
+
+            <!-- Declaración bajo protesta (1 celda) -->
+            <table width="100%" style="border-collapse:collapse;margin-bottom:8px;"><tr>
+                <td width="100%" style="border:1px solid #C2C7D1;background:#F3F4F5;padding:4px 7px;font-size:6.3px;line-height:1.3;color:#3F4750;text-align:justify;"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</td>
             </tr></table>
-            <table class="elayout"><tr>
-                <td class="ecol">${choqueCard('A')}</td>
-                <td class="ecol">${croquisCard}</td>
-                <td class="ecol">${choqueCard('B')}</td>
-            </tr></table>
-            <table class="efoot"><tr>${footCells}</tr></table>
+
+            <!-- Breve narración + Firmas (50% | 50%) -->
+            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
+                <tr>
+                    <td width="50%" valign="top" style="width:50%;vertical-align:top;padding:0 4px 0 0;">
+                        ${p1Card('Breve narración del accidente', `
+                            <table width="100%" style="border-collapse:collapse;table-layout:fixed;">
+                                <tr><td style="padding:4px 6px;vertical-align:top;"><div style="min-height:34px;font-size:7px;line-height:1.3;">${safeText(data.narracion)}</div></td></tr>
+                                <tr><td style="border-top:1px solid #C2C7D1;background:#F3F4F5;padding:2px 6px;font-size:6.4px;"><b>Arribo:</b> ${safeText(data.horaArribo)} &nbsp;&nbsp; <b>Término:</b> ${safeText(data.horaTermino)}</td></tr>
+                            </table>`, '#0F4C81')}
+                    </td>
+                    <td width="50%" valign="top" style="width:50%;vertical-align:top;padding:0 0 0 4px;">
+                        ${p1Card('Firmas de conformidad', p1Firmas(), '#0F4C81')}
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Punto de choque A | Croquis | Punto de choque B (33% | 34% | 33%) -->
+            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
+                <tr>
+                    <td width="33%" valign="top" style="width:33%;vertical-align:top;padding:0 3px 0 0;">${p1Choque('A')}</td>
+                    <td width="34%" valign="top" style="width:34%;vertical-align:top;padding:0 3px;">${p1Croquis()}</td>
+                    <td width="33%" valign="top" style="width:33%;vertical-align:top;padding:0 0 0 3px;">${p1Choque('B')}</td>
+                </tr>
+            </table>
+
+            <!-- Pie: Ajustador / Clave / Dictamen -->
+            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:6px;">
+                <tr>
+                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 3px 0 0;">${p1Field('Ajustador', data.adjusterName || USER_NAME)}</td>
+                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 3px;">${p1Field('Clave', data.adjusterKey, { mono: true })}</td>
+                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 0 0 3px;">${p1Field('Dictamen', data.pendingOpinion ? 'En espera' : 'Emitido')}</td>
+                </tr>
+            </table>
         </section>
 
         <section class="pdf-page e-p2">
