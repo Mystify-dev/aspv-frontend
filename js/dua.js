@@ -4,7 +4,7 @@
     const embeddedMode = new URLSearchParams(location.search).get('embed') === '1';
     if (embeddedMode) document.body.classList.add('dua-embedded');
     const API = 'https://api.aspv.com.mx/api';
-    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231h';
+    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231i';
     const USER_ID = localStorage.getItem('aspv_id') || '';
     const USER_NAME = localStorage.getItem('aspv_nombre') || '';
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -1311,14 +1311,28 @@
         const circunstanciasCard = `<div class="ecard e-vcard"><div class="ebar">CIRCUNSTANCIAS (1–19)</div><div class="ebody"><table class="ecc"><colgroup><col style="width:40px"><col><col style="width:40px"></colgroup><thead><tr><th class="ec-side">A</th><th class="ect">ACCIÓN</th><th class="ec-side ec-side-r">B</th></tr></thead><tbody>${circRows}</tbody></table><div class="enote"><b>NOTA:</b> La firma de los conductores es obligatoria</div><div class="eriesgo-wrap"><table class="eriesgo-t"><tr><td class="er-side"><span class="ec-pair"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroA)}</span></td><td class="er-mid">Tipo de riesgo</td><td class="er-side er-side-r"><span class="ec-pair ec-pair-r"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroB)}</span></td></tr></table></div></div></div>`;
 
         const p1AllExtras = (data.vehicles || []).slice(2);
-        const extraHtml = p1AllExtras.length ? `<div class="eextra"><div class="eextra-h">Vehículos adicionales</div><table class="eextra-t"><tbody>${p1AllExtras.map((v, idx) => {
-            const letter = vehicleLabel(idx + 2);
-            const veh = [v.vehiculoMarca, v.vehiculoTipo, v.vehiculoModelo, v.vehiculoColor].filter(hasVal).join(' ');
-            const placas = [v.vehiculoPlacas, v.vehiculoVin].filter(hasVal).join(' · ');
-            const poliza = [v.compania, v.numeroPoliza].filter(hasVal).join(' · ');
-            const conductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
-            return `<tr><td class="eextra-l">VEHÍCULO ${esc(letter)}</td><td class="eextra-c"><b>Aseguradora / Póliza:</b> ${safeText(poliza)}</td><td class="eextra-c"><b>Conductor:</b> ${safeText(conductor)}</td><td class="eextra-c"><b>Vehículo:</b> ${safeText(veh)}${placas ? ` · ${esc(placas)}` : ''}</td><td class="eextra-c"><b>N.º siniestro:</b> ${safeText(v.numeroSiniestro)}</td></tr>`;
-        }).join('')}</tbody></table></div>` : '';
+        const extraRows = [];
+        for (let i = 0; i < p1AllExtras.length; i += 2) {
+            const left = vehicleColumn(vehicleLabel(i + 2), p1AllExtras[i]);
+            const right = p1AllExtras[i + 1] ? vehicleColumn(vehicleLabel(i + 3), p1AllExtras[i + 1]) : '';
+            extraRows.push(`<tr class="eextra-row"><td class="eextra-cell">${left}</td><td class="eextra-cell">${right}</td></tr>`);
+        }
+        const annexHtml = p1AllExtras.length ? `
+        <section class="pdf-page e-annex">
+            <div class="eband eband2">
+                <table class="eband-t"><tr>
+                    <td class="eband-l">
+                        <div class="ebrand">ASPV · Ajuste y valuación de siniestros</div>
+                        <div class="etitle etitle2">Declaración Universal del Accidente</div>
+                    </td>
+                    <td class="eband-r">
+                        <div class="eband-tags">${tag('white', 'Anexo · Vehículos adicionales')}</div>
+                        <div class="efolio"><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro || state.folio)}</span></div>
+                    </td>
+                </tr></table>
+            </div>
+            <table class="eextra-grid"><tbody>${extraRows.join('')}</tbody></table>
+        </section>` : '';
 
         const p1ChqPos = data.puntoChoquePos || { x: 50, y: 50 };
         const p1XPct = pct(p1ChqPos.x);
@@ -1392,7 +1406,6 @@
                 <td class="ecol ecol38">${circunstanciasCard}</td>
                 <td class="ecol ecol31">${vehicleColumn('B', vehB)}</td>
             </tr></table>
-            ${extraHtml}
             <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
             <table class="enart"><tr>
                 <td class="enartd">${narracionCard('A', narrA, data.horaArribo, data.horaTermino, 'conductorA')}</td>
@@ -1442,7 +1455,7 @@
                 <div class="econcl-tx">${safeText(rep.conclusion)}</div>
                 <div class="econcl-name">Ajustador: <b>${safeText(data.adjusterName || USER_NAME)}</b> &nbsp;·&nbsp; Clave: <b class="mono">${safeText(data.adjusterKey)}</b></div>
             </div>
-        </section></body></html>`;
+        </section>${annexHtml}</body></html>`;
     }
 
     async function renderPdfBlob() {
@@ -1457,10 +1470,29 @@
             const pages = $$('.pdf-page', root);
             const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter', compress: true });
             pdf.setProperties({ title: pdfBaseName() });
+            let firstPdfPage = true;
             for (let index = 0; index < pages.length; index++) {
                 const canvas = await window.html2canvas(pages[index], { scale: 1.5, backgroundColor: '#ffffff', useCORS: true });
-                if (index > 0) pdf.addPage('letter', 'portrait');
-                pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 215.9, 279.4, undefined, 'FAST');
+                const pageHeightPx = Math.floor(canvas.width * (279.4 / 215.9));
+                if (canvas.height <= pageHeightPx + 4) {
+                    if (!firstPdfPage) pdf.addPage('letter', 'portrait');
+                    pdf.addImage(canvas.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 215.9, 279.4, undefined, 'FAST');
+                    firstPdfPage = false;
+                } else {
+                    for (let y = 0; y < canvas.height; y += pageHeightPx) {
+                        const sliceH = Math.min(pageHeightPx, canvas.height - y);
+                        const slice = document.createElement('canvas');
+                        slice.width = canvas.width;
+                        slice.height = pageHeightPx;
+                        const ctx = slice.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, slice.width, slice.height);
+                        ctx.drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+                        if (!firstPdfPage) pdf.addPage('letter', 'portrait');
+                        pdf.addImage(slice.toDataURL('image/jpeg', .94), 'JPEG', 0, 0, 215.9, 279.4, undefined, 'FAST');
+                        firstPdfPage = false;
+                    }
+                }
             }
             return pdf.output('blob');
         } finally {

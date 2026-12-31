@@ -35,7 +35,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     line-height: 1.2;
 }
 .pdf-page:last-child { page-break-after: auto; }
-.e-p2 { page-break-before: always; font-size: 8px; }
+.e-p2 { page-break-before: always; break-before: page; font-size: 8px; }
+.e-annex { page-break-before: always; break-before: page; height: auto; min-height: 1056px; overflow: visible; }
 .mono { font-family: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace; }
 
 /* Encabezado azul */
@@ -367,13 +368,13 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     color: #001C37;
 }
 
-/* Vehículos adicionales */
-.eextra { margin-bottom: 8px; }
-.eextra-h { background: #0F4C81; color: #fff; border-radius: 6px; padding: 2px 8px; font-size: 6.4px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
-.eextra-t { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #C2C7D1; }
-.eextra-t td { padding: 2px 5px; border-bottom: 1px solid #ECEFF3; font-size: 6.3px; vertical-align: top; }
-.eextra-l { width: 74px; background: #EAF1FF; color: #00355F; font-weight: 800; }
-.eextra-c { width: 21%; }
+/* Vehículos adicionales (Página 3+ Anexo) */
+.eextra-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.eextra-row { break-inside: avoid; page-break-inside: avoid; }
+.eextra-cell { width: 50%; vertical-align: top; padding: 0 4px 8px; }
+.eextra-cell:first-child { padding-left: 0; }
+.eextra-cell:last-child { padding-right: 0; }
+.e-annex .e-vcard { break-inside: avoid; page-break-inside: avoid; margin-bottom: 0; }
 
 /* Declaración + narración A/B + firmas */
 .eprotesta { font-size: 6.3px; line-height: 1.3; color: #3F4750; border: 1px solid #C2C7D1; background: #F3F4F5; border-radius: 6px; padding: 4px 7px; margin-bottom: 8px; text-align: justify; }
