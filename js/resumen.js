@@ -221,6 +221,7 @@ function construirGrupoAjustador(ajustador, lista) {
                 <span class="acordeon-badge">${cantidad} siniestro${cantidad === 1 ? '' : 's'}</span>
             </button>
             <div class="acordeon-cuerpo" style="display: none;">
+                <div class="acordeon-tabla-scroll">
                 <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em;">
                     <colgroup>
                         <col style="width: 9%;">
@@ -236,16 +237,16 @@ function construirGrupoAjustador(ajustador, lista) {
                     </colgroup>
                     <thead>
                     <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                        <th style="padding: 12px 10px;">Folio Siniestro</th>
-                        <th style="padding: 12px 10px;">Asegurado</th>
-                        <th style="padding: 12px 10px;">Número de póliza</th>
-                        <th style="padding: 12px 10px;">Lugar</th>
-                        <th style="padding: 12px 10px;">Seguro</th>
-                        <th style="padding: 12px 10px;">Kilometraje</th>
-                        <th style="padding: 12px 10px;">Fecha</th>
-                        <th style="padding: 12px 10px;">Estado</th>
-                        <th style="padding: 12px 10px;">Monto</th>
-                        <th style="padding: 12px 10px;">Acciones</th>
+                        <th style="padding: 8px 6px;">Folio Siniestro</th>
+                        <th style="padding: 8px 6px;">Asegurado</th>
+                        <th style="padding: 8px 6px;">Número de póliza</th>
+                        <th style="padding: 8px 6px;">Lugar</th>
+                        <th style="padding: 8px 6px;">Seguro</th>
+                        <th style="padding: 8px 6px;">Kilometraje</th>
+                        <th style="padding: 8px 6px;">Fecha</th>
+                        <th style="padding: 8px 6px;">Estado</th>
+                        <th style="padding: 8px 6px;">Monto</th>
+                        <th style="padding: 8px 6px;">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -270,30 +271,30 @@ function construirGrupoAjustador(ajustador, lista) {
 
         html += `
             <tr data-estado="${exp.Estado}" data-pendiente="${esPendiente ? '1' : '0'}" style="border-bottom: 1px solid var(--border-color); transition: background 0.3s; ${esPendiente ? 'background-color: rgba(243, 156, 18, 0.12);' : ''}">
-                <td style="padding: 12px 10px; font-weight: bold;">${folioReal}${badgePendiente}</td>
-                <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
-                <td style="padding: 12px 10px;">${poliza || '-'}</td>
-                <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
-                <td style="padding: 12px 10px;">${seguro}</td>
-                <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
-                <td style="padding: 12px 10px; color: var(--text-muted);">${fecha}</td>
-                <td style="padding: 12px 10px;">
+                <td style="padding: 8px 6px; font-weight: bold;">${folioReal}${badgePendiente}</td>
+                <td class="celda-texto-largo" style="padding: 8px 6px;" title="${asegurado}">${asegurado}</td>
+                <td style="padding: 8px 6px;">${poliza || '-'}</td>
+                <td class="celda-texto-largo" style="padding: 8px 6px;" title="${lugar}">${lugar}</td>
+                <td style="padding: 8px 6px;">${seguro}</td>
+                <td style="padding: 8px 6px; color: var(--text-muted);">${kms}</td>
+                <td style="padding: 8px 6px; color: var(--text-muted);">${fecha}</td>
+                <td style="padding: 8px 6px;">
                     <span style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold;">
                         ${exp.Estado}
                     </span>
                 </td>
-                <td style="padding: 12px 10px; color: #2ecc71; font-weight: bold;">${monto}</td>
-                <td class="celda-acciones-expediente celda-acciones-revision" style="padding: 12px 10px; white-space: nowrap;">
-                    <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                <td style="padding: 8px 6px; color: #2ecc71; font-weight: bold;">${monto}</td>
+                <td class="celda-acciones-expediente celda-acciones-revision" style="padding: 8px 6px; white-space: nowrap;">
+                    <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.8em; white-space: nowrap;">
                         Revisar y Cerrar
                     </button>
-                    ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em; margin-left: 6px;"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar</button>` : ''}
+                    ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.8em; margin-left: 4px; white-space: nowrap;"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar</button>` : ''}
                 </td>
             </tr>
         `;
     });
 
-    html += `</tbody></table></div></section>`;
+    html += `</tbody></table></div></div></section>`;
     return html;
 }
 

@@ -616,7 +616,7 @@ div[id^="modal"] .card {
 .dashboard table.tabla-expedientes-agrupados {
     table-layout: fixed;
     width: 100%;
-    min-width: 1280px;
+    min-width: 1000px;
 }
 
 .dashboard table.tabla-expedientes-agrupados th,
@@ -637,7 +637,7 @@ div[id^="modal"] .card {
 }
 
 .dashboard table.tabla-expedientes-agrupados .celda-acciones-revision {
-    min-width: 260px;
+    min-width: 236px;
 }
 
 /* Directorio agrupado por rol. */
