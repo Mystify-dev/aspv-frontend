@@ -83,6 +83,109 @@
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
         }
+
+        /* Vista "Nuevos" (bandeja de entrada estilo correo / Outlook) */
+        .nuevos-grupo { margin-bottom: 8px; }
+        .nuevos-encabezado-fecha {
+            padding: 8px 4px 6px;
+            color: var(--text-muted);
+            font-size: 0.78em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .nuevo-card {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.15s;
+            border-radius: 4px;
+            outline: none;
+        }
+        .nuevo-card:hover, .nuevo-card:focus-visible { background: var(--panel-bg); }
+        .nuevo-avatar {
+            flex-shrink: 0;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.85em;
+            letter-spacing: 0.02em;
+        }
+        .nuevo-contenido { flex: 1; min-width: 0; }
+        .nuevo-linea1 { display: flex; align-items: center; gap: 8px; }
+        .nuevo-nombre {
+            font-weight: 700;
+            color: var(--text-color);
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .nuevo-clip { color: var(--text-muted); flex-shrink: 0; font-size: 0.9em; }
+        .nuevo-hora {
+            margin-left: auto;
+            color: var(--text-muted);
+            font-size: 0.78em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .nuevo-linea2 {
+            margin-top: 2px;
+            font-size: 0.85em;
+            color: var(--text-muted);
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .nuevo-folio { color: var(--primary-color); font-weight: 700; }
+        .nuevo-linea3 {
+            margin-top: 3px;
+            font-size: 0.82em;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .nuevo-adjuntos {
+            margin-top: 6px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: nowrap;
+        }
+        .nuevo-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 24px;
+            min-width: 24px;
+            padding: 0 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-color);
+            color: var(--text-muted);
+            font-size: 0.66em;
+            font-weight: 700;
+            box-sizing: border-box;
+        }
+        .nuevo-chip--img {
+            width: 24px;
+            min-width: 24px;
+            padding: 0;
+            background-size: cover;
+            background-position: center;
+        }
+        .nuevo-chip--extra { border-style: dashed; }
     </style>
 </head>
 <body>
@@ -307,9 +410,12 @@
                 </button>
             </div>
 
-            <!-- Pestañas: separa Activos/Pendientes de En Revisión y Concluidos -->
+            <!-- Pestañas: Nuevos (bandeja de entrada) + Activos/Pendientes / En Revisión / Concluidos -->
             <div class="tabs-bandeja" id="tabsBandeja" role="tablist">
-                <button type="button" class="tab-bandeja active" data-vista="activos" onclick="cambiarVistaBandeja('activos')" role="tab" aria-selected="true">
+                <button type="button" class="tab-bandeja active" data-vista="nuevos" onclick="cambiarVistaBandeja('nuevos')" role="tab" aria-selected="true">
+                    <i data-lucide=inbox aria-hidden=true></i> Nuevos <span class="tab-contador" id="contadorTabNuevos">0</span>
+                </button>
+                <button type="button" class="tab-bandeja" data-vista="activos" onclick="cambiarVistaBandeja('activos')" role="tab" aria-selected="false">
                     <i data-lucide=clipboard-list aria-hidden=true></i> Pendientes / Activos <span class="tab-contador" id="contadorTabActivos">0</span>
                 </button>
                 <button type="button" class="tab-bandeja" data-vista="revision" onclick="cambiarVistaBandeja('revision')" role="tab" aria-selected="false">
@@ -421,7 +527,7 @@
 
 <!-- Cargar tu resumen.js DESPUÉS para que ya pueda usar Socket.io -->
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/resumen.js?v=20261231a"></script>
+<script src="js/resumen.js?v=20261231b"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>

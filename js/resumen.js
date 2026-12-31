@@ -151,13 +151,15 @@ function tieneCorreccionPendiente(exp) {
 }
 
 let expedientesCargados = [];
-let vistaBandejaActual = 'activos';
+let vistaBandejaActual = 'nuevos';
 
 function expedientesSegunVista(vista) {
+    if (vista === 'nuevos') return expedientesCargados.filter(e => e.Estado === 'En Ajuste');
     if (vista === 'concluidos') return expedientesCargados.filter(e => e.Estado === 'Concluido');
     if (vista === 'revision') return expedientesCargados.filter(e => e.Estado === 'En Revisión');
-    // Vista por defecto: todo lo que NO esté concluido ni escalado a "En Revisión".
-    return expedientesCargados.filter(e => e.Estado !== 'Concluido' && e.Estado !== 'En Revisión');
+    // Vista por defecto (Pendientes / Activos): lo que ya está en análisis o pendiente,
+    // es decir, todo lo que NO sea nuevo (En Ajuste), escalado (En Revisión) ni concluido.
+    return expedientesCargados.filter(e => e.Estado !== 'Concluido' && e.Estado !== 'En Revisión' && e.Estado !== 'En Ajuste');
 }
 
 async function cargarTablaAdmin() {
@@ -196,6 +198,7 @@ function cambiarVistaBandeja(vista) {
 
 function actualizarContadoresTabs() {
     const set = (id, n) => { const el = document.getElementById(id); if (el) el.innerText = String(n); };
+    set('contadorTabNuevos', expedientesSegunVista('nuevos').length);
     set('contadorTabActivos', expedientesSegunVista('activos').length);
     set('contadorTabRevision', expedientesSegunVista('revision').length);
     set('contadorTabConcluidos', expedientesSegunVista('concluidos').length);
@@ -311,6 +314,14 @@ function renderizarBandeja() {
         return;
     }
 
+    // Vista "Nuevos": bandeja de entrada estilo correo, sin acordeones.
+    if (vistaBandejaActual === 'nuevos') {
+        contenedor.innerHTML = construirListaNuevos(expedientesVista);
+        window.refreshIcons?.(contenedor);
+        actualizarContadoresTabs();
+        return;
+    }
+
     const agrupados = expedientesVista.reduce((acc, exp) => {
         const ajustador = exp.AjustadorNombre || 'Sin asignar';
         if (!acc[ajustador]) acc[ajustador] = [];
@@ -340,6 +351,159 @@ function alternarGrupoAjustador(boton) {
     const cuerpo = grupo.querySelector('.acordeon-cuerpo');
     const abierto = cuerpo && cuerpo.style.display !== 'none';
     setGrupoAbierto(grupo, !abierto);
+}
+
+// ==========================================
+// VISTA "NUEVOS" (bandeja de entrada tipo correo / Outlook)
+// ==========================================
+function inicialesDeNombre(nombre) {
+    const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return '??';
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function colorAvatarDe(nombre) {
+    const paleta = ['#3498db', '#9b59b6', '#e67e22', '#2ecc71', '#e74c3c', '#1abc9c', '#f39c12', '#607d8b'];
+    let hash = 0;
+    const texto = String(nombre || '');
+    for (let i = 0; i < texto.length; i++) hash = (hash * 31 + texto.charCodeAt(i)) >>> 0;
+    return paleta[hash % paleta.length];
+}
+
+function inicioDelDia(fecha) {
+    return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+}
+
+function formatearFechaCorta(fecha) {
+    if (!fecha) return 'Sin fecha';
+    const d = new Date(fecha);
+    if (isNaN(d.getTime())) return formatearFechaDDMMYYYY(fecha);
+    const hoy = inicioDelDia(new Date());
+    const dia = inicioDelDia(d);
+    const diffDias = Math.round((hoy - dia) / 86400000);
+    if (diffDias === 0) return 'Hoy';
+    if (diffDias === 1) return 'Ayer';
+    return formatearFechaDDMMYYYY(fecha);
+}
+
+function formatearHoraDerecha(fecha) {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (isNaN(d.getTime())) return '';
+    const mismoDia = d.toDateString() === new Date().toDateString();
+    if (mismoDia) return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return formatearFechaDDMMYYYY(fecha);
+}
+
+// Devuelve la lista de adjuntos si el expediente ya la trae en el objeto (defensivo).
+function obtenerAdjuntos(exp) {
+    const candidatos = [
+        exp.adjuntos, exp.Adjuntos,
+        exp.documentos, exp.Documentos,
+        exp.archivos, exp.Archivos,
+        exp.fotos, exp.Fotos,
+        exp.docs, exp.Docs
+    ];
+    for (const lista of candidatos) {
+        if (Array.isArray(lista) && lista.length > 0) return lista;
+    }
+    return [];
+}
+
+function construirChipsAdjuntos(adjuntos) {
+    const lista = Array.isArray(adjuntos) ? adjuntos : [];
+    if (lista.length === 0) return '';
+    const cantidadVisible = 2;
+    let chips = '';
+    for (let i = 0; i < Math.min(cantidadVisible, lista.length); i++) {
+        const item = lista[i] || {};
+        const tipo = String(item.TipoDocumento || item.tipoDocumento || item.tipo || item.ext || '').toUpperCase();
+        const ruta = item.RutaArchivo || item.rutaArchivo || item.url || item.Url || item.src || '';
+        const esImagen = /\.(jpe?g|png|gif|webp|bmp|avif)$/i.test(String(ruta)) || item.esImagen || item.es_imagen;
+        if (esImagen && ruta) {
+            const imgUrl = construirUrlArchivo(String(ruta)).replace(/'/g, "%27");
+            chips += `<span class="nuevo-chip nuevo-chip--img" title="${textoHTMLSeguro(tipo || 'IMG')}" style="background-image:url('${imgUrl}');"></span>`;
+        } else {
+            chips += `<span class="nuevo-chip" title="${textoHTMLSeguro(tipo || '')}">${textoHTMLSeguro(tipo === 'PDF' ? 'PDF' : (tipo || 'DOC'))}</span>`;
+        }
+    }
+    const sobrantes = lista.length - cantidadVisible;
+    if (sobrantes > 0) {
+        chips += `<span class="nuevo-chip nuevo-chip--extra">+${sobrantes}</span>`;
+    }
+    return chips;
+}
+
+function construirTarjetaNuevo(exp) {
+    const ajustadorNombre = exp.AjustadorNombre || 'Sin asignar';
+    const iniciales = inicialesDeNombre(ajustadorNombre);
+    const colorAvatar = colorAvatarDe(ajustadorNombre);
+    const folioReal = obtenerFolioReal(exp);
+    const folioEsc = folioReal.replace(/'/g, "\\'");
+    const aseguradora = exp.Seguro || exp.seguro || 'Aseguradora N/D';
+    const lugar = exp.Lugar || exp.TipoSiniestro || 'Sin descripción';
+    const fechaCreacion = exp.FechaCreacion || exp.fechaCreacion || exp.FechaOcurrencia || exp.fechaOcurrencia;
+    const horaDerecha = formatearHoraDerecha(fechaCreacion);
+    const adjuntos = obtenerAdjuntos(exp);
+
+    const clip = adjuntos.length > 0 ? '<span class="nuevo-clip" title="Tiene adjuntos">\u{1F4CE}</span>' : '';
+    const filaAdjuntos = adjuntos.length > 0
+        ? `<div class="nuevo-adjuntos">${construirChipsAdjuntos(adjuntos)}</div>`
+        : '';
+
+    return `
+        <div class="nuevo-card" data-estado="${textoHTMLSeguro(exp.Estado)}" role="button" tabindex="0"
+             onclick="abrirModalNuevo(${exp.AjusteID}, '${folioEsc}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirModalNuevo(${exp.AjusteID}, '${folioEsc}');}">
+            <div class="nuevo-avatar" style="background-color: ${colorAvatar};" aria-hidden="true">${textoHTMLSeguro(iniciales)}</div>
+            <div class="nuevo-contenido">
+                <div class="nuevo-linea1">
+                    <span class="nuevo-nombre">${textoHTMLSeguro(ajustadorNombre)}</span>
+                    ${clip}
+                    <span class="nuevo-hora">${textoHTMLSeguro(horaDerecha)}</span>
+                </div>
+                <div class="nuevo-linea2">
+                    <span>${textoHTMLSeguro(aseguradora)}</span>
+                    <span>&middot;</span>
+                    <span class="nuevo-folio">${textoHTMLSeguro(folioReal)}</span>
+                </div>
+                <div class="nuevo-linea3" title="${textoHTMLSeguro(lugar)}">${textoHTMLSeguro(lugar)}</div>
+                ${filaAdjuntos}
+            </div>
+        </div>
+    `;
+}
+
+function construirListaNuevos(lista) {
+    const ordenados = [...lista].sort((a, b) => {
+        const fa = a.FechaCreacion || a.fechaCreacion || a.FechaOcurrencia || a.fechaOcurrencia || '';
+        const fb = b.FechaCreacion || b.fechaCreacion || b.FechaOcurrencia || b.fechaOcurrencia || '';
+        if (!fa && !fb) return 0;
+        if (!fa) return 1;
+        if (!fb) return -1;
+        return fa < fb ? 1 : (fa > fb ? -1 : 0);
+    });
+
+    const grupos = new Map();
+    for (const exp of ordenados) {
+        const etiqueta = formatearFechaCorta(exp.FechaCreacion || exp.fechaCreacion || exp.FechaOcurrencia || exp.fechaOcurrencia);
+        if (!grupos.has(etiqueta)) grupos.set(etiqueta, []);
+        grupos.get(etiqueta).push(exp);
+    }
+
+    let html = '';
+    for (const [etiqueta, exps] of grupos) {
+        html += `<div class="nuevos-grupo"><div class="nuevos-encabezado-fecha">${textoHTMLSeguro(etiqueta)}</div>`;
+        for (const exp of exps) html += construirTarjetaNuevo(exp);
+        html += `</div>`;
+    }
+    return html;
+}
+
+function abrirModalNuevo(ajusteId, folio) {
+    folioVisualResumen = folio;
+    evaluarExpediente(ajusteId);
 }
 
 let folioVisualResumen = null;
@@ -703,6 +867,22 @@ function filtrarTablaAdmin() {
         // Con un filtro activo, auto-expande solo los grupos con coincidencias para que el
         // resultado quede visible al instante; sin filtro, deja todo colapsado (acordeón por defecto).
         setGrupoAbierto(grupo, filtroActivo ? filasVisibles > 0 : false);
+    }
+
+    // Vista "Nuevos" (tarjetas tipo correo): filtra y oculta encabezados de fecha sin coincidencias.
+    const tarjetasNuevos = contenedor.querySelectorAll('.nuevo-card');
+    if (tarjetasNuevos.length > 0) {
+        for (const tarjeta of tarjetasNuevos) {
+            const textoCard = normalizarTexto(tarjeta.textContent || tarjeta.innerText);
+            const textoEstado = (tarjeta.getAttribute('data-estado') || '').toLowerCase();
+            const coincideTexto = !hayTexto || textoCard.indexOf(textoBuscador) > -1;
+            const coincideEstado = !hayFiltroEstado || textoEstado.indexOf(estadoSeleccionado) > -1;
+            tarjeta.style.display = (coincideTexto && coincideEstado) ? '' : 'none';
+        }
+        contenedor.querySelectorAll('.nuevos-grupo').forEach(grupoNuevos => {
+            const hayVisibles = Array.from(grupoNuevos.querySelectorAll('.nuevo-card')).some(c => c.style.display !== 'none');
+            grupoNuevos.style.display = hayVisibles ? '' : 'none';
+        });
     }
 }
 
