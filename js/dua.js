@@ -1191,11 +1191,11 @@
 
         // ---------- helpers de render ----------
         const tag = (kind, text) => `<span class="tag tag-${kind}">${esc(text)}</span>`;
-        const fld = (label, value, mono = false) => {
+        const fld = (label, value, mono = false, center = false) => {
             const filled = hasVal(value);
-            return `<div class="ef"><span class="ef-k">${esc(label)}</span><span class="ef-v${mono ? ' mono' : ''}${filled ? '' : ' ef-e'}">${filled ? esc(String(value).trim()) : '&nbsp;'}</span></div>`;
+            return `<div class="ef${center ? ' ef-c' : ''}"><span class="ef-k">${esc(label)}</span><span class="ef-v${mono ? ' mono' : ''}${filled ? '' : ' ef-e'}">${filled ? esc(String(value).trim()) : '&nbsp;'}</span></div>`;
         };
-        const fld2 = rows => `<table class="eft"><tbody>${rows.filter(Boolean).map(row => {
+        const fld2 = (rows, cls = '') => `<table class="eft${cls ? ' ' + cls : ''}"><tbody>${rows.filter(Boolean).map(row => {
             const cells = row.filter(Boolean);
             if (!cells.length) return '';
             if (cells.length === 1) return `<tr><td colspan="2" class="eftd">${cells[0]}</td></tr>`;
@@ -1213,16 +1213,18 @@
             const nombreConductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
             const edadSexo = [v.conductorEdad, v.conductorSexo].filter(hasVal).join(' / ');
             const top = fld2([
-                [fld('Fecha ocurr.', v.fechaOcurrido, true), fld('Hora ocurr.', v.horaOcurrido, true)],
-                [fld('Fecha atención', v.fechaAtencion, true), fld('Ciudad', v.ciudad)],
+                [fld('Fecha ocurr.', v.fechaOcurrido, true, true), fld('Hora ocurr.', v.horaOcurrido, true, true)],
+                [fld('Fecha atención', v.fechaAtencion, true, true), fld('Ciudad', v.ciudad)],
                 [fld('Colonia / crucero', v.coloniaCruce)],
-                [fld('Nombre Cía.', v.compania)],
-                [fld('No. Póliza', v.numeroPoliza, true), fld('No. Siniestro', v.numeroSiniestro, true)],
-                [fld('No. Reporte', v.numeroReporte, true), fld('Vigencia', vigencia, true)],
+                [fld('Nombre Cía.', v.compania, false, true)],
+                [fld('No. Póliza', v.numeroPoliza, true, true), fld('No. Siniestro', v.numeroSiniestro, true, true)],
+                [fld('No. Reporte', v.numeroReporte, true, true), fld('Vigencia', vigencia, true, true)]
+            ]) + fld2([
                 [fld('Cobertura', v.cobertura), fld('Cobranza', v.cobranza)],
-                [fld('Tipo póliza', v.tipoPoliza), fld('Causa', v.causa)],
+                [fld('Tipo póliza', v.tipoPoliza), fld('Causa', v.causa)]
+            ], 'eft4') + fld2([
                 [fld('VIN (emisión)', v.vehiculoVin, true)]
-            ]);
+            ], 'eftgap');
             const asegurado = fld2([
                 [fld('Nombre', v.asegurado)],
                 [fld('Teléfono', v.telefonoAsegurado, true)]
@@ -1269,17 +1271,17 @@
             const a = circA.includes(item);
             const b = circB.includes(item);
             return `<tr class="${a || b ? 'ecr-on' : ''}">
-                <td class="ecn">${index + 1}</td>
+                <td class="ec-side${a ? ' eca-on' : ''}"><span class="ec-a-lbl">A</span><span class="ec-box">${a ? '☒' : '☐'}</span><span class="ec-num">${index + 1}</span></td>
                 <td class="ect">${esc(item)}</td>
-                <td class="eca${a ? ' eca-on' : ''}">${a ? '☒' : '☐'}</td>
-                <td class="ecb${b ? ' ecb-on' : ''}">${b ? '☒' : '☐'}</td>
+                <td class="ec-side ec-side-r${b ? ' ecb-on' : ''}"><span class="ec-num">${index + 1}</span><span class="ec-box">${b ? '☒' : '☐'}</span><span class="ec-b-lbl">B</span></td>
             </tr>`;
         }).join('');
         const circunstanciasCard = `<div class="ecard e-vcard">
             <div class="ebar">CIRCUNSTANCIAS</div>
             <div class="ebody">
                 <table class="ecc">
-                    <thead><tr><th class="ecn">#</th><th class="ect">Maniobra / circunstancia</th><th class="eca">A</th><th class="ecb">B</th></tr></thead>
+                    <colgroup><col style="width:62px"><col><col style="width:62px"></colgroup>
+                    <thead><tr><th class="ec-side eca">A</th><th class="ect">Maniobra / circunstancia</th><th class="ec-side ec-side-r ecb">B</th></tr></thead>
                     <tbody>${circRows}</tbody>
                 </table>
                 <div class="enote">Firma obligatoria del conductor al calce de esta declaración.</div>
@@ -1439,6 +1441,8 @@
         .ecol{width:33.33%;vertical-align:top;padding:0 4px}
         .ecol:first-child{padding-left:0}
         .ecol:last-child{padding-right:0}
+        .ecol31{width:31%}
+        .ecol38{width:38%}
         .ecol2{width:50%}
         .elayout2{margin-bottom:0}
         .ecard{border:1px solid #C2C7D1;border-radius:8px;background:#fff;overflow:hidden;margin-bottom:8px}
@@ -1448,22 +1452,34 @@
         .ebar-r{float:right;font-weight:700;text-transform:none;letter-spacing:0;font-size:6.4px}
         .ebody{padding:6px}
         .ebody2{padding:8px}
-        .sub-h{border-left:4px solid #00355F;background:#EAF1FF;color:#00355F;font-size:6px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 5px;margin:5px 0 3px}
+        .sub-h{border-left:4px solid #00355F;background:#EAF1FF;color:#00355F;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 5px;margin:5px 0 3px;text-align:center}
         .eft{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+        .eft4{border-spacing:3px;margin-top:1px}
+        .eftgap{margin-top:2px}
         .eftd{padding:0;vertical-align:top}
         .ef{display:table;width:100%;border:1px solid #C2C7D1;border-radius:3px;overflow:hidden;table-layout:fixed}
         .ef-k,.ef-v{display:table-cell;vertical-align:middle}
         .ef-k{width:38%;background:#F3F4F5;border-right:1px solid #C2C7D1;padding:1px 3px;font-size:5.4px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:#5B6470;line-height:1.1}
         .ef-v{background:#EAF1FF;padding:1px 4px;font-size:7px;font-weight:700;line-height:1.15;word-break:break-word}
         .ef-v.ef-e{background:#F3F4F5}
+        .ef-c .ef-v{text-align:center}
+        .eft4 .ef-k{padding:2px 4px}
+        .eft4 .ef-v{padding:3px 5px;font-size:6.8px;line-height:1.2}
         .ecc{width:100%;border-collapse:collapse;table-layout:fixed}
-        .ecc th{background:#EAF1FF;color:#00355F;font-size:5.8px;text-transform:uppercase;letter-spacing:.04em;padding:2px 3px;border-bottom:1px solid #C2C7D1;text-align:left}
-        .ecc td{padding:1px 3px;border-bottom:1px solid #ECEFF3;font-size:6.4px;line-height:1.15}
-        .ecn{width:14px;text-align:center;color:#5B6470;font-weight:700}
-        .eca,.ecb{width:18px;text-align:center;font-size:8px;color:#9AA3AE}
-        .ecc th.eca,.ecc th.ecb{text-align:center}
-        .eca-on{background:#EAF1FF;color:#00355F;font-weight:800}
-        .ecb-on{background:#FEF3C7;color:#78350F;font-weight:800}
+        .ecc th{background:#EAF1FF;color:#00355F;font-size:6.8px;text-transform:uppercase;letter-spacing:.04em;padding:3px 4px;border-bottom:1px solid #C2C7D1;text-align:center}
+        .ecc td{padding:3px 4px;border-bottom:1px solid #ECEFF3;font-size:8px;line-height:1.15;vertical-align:middle}
+        .ecc td.ect{text-align:center;font-weight:600}
+        .ec-side{text-align:left;white-space:nowrap;font-size:7px;font-weight:800;color:#5B6470}
+        .ec-side-r{text-align:right}
+        .ecc th.ec-side{text-align:left}
+        .ecc th.ec-side-r{text-align:right}
+        .ec-a-lbl,.ec-b-lbl{font-weight:800;font-size:7px;color:#5B6470}
+        .ec-box{font-size:10px;color:#9AA3AE;margin:0 2px;vertical-align:middle;line-height:1}
+        .ec-num{display:inline-block;min-width:9px;text-align:center;font-size:7.5px;font-weight:800;color:#00355F}
+        .eca-on{background:#EAF1FF;color:#00355F}
+        .eca-on .ec-box{color:#00355F}
+        .ecb-on{background:#FEF3C7;color:#78350F}
+        .ecb-on .ec-box{color:#78350F}
         .ecr-on td{font-weight:700}
         .enote{margin-top:4px;padding:3px 5px;border:1px dashed #C2C7D1;border-radius:4px;font-size:5.8px;color:#5B6470;background:#F3F4F5}
         .eriesgo{margin-top:4px;display:table;width:100%;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden}
@@ -1562,10 +1578,10 @@
                     </td>
                 </tr></table>
             </div>
-            <table class="elayout"><tr>
-                <td class="ecol">${vehicleColumn('A', vehA)}</td>
-                <td class="ecol">${circunstanciasCard}</td>
-                <td class="ecol">${vehicleColumn('B', vehB)}</td>
+            <table class="elayout elayout-upper"><tr>
+                <td class="ecol ecol31">${vehicleColumn('A', vehA)}</td>
+                <td class="ecol ecol38">${circunstanciasCard}</td>
+                <td class="ecol ecol31">${vehicleColumn('B', vehB)}</td>
             </tr></table>
             ${extraHtml}
             <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
