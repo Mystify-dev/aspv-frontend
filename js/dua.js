@@ -1186,247 +1186,451 @@
     }
     function makePdfHtml() {
         const data = state.data;
+        const rep = data.report || {};
+        const mny = value => (hasVal(value) ? `$${formatMoney(value)}` : '');
 
-        const circumstanceRows = CIRCUMSTANCES.map(item => {
-            const a = data.circumstances.A.includes(item) ? '<span class="ck on">☒</span>' : '<span class="ck">☐</span>';
-            const b = data.circumstances.B.includes(item) ? '<span class="ck on">☒</span>' : '<span class="ck">☐</span>';
-            return `<div class="circ-row"><span class="circ-name">${esc(item)}</span><span class="circ-ck">${a}</span><span class="circ-ck">${b}</span></div>`;
-        }).join('');
-
-        const peopleCol = vehicle => {
-            const rows = data.involved[vehicle].map((person, index) => {
-                const nombre = `${person.nombre} ${person.apellidos}`.trim();
-                if (!nombre && !person.edad && !person.telefono && !person.correo) return '';
-                const extra = [person.edad, person.sexo, person.telefono, person.paseMedico ? `Pase ${person.paseMedico}` : ''].filter(hasVal).join(' · ');
-                return `<div class="inv-row"><span class="inv-who">${vehicle}${index + 1}</span><span class="inv-name">${safeText(nombre || '—')}</span><span class="inv-more">${safeText(extra)}</span></div>`;
-            }).join('');
-            return rows || '<div class="empty-note">Sin involucrados registrados</div>';
+        // ---------- helpers de render ----------
+        const tag = (kind, text) => `<span class="tag tag-${kind}">${esc(text)}</span>`;
+        const fld = (label, value, mono = false) => {
+            const filled = hasVal(value);
+            return `<div class="ef"><span class="ef-k">${esc(label)}</span><span class="ef-v${mono ? ' mono' : ''}${filled ? '' : ' ef-e'}">${filled ? esc(String(value).trim()) : '&nbsp;'}</span></div>`;
+        };
+        const fld2 = rows => `<table class="eft"><tbody>${rows.filter(Boolean).map(row => {
+            const cells = row.filter(Boolean);
+            if (!cells.length) return '';
+            if (cells.length === 1) return `<tr><td colspan="2" class="eftd">${cells[0]}</td></tr>`;
+            return `<tr>${cells.slice(0, 2).map(cell => `<td class="eftd">${cell}</td>`).join('')}</tr>`;
+        }).join('')}</tbody></table>`;
+        const sigCell = (key, label) => {
+            const has = signatureHasData(data.signatures[key]);
+            return `<div class="esig"><div class="esig-img">${has ? `<img src="${signatureSvg(data.signatures[key])}" alt="${esc(label)}" style="width:100%;height:100%;object-fit:contain;display:block">` : ''}</div><div class="esig-l">${esc(label)}</div></div>`;
         };
 
-        const estimateRows = data.estimates.map(item => {
-            const meta = ESTIMATES.find(entry => entry.key === item.key);
-            const aplica = item.aplica === 'Sí' ? '<span class="est-app si">Sí</span>' : '<span class="est-app no">No</span>';
-            const numero = meta && meta.count && hasVal(item.numero) ? ` <span class="est-num">(N.º ${safeText(item.numero)})</span>` : '';
-            const importe = hasVal(item.importe) ? `$${formatMoney(item.importe)}` : '<span class="est-imp-empty">—</span>';
-            return `<tr><td class="est-c">${esc(item.label)}${numero}</td><td class="est-a">${aplica}</td><td class="est-i">${importe}</td></tr>`;
+        // ---------- columnas de vehículo ----------
+        const vehicleColumn = (letter, raw) => {
+            const v = raw || {};
+            const vigencia = [v.vigenciaDe, v.vigenciaA].filter(hasVal).join(' → ');
+            const nombreConductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
+            const edadSexo = [v.conductorEdad, v.conductorSexo].filter(hasVal).join(' / ');
+            const top = fld2([
+                [fld('Fecha ocurr.', v.fechaOcurrido, true), fld('Hora ocurr.', v.horaOcurrido, true)],
+                [fld('Fecha atención', v.fechaAtencion, true), fld('Ciudad', v.ciudad)],
+                [fld('Colonia / crucero', v.coloniaCruce)],
+                [fld('Nombre Cía.', v.compania)],
+                [fld('No. Póliza', v.numeroPoliza, true), fld('No. Siniestro', v.numeroSiniestro, true)],
+                [fld('No. Reporte', v.numeroReporte, true), fld('Vigencia', vigencia, true)],
+                [fld('Cobertura', v.cobertura), fld('Cobranza', v.cobranza)],
+                [fld('Tipo póliza', v.tipoPoliza), fld('Causa', v.causa)],
+                [fld('VIN (emisión)', v.vehiculoVin, true)]
+            ]);
+            const asegurado = fld2([
+                [fld('Nombre', v.asegurado)],
+                [fld('Teléfono', v.telefonoAsegurado, true)]
+            ]);
+            const conductor = fld2([
+                [fld('Nombre', nombreConductor)],
+                [fld('Edad / Sexo', edadSexo), fld('Teléfono', v.conductorTelefono, true)],
+                [fld('Domicilio', v.conductorDomicilio)],
+                [fld('Correo', v.conductorCorreo)],
+                [fld('No. licencia', v.licenciaNumero, true), fld('Vigencia lic.', v.licenciaValidaHasta, true)],
+                [fld('Entidad', v.licenciaEntidad), fld('Tipo', v.licenciaTipo)]
+            ]);
+            const vehiculo = fld2([
+                [fld('Marca', v.vehiculoMarca), fld('Tipo', v.vehiculoTipo)],
+                [fld('Modelo', v.vehiculoModelo), fld('Color', v.vehiculoColor)],
+                [fld('Placas', v.vehiculoPlacas, true), fld('Uso', v.usoVehiculo)],
+                [fld('Serie / VIN', v.vehiculoVin, true)]
+            ]);
+            return `<div class="ecard e-vcard">
+                <div class="ebar">VEHÍCULO ${esc(letter)}</div>
+                <div class="ebody">
+                    ${top}
+                    <div class="sub-h">Asegurado</div>${asegurado}
+                    <div class="sub-h">Conductor</div>${conductor}
+                    <div class="sub-h">Vehículo</div>${vehiculo}
+                </div>
+            </div>`;
+        };
+        const vehA = data.vehicles[0] || {};
+        const vehB = data.vehicles[1] || {};
+
+        // ---------- circunstancias 1..19 ----------
+        const officialCirc = [
+            'Circulaba en línea recta', 'Estaba estacionado', 'Iniciaba marcha',
+            'Se incorporaba a la circulación', 'Daba vuelta a la derecha', 'Daba vuelta a la izquierda',
+            'Retorno / vuelta en U', 'Rebasaba', 'Cambiaba de carril', 'Retrocedía',
+            'Detenido / frenando', 'Salía de cochera o estacionamiento', 'Invadió carril',
+            'No respetó señal de alto', 'No respetó luz roja', 'Exceso de velocidad',
+            'Abrió puerta e impactó', 'Impactó a peatón o ciclista', 'Otro'
+        ];
+        const circA = data.circumstances?.A || [];
+        const circB = data.circumstances?.B || [];
+        const circRows = officialCirc.map((item, index) => {
+            const a = circA.includes(item);
+            const b = circB.includes(item);
+            return `<tr class="${a || b ? 'ecr-on' : ''}">
+                <td class="ecn">${index + 1}</td>
+                <td class="ect">${esc(item)}</td>
+                <td class="eca${a ? ' eca-on' : ''}">${a ? '☒' : '☐'}</td>
+                <td class="ecb${b ? ' ecb-on' : ''}">${b ? '☒' : '☐'}</td>
+            </tr>`;
         }).join('');
+        const circunstanciasCard = `<div class="ecard e-vcard">
+            <div class="ebar">CIRCUNSTANCIAS</div>
+            <div class="ebody">
+                <table class="ecc">
+                    <thead><tr><th class="ecn">#</th><th class="ect">Maniobra / circunstancia</th><th class="eca">A</th><th class="ecb">B</th></tr></thead>
+                    <tbody>${circRows}</tbody>
+                </table>
+                <div class="enote">Firma obligatoria del conductor al calce de esta declaración.</div>
+                <div class="eriesgo"><span class="eriesgo-k">Tipo de riesgo</span><span class="eriesgo-v">${safeText(data.tipoRiesgo || data.puntoChoque)}</span></div>
+            </div>
+        </div>`;
 
-        const reportCells = [
-            ['Entregamos / Recib.', data.report.entregamosRecibimos], ['ODA', data.report.volanteAdmision],
-            ['Orden', data.report.orden], ['Deducible', data.report.deducible], ['Grúa', data.report.solicitoGrua],
-            ['Corralón', data.report.vehiculoCorralon], ['Ambulancia', data.report.solicitoAmbulancia], ['Abogado', data.report.solicitoAbogado],
-            ['Folio', data.report.folio], ['Autoridad', data.report.informeAutoridad], ['Acta', data.report.numeroActa],
-            ['Supervisión', data.report.supervisionCampo], ['Supervisor', data.report.supervisorAsignado],
-            ['Ajuste terminado', data.report.ajusteTerminado], ['Pendiente', data.report.pendiente]
-        ].map(([label, value]) => {
-            const filled = hasVal(value);
-            return `<div class="rpt ${filled ? 'rpt-f' : 'rpt-e'}"><span class="rpt-k">${esc(label)}</span><span class="rpt-v">${filled ? esc(String(value).trim()) : ''}</span></div>`;
-        }).join('');
+        // ---------- vehículos adicionales (C, D, E...) ----------
+        const extraList = (data.vehicles || []).slice(2);
+        const extraHtml = extraList.length ? `<div class="eextra">
+            <div class="eextra-h">Vehículos adicionales</div>
+            <table class="eextra-t"><tbody>${extraList.map((v, idx) => {
+                const letter = vehicleLabel(idx + 2);
+                const veh = [v.vehiculoMarca, v.vehiculoTipo, v.vehiculoModelo, v.vehiculoColor].filter(hasVal).join(' ');
+                const placas = [v.vehiculoPlacas, v.vehiculoVin].filter(hasVal).join(' · ');
+                const poliza = [v.compania, v.numeroPoliza].filter(hasVal).join(' · ');
+                const conductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
+                return `<tr>
+                    <td class="eextra-l">VEHÍCULO ${esc(letter)}</td>
+                    <td class="eextra-c"><b>Aseguradora / Póliza:</b> ${safeText(poliza)}</td>
+                    <td class="eextra-c"><b>Conductor:</b> ${safeText(conductor)}</td>
+                    <td class="eextra-c"><b>Vehículo:</b> ${safeText(veh)}${placas ? ` · ${esc(placas)}` : ''}</td>
+                    <td class="eextra-c"><b>N.º siniestro:</b> ${safeText(v.numeroSiniestro)}</td>
+                </tr>`;
+            }).join('')}</tbody></table>
+        </div>` : '';
 
-        const sigImg = key => signatureHasData(data.signatures[key])
-            ? `<img class="sig-img" src="${signatureSvg(data.signatures[key])}" alt="Firma">`
-            : '<div class="sig-img sig-none">Sin firma</div>';
-        const signerCell = (key, label, highlight = false) =>
-            `<div class="sig${highlight ? ' sig-hl' : ''}"><div class="sig-cap">${esc(label)}</div>${sigImg(key)}</div>`;
+        // ---------- punto de choque y croquis ----------
+        const choquePos = data.puntoChoquePos || { x: 50, y: 50 };
+        const xPct = pct(choquePos.x);
+        const yPct = pct(choquePos.y);
+        const silueta = letter => `<div class="esil">
+            <img src="assets/img/silueta-carro.png" alt="Vehículo ${esc(letter)}" style="width:100%;height:100%;object-fit:contain;opacity:.45;display:block">
+            <span class="ex" style="left:${xPct}%;top:${yPct}%">✕</span>
+        </div>`;
+        const danosA = hasVal(data.danosApreciables) ? esc(data.danosApreciables) : '<span style="color:#9AA3AE">Sin registro</span>';
+        const danosPre = hasVal(data.danosPreexistentes) ? esc(data.danosPreexistentes) : '<span style="color:#9AA3AE">Sin registro</span>';
+        const choqueCard = letter => `<div class="ecard">
+            <div class="ebar">PUNTO DE CHOQUE · VEHÍCULO ${esc(letter)}</div>
+            <div class="ebody ecenter">
+                ${silueta(letter)}
+                <div class="edano"><span class="edano-k">Daños apreciables</span><span class="edano-v">${danosA}</span></div>
+                <div class="edano"><span class="edano-k">Daños preexistentes</span><span class="edano-v">${danosPre}</span></div>
+            </div>
+        </div>`;
+        const croquisCard = `<div class="ecard">
+            <div class="ebar">CROQUIS DE CRUCERO</div>
+            <div class="ebody ecenter">
+                <div class="ecroquis">${data.croquisCaptura
+                    ? `<img src="${data.croquisCaptura}" alt="Croquis" style="width:100%;height:100%;object-fit:contain;display:block">`
+                    : `<span class="tag tag-warn" style="margin-top:42px">Sin croquis</span>`}</div>
+                <div class="etags">
+                    ${tag('blue', `Responsable: ${data.responsible || '—'}`)}
+                    ${tag('soft', `Orden: ${data.orderType || '—'}`)}
+                </div>
+                <div class="edano"><span class="edano-k">Punto de choque</span><span class="edano-v">${safeText(data.puntoChoque)}</span></div>
+            </div>
+        </div>`;
 
-        const extraVehicleCards = data.vehicles.slice(2)
-            .map((v, index) => vehicleCard(`Vehículo ${vehicleLabel(2 + index)}`, v)).join('');
-        const extraVehicles = data.vehicles.length > 2
-            ? `<div class="vcards-extra">${extraVehicleCards}</div>` : '';
+        // ---------- página 2: involucrados ----------
+        const peopleCard = letter => {
+            const list = data.involved?.[letter] || [];
+            const rows = [0, 1, 2].map(i => {
+                const p = list[i] || {};
+                const nombre = `${p.nombre || ''} ${p.apellidos || ''}`.trim();
+                const full = nombre || p.edad || p.sexo || p.telefono || p.correo || p.paseMedico || p.lesiones || p.requiereNarracion;
+                if (!full) return `<div class="einv einv-e"><span class="einv-n">Involucrado ${i + 1}</span><span class="einv-none">Sin datos registrados</span></div>`;
+                return `<div class="einv">
+                    <div class="einv-top"><span class="einv-n">Involucrado ${i + 1}</span><span class="einv-name">${safeText(nombre || '—')}</span>${p.paseMedico ? tag('soft', `Pase médico: ${p.paseMedico}`) : ''}</div>
+                    <div class="einv-row"><span><b>Edad:</b> ${safeText(p.edad)}</span><span><b>Sexo:</b> ${safeText(p.sexo)}</span><span><b>Teléfono:</b> ${safeText(p.telefono)}</span><span><b>Correo:</b> ${safeText(p.correo)}</span></div>
+                    <div class="einv-row"><span><b>Lesiones:</b> ${safeText(p.lesiones)}</span>${p.requiereNarracion ? `<span><b>Requiere narración:</b> ${safeText(p.requiereNarracion)}</span>` : ''}</div>
+                </div>`;
+            }).join('');
+            return `<div class="ecard"><div class="ebar">INVOLUCRADOS · VEHÍCULO ${esc(letter)}</div><div class="ebody">${rows}</div></div>`;
+        };
 
-        const dictamenBadge = data.pendingOpinion
-            ? badge('warn', 'Dictamen · En espera')
-            : badge('success', 'Dictamen · Emitido');
+        // ---------- página 2: informe ----------
+        const orden = rep.orden || data.orderType || '';
+        const informeFields = fld2([
+            [fld('Volante de admisión', rep.volanteAdmision), fld('Deducible (DM/RC)', rep.deducible)],
+            [fld('Grúa', rep.solicitoGrua), fld('Corralón', rep.vehiculoCorralon)],
+            [fld('Ambulancia', rep.solicitoAmbulancia), fld('Abogado', rep.solicitoAbogado)],
+            [fld('Orden tradicional', orden === 'Tradicional' ? '☒ Sí' : '☐ No'), fld('Orden SIPAC', orden === 'SIPAC' ? '☒ Sí' : '☐ No')],
+            [fld('Recuperación y/o', rep.recuperacion), fld('Autoridad', rep.informeAutoridad)],
+            [fld('Núm. acta / reporte', [rep.numeroActa, rep.numeroReporte].filter(hasVal).join(' / '), true), fld('Abogado asignado', rep.abogadoAsignado)]
+        ]);
+
+        // ---------- página 2: estimaciones ----------
+        const estimates = data.estimates || [];
+        const totalEstimado = estimates.reduce((sum, item) => {
+            if (!hasVal(item.importe)) return sum;
+            const n = Number(String(item.importe).replace(/[^0-9.-]/g, ''));
+            return Number.isFinite(n) ? sum + n : sum;
+        }, 0);
+        const totalStr = `$${totalEstimado.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+        const estRow = item => {
+            const meta = ESTIMATES.find(entry => entry.key === item.key) || {};
+            const aplica = item.aplica === 'Sí';
+            const numero = meta.count && hasVal(item.numero) ? esc(item.numero) : '';
+            const importe = mny(item.importe);
+            const extra = item.key === 'otro' && hasVal(rep.otroEspecificar) ? ` <span class="eest-esp">(${esc(rep.otroEspecificar)})</span>` : '';
+            return `<tr class="${aplica ? 'eest-on' : ''}">
+                <td class="eest-a">${aplica ? '☒ Sí' : '☐ No'}</td>
+                <td class="eest-c">${esc(item.label)}${extra}</td>
+                <td class="eest-n">${numero}</td>
+                <td class="eest-i mono">${importe}</td>
+            </tr>`;
+        };
+        const estHead = `<thead><tr><th class="eest-a">Sí/No</th><th class="eest-c">Riesgo</th><th class="eest-n">No.</th><th class="eest-i">Imp. Estimado</th></tr></thead>`;
+        const estSplit = Math.ceil(estimates.length / 2);
+        const estLeft = estimates.slice(0, estSplit).map(estRow).join('');
+        const estRight = estimates.slice(estSplit).map(estRow).join('');
+
+        // ---------- página 2: franja de estado ----------
+        const statusCells = [
+            ['Supervisión campo', rep.supervisionCampo],
+            ['Supervisor', rep.supervisorAsignado],
+            ['Ajuste terminado', rep.ajusteTerminado],
+            ['Pendiente', rep.pendiente]
+        ].map(([label, value]) => `<td class="estd">${fld(label, value)}</td>`).join('');
+
+        // ---------- pie hoja 1 ----------
+        const hasAdj2 = hasVal(data.adjuster2Name) || hasVal(data.adjuster2Key);
+        const footCols = [
+            fld('Ajustador', data.adjusterName || USER_NAME),
+            fld('Clave', data.adjusterKey, true),
+            ...(hasAdj2 ? [fld('Ajustador 2', [data.adjuster2Name, data.adjuster2Key].filter(hasVal).join(' · '))] : []),
+            fld('En espera de dictamen', data.pendingOpinion ? 'Sí' : 'No')
+        ];
+        const footCells = footCols.map(cell => `<td class="estd">${cell}</td>`).join('');
 
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
-        @page{size:letter;margin:8mm}
+        @page{size:letter;margin:6mm}
         *{box-sizing:border-box}
         html,body{margin:0;padding:0;background:#fff}
         body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        .pdf-page{width:816px;height:1056px;padding:26px 26px 22px;overflow:hidden;background:#fff;page-break-after:always;font-family:"Plus Jakarta Sans","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#16202B;font-size:8px;line-height:1.25}
+        .pdf-page{width:816px;height:1056px;padding:24px 24px 20px;overflow:hidden;background:#fff;page-break-after:always;font-family:"Plus Jakarta Sans","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#16202B;font-size:7.5px;line-height:1.2}
         .pdf-page:last-child{page-break-after:auto}
-        .p2{page-break-before:always}
+        .e-p2{page-break-before:always;font-size:8px}
         .mono{font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace}
-        .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:7px;font-weight:800;letter-spacing:.03em;white-space:nowrap;line-height:1.6}
-        .badge-success{background:#DCFCE7;color:#14532D}
-        .badge-warn{background:#FEF3C7;color:#78350F}
-        .badge-primary{background:#0F4C81;color:#fff}
-        .band{background:#00355F;color:#fff;border-radius:11px;padding:12px 16px}
-        .band-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-        .band-brand{font-size:7.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.82}
-        .band-title{font-size:18px;font-weight:800;margin:3px 0 6px;letter-spacing:.02em;text-transform:uppercase}
-        .band-badges{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-        .band-strip{display:flex;gap:8px;margin-top:9px;border-top:1px solid rgba(255,255,255,.24);padding-top:9px}
-        .strip{flex:1;background:rgba(255,255,255,.1);border-radius:7px;padding:5px 8px}
-        .strip-k{font-size:6px;letter-spacing:.13em;text-transform:uppercase;opacity:.75;margin-bottom:1px}
-        .strip-v{font-size:9px;font-weight:800}
-        .card{border:1px solid #C2C7D1;border-radius:9px;background:#fff;overflow:hidden;margin-top:9px}
-        .card-h{display:flex;align-items:center;gap:7px;padding:6px 10px;background:#EAF1FF;border-bottom:1px solid #C2C7D1}
-        .card-h .t{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#00355F}
-        .card-b{padding:8px}
-        .card-amber{background:#FFEDE3;border-color:#E7C9AE}
-        .card-amber .card-h{background:#FFE3CE;border-color:#E7C9AE}
-        .card-amber .card-h .t{color:#4D2600}
-        .vcard{border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;background:#fff;margin-top:9px}
-        .vcard-h{padding:5px 9px;background:#00355F;color:#fff;font-size:7.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-        .vcard-b{padding:6px}
-        .vcard-hl .vcard-h{background:#EAF1FF;color:#00355F;border-bottom:1px solid #B6CDEF}
-        .vcard-hl{border-color:#B6CDEF}
-        .dv{display:flex;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden;margin-bottom:3px;min-height:13px}
-        .dv:last-child{margin-bottom:0}
-        .dv-k{flex:0 0 34%;padding:2px 5px;background:#F7F8FA;border-right:1px solid #C2C7D1;color:#5B6470;font-size:6.2px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;overflow:hidden}
-        .dv-v{flex:1;padding:2px 6px;font-size:7.5px;font-weight:600;display:flex;align-items:center;overflow:hidden;word-break:break-word}
-        .dv-f .dv-v{background:#EAF1FF}
-        .dv-e .dv-v{background:#F3F4F5}
-        .dv-m .dv-v{font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace}
-        .empty-note{border:1px dashed #C2C7D1;border-radius:5px;padding:8px;text-align:center;color:#8A929C;font-size:7px;background:#F3F4F5}
-        .row-ab{display:grid;grid-template-columns:7fr 5fr;gap:8px;align-items:start}
-        .row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;align-items:start}
-        .vcards-extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-        .vcards-extra .vcard{flex:1 1 240px;min-width:200px;margin-top:0}
-        .circ-col{display:flex;flex-direction:column;gap:0}
-        .circ-row{display:flex;align-items:center;border-bottom:1px solid #ECEFF3;min-height:13px}
-        .circ-row:last-child{border-bottom:0}
-        .circ-name{flex:1;font-size:7px;padding:0 4px}
-        .circ-ck{flex:0 0 22px;text-align:center;font-size:9px}
-        .ck{color:#9AA3AE}.ck.on{color:#00355F;font-weight:900}
-        .chq-frame{position:relative;height:150px;border:1px solid #C2C7D1;border-radius:7px;background:#fff;overflow:hidden;padding:10px}
-        .chq-cars{position:absolute;top:10px;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:center}
-        .chq-car{height:100%;width:auto;object-fit:contain;opacity:.45;pointer-events:none}
-        .chq-b{transform:scaleX(-1)}
-        .chq-x{position:absolute;color:#DC2626;font-weight:900;font-size:18px;transform:translate(-50%,-50%);z-index:2}
-        .chq-dano{position:absolute;color:#F97316;font-weight:900;font-size:13px;transform:translate(-50%,-50%);z-index:2}
-        .chq-legend{position:absolute;left:9px;bottom:4px;font-size:6px;color:#5B6470;background:rgba(255,255,255,.7);border-radius:4px;padding:1px 4px}
-        .chq-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
-        .chq-dot-x{background:#DC2626}.chq-dot-d{background:#F97316}
-        .crq-box{border:1px solid #C2C7D1;border-radius:7px;height:98px;overflow:hidden;background:#fff}
-        .crq-box img{width:100%;height:100%;object-fit:cover;display:block}
-        .crq-none{display:grid;place-items:center;background:#FEF3C7}
-        .sign-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-        .sig{background:#fff;border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;min-height:92px}
-        .sig-cap{padding:3px 6px;font-size:6.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5B6470;border-bottom:1px solid #ECEFF3;background:#F7F8FA}
-        .sig-hl{background:#EAF1FF;border-color:#B6CDEF}
-        .sig-hl .sig-cap{background:#D6E6FF;color:#00355F}
-        .sig-img{display:block;width:100%;height:60px;object-fit:contain;margin:5px 0}
-        .sig-none{display:grid;place-items:center;color:#C4CCD6;font-size:6.5px;height:60px}
-        .rpt-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-        .rpt{border:1px solid #C2C7D1;border-radius:5px;padding:3px 5px;min-height:16px;background:#FBFBFC}
-        .rpt-k{display:block;font-size:6px;color:#5B6470;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:1px}
-        .rpt-v{font-size:7.5px;font-weight:700;min-height:9px;display:block;color:#16202B}
-        .rpt-f{background:#F4F8FF}
-        .rpt-f .rpt-v{color:#00355F}
-        .rpt-e .rpt-v{background:#F3F4F5;border-radius:3px}
-        table.est{width:100%;border-collapse:collapse}
-        .est th{background:#EAF1FF;color:#00355F;font-size:7px;text-transform:uppercase;letter-spacing:.04em;padding:5px 8px;text-align:left;border:1px solid #C2C7D1}
-        .est th.ta-c{text-align:center}.est th.ta-r{text-align:right}
-        .est td{padding:4px 8px;border:1px solid #C2C7D1;font-size:8px}
-        .est tr:nth-child(even) td{background:#F7F9FC}
-        .est-a{text-align:center}.est-i{text-align:right;font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace;font-weight:800}
-        .est-app{font-weight:800}.est-app.si{color:#14532D}.est-app.no{color:#8A929C}
-        .est-num{color:#5B6470;font-size:7px;font-weight:600}
-        .est-imp-empty{color:#C4CCD6}
-        .inv-row{display:flex;gap:6px;border-bottom:1px solid #ECEFF3;padding:3px 0;min-height:13px;align-items:center}
-        .inv-row:last-child{border-bottom:0}
-        .inv-who{flex:0 0 20px;font-weight:800;font-size:7.5px;color:#00355F}
-        .inv-name{flex:0 0 34%;font-weight:800;font-size:7.5px}
-        .inv-more{flex:1;font-size:7px;color:#3F4750}
-        .foot2{display:grid;grid-template-columns:6fr 3fr 3fr;gap:8px;margin-top:9px;align-items:stretch}
-        .concl{border:1px solid #C2C7D1;border-radius:8px;padding:8px;min-height:76px;background:#fff}
-        .concl-t{font-size:6.5px;font-weight:800;text-transform:uppercase;color:#5B6470;letter-spacing:.05em;margin-bottom:4px}
-        .concl-v{font-size:8px;font-weight:600}
-        .k-box{background:#EAF1FF;border:1px solid #B6CDEF;border-radius:8px;padding:8px;min-height:76px}
-        .k-box .k-cap{font-size:6.5px;font-weight:800;text-transform:uppercase;color:#00355F;letter-spacing:.04em;margin-bottom:3px}
-        .k-box .k-val{font-size:8px;font-weight:700;color:#16202B}
-        .k-box-plain{background:#fff;border-color:#C2C7D1}
+        .eband{background:#00355F;color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+        .eband2{padding:8px 14px}
+        .eband-t{width:100%;border-collapse:collapse}
+        .eband-t td{vertical-align:middle;padding:0}
+        .eband-l{width:56%}
+        .eband-r{width:44%;text-align:right}
+        .ebrand{font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
+        .etitle{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
+        .etitle2{font-size:12px}
+        .eband-tags{margin-bottom:4px}
+        .eband-tags .tag{margin-left:4px}
+        .efolio{display:inline-block;background:#fff;color:#00355F;border-radius:6px;padding:4px 8px;text-align:left}
+        .efolio-k{font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;margin-right:4px}
+        .efolio-v{font-size:8.5px;font-weight:800;margin-right:10px}
+        .efolio-mini{font-size:7px;opacity:.9;margin-top:2px}
+        .elayout{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}
+        .ecol{width:33.33%;vertical-align:top;padding:0 4px}
+        .ecol:first-child{padding-left:0}
+        .ecol:last-child{padding-right:0}
+        .ecol2{width:50%}
+        .elayout2{margin-bottom:0}
+        .ecard{border:1px solid #C2C7D1;border-radius:8px;background:#fff;overflow:hidden;margin-bottom:8px}
+        .elayout .ecard{margin-bottom:0}
+        .ebar{background:#00355F;color:#fff;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+        .ebar-l{float:left}
+        .ebar-r{float:right;font-weight:700;text-transform:none;letter-spacing:0;font-size:6.4px}
+        .ebody{padding:6px}
+        .ebody2{padding:8px}
+        .sub-h{border-left:4px solid #00355F;background:#EAF1FF;color:#00355F;font-size:6px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 5px;margin:5px 0 3px}
+        .eft{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+        .eftd{padding:0;vertical-align:top}
+        .ef{display:table;width:100%;border:1px solid #C2C7D1;border-radius:3px;overflow:hidden;table-layout:fixed}
+        .ef-k,.ef-v{display:table-cell;vertical-align:middle}
+        .ef-k{width:38%;background:#F3F4F5;border-right:1px solid #C2C7D1;padding:1px 3px;font-size:5.4px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:#5B6470;line-height:1.1}
+        .ef-v{background:#EAF1FF;padding:1px 4px;font-size:7px;font-weight:700;line-height:1.15;word-break:break-word}
+        .ef-v.ef-e{background:#F3F4F5}
+        .ecc{width:100%;border-collapse:collapse;table-layout:fixed}
+        .ecc th{background:#EAF1FF;color:#00355F;font-size:5.8px;text-transform:uppercase;letter-spacing:.04em;padding:2px 3px;border-bottom:1px solid #C2C7D1;text-align:left}
+        .ecc td{padding:1px 3px;border-bottom:1px solid #ECEFF3;font-size:6.4px;line-height:1.15}
+        .ecn{width:14px;text-align:center;color:#5B6470;font-weight:700}
+        .eca,.ecb{width:18px;text-align:center;font-size:8px;color:#9AA3AE}
+        .ecc th.eca,.ecc th.ecb{text-align:center}
+        .eca-on{background:#EAF1FF;color:#00355F;font-weight:800}
+        .ecb-on{background:#FEF3C7;color:#78350F;font-weight:800}
+        .ecr-on td{font-weight:700}
+        .enote{margin-top:4px;padding:3px 5px;border:1px dashed #C2C7D1;border-radius:4px;font-size:5.8px;color:#5B6470;background:#F3F4F5}
+        .eriesgo{margin-top:4px;display:table;width:100%;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden}
+        .eriesgo-k,.eriesgo-v{display:table-cell;padding:2px 5px;font-size:6.4px}
+        .eriesgo-k{width:38%;background:#F3F4F5;font-weight:800;text-transform:uppercase;color:#5B6470;border-right:1px solid #C2C7D1}
+        .eriesgo-v{background:#EAF1FF;font-weight:700}
+        .eextra{margin-bottom:8px}
+        .eextra-h{background:#0F4C81;color:#fff;border-radius:6px;padding:2px 8px;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+        .eextra-t{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #C2C7D1}
+        .eextra-t td{padding:2px 5px;border-bottom:1px solid #ECEFF3;font-size:6.3px;vertical-align:top}
+        .eextra-l{width:74px;background:#EAF1FF;color:#00355F;font-weight:800}
+        .eextra-c{width:21%}
+        .eprotesta{font-size:6.3px;line-height:1.3;color:#3F4750;border:1px solid #C2C7D1;background:#F3F4F5;border-radius:6px;padding:4px 7px;margin-bottom:8px;text-align:justify}
+        .esec{background:#0F4C81;color:#fff;border-radius:6px;padding:3px 8px;font-size:6.8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+        .enart{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}
+        .enartd{vertical-align:top;padding:0 4px}
+        .enartd:first-child{padding-left:0}
+        .enartd:last-child{padding-right:0}
+        .enar{border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;background:#fff;min-height:84px}
+        .enar-h{background:#EAF1FF;color:#00355F;border-bottom:1px solid #C2C7D1;padding:3px 7px;font-size:6.2px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+        .enar-tx{padding:5px 7px;font-size:7px;min-height:38px;line-height:1.3}
+        .etimes{border-top:1px solid #C2C7D1;background:#F3F4F5;padding:3px 7px;font-size:6.4px}
+        .etimes span{margin-right:12px}
+        .esign-t{width:100%;border-collapse:collapse;table-layout:fixed}
+        .esign-td{padding:3px 4px;vertical-align:bottom}
+        .esig{text-align:center}
+        .esig-img{height:40px;border-bottom:1px solid #5B6470;background:#fff}
+        .esig-l{font-size:5.8px;font-weight:700;color:#5B6470;text-transform:uppercase;margin-top:2px}
+        .esil{position:relative;width:68px;height:91px;margin:0 auto 4px}
+        .ex{position:absolute;color:#DC2626;font-weight:900;font-size:15px;line-height:1;transform:translate(-50%,-50%);z-index:2}
+        .ecenter{text-align:center}
+        .edano{margin-top:4px;text-align:left;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden}
+        .edano-k{display:block;background:#F3F4F5;border-bottom:1px solid #C2C7D1;padding:1px 4px;font-size:5.6px;font-weight:800;text-transform:uppercase;color:#5B6470}
+        .edano-v{display:block;padding:2px 4px;font-size:6.4px;min-height:12px;line-height:1.25}
+        .ecroquis{height:98px;border:1px solid #C2C7D1;border-radius:6px;background:#F3F4F5;overflow:hidden;text-align:center;margin-bottom:4px}
+        .etags{text-align:center;margin:3px 0}
+        .etags .tag{margin:1px 2px}
+        .tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap}
+        .tag-blue{background:#0F4C81;color:#fff}
+        .tag-soft{background:#EAF1FF;color:#00355F;border:1px solid #C2C7D1}
+        .tag-warn{background:#FEF3C7;color:#78350F}
+        .tag-white{background:#fff;color:#00355F}
+        .tag-success{background:#DCFCE7;color:#14532D}
+        .efoot,.estrip{width:100%;border-collapse:collapse;table-layout:fixed}
+        .efoot .estd,.estrip .estd{padding:0 2px;vertical-align:top}
+        .efoot .estd:first-child,.estrip .estd:first-child{padding-left:0}
+        .efoot .estd:last-child,.estrip .estd:last-child{padding-right:0}
+        .eest-head{background:#EAF1FF;border-bottom:1px solid #C2C7D1;color:#00355F;font-weight:800;font-size:7px;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px}
+        .eest-head-l{float:left}
+        .eest-head-r{float:right;text-transform:none;letter-spacing:0;font-size:7.5px}
+        .eest{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #C2C7D1}
+        .eest th{background:#F3F4F5;color:#5B6470;font-size:5.6px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 4px;border-bottom:1px solid #C2C7D1;text-align:left}
+        .eest td{padding:2px 4px;border-bottom:1px solid #ECEFF3;font-size:6.5px;vertical-align:top}
+        .eest th.eest-a,.eest td.eest-a{width:34px;text-align:center;white-space:nowrap}
+        .eest th.eest-n,.eest td.eest-n{width:20px;text-align:center}
+        .eest th.eest-i,.eest td.eest-i{width:66px;text-align:right}
+        .eest-on td{background:#EAF1FF;color:#00355F;font-weight:700}
+        .eest-i{font-weight:700}
+        .eest-esp{font-size:5.8px;color:#5B6470;font-weight:400}
+        .einv{padding:3px 0;border-bottom:1px solid #ECEFF3}
+        .einv:last-child{border-bottom:0}
+        .einv-n{font-weight:800;color:#00355F;font-size:6.4px;text-transform:uppercase;letter-spacing:.03em;margin-right:5px}
+        .einv-name{font-weight:800;font-size:7px}
+        .einv-top .tag{margin-left:4px}
+        .einv-none{color:#8A929C;font-size:6.4px}
+        .einv-row{font-size:6.5px;color:#3F4750;margin-top:1px}
+        .einv-row span{margin-right:10px}
+        .econcl{background:#FFEDE3;border:1px solid #E7C9AE;border-radius:8px;padding:9px 11px;color:#4D2600;min-height:190px}
+        .econcl-h{font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;color:#7A3E00}
+        .econcl-tx{font-size:8px;font-weight:600;line-height:1.35;min-height:80px}
+        .econcl-name{border-top:1px solid #E7C9AE;padding-top:5px;margin-top:8px;font-size:6.8px}
+        .e-p2 .ebar{font-size:8px;padding:5px 9px}
+        .e-p2 .ebody{padding:10px}
+        .e-p2 .ef-k{font-size:6px}
+        .e-p2 .ef-v{font-size:8px}
+        .e-p2 .einv{padding:5px 0}
+        .e-p2 .einv-n{font-size:7px}
+        .e-p2 .einv-name{font-size:8px}
+        .e-p2 .einv-row{font-size:7.3px;margin-top:2px}
+        .e-p2 .einv-none{font-size:7px}
+        .e-p2 .eest th{font-size:6px;padding:3px 5px}
+        .e-p2 .eest td{font-size:7.2px;padding:3px 5px}
+        .e-p2 .eest-head{font-size:7.5px;padding:5px 9px}
+        .e-p2 .econcl-tx{font-size:8.5px}
         </style></head><body>
         <section class="pdf-page">
-            <div class="band">
-                <div class="band-top">
-                    <div>
-                        <div class="band-brand">ASPV · Ajuste y valuación de siniestros</div>
-                        <div class="band-title">DUA · Declaración Universal del Accidente</div>
+            <div class="eband">
+                <table class="eband-t"><tr>
+                    <td class="eband-l">
+                        <div class="ebrand">ASPV · Ajuste y valuación de siniestros</div>
+                        <div class="etitle">Declaración Universal del Accidente</div>
+                    </td>
+                    <td class="eband-r">
+                        <div class="eband-tags">${tag('white', `Responsable: ${data.responsible || '—'}`)}${tag('white', `Tipo de orden: ${data.orderType || '—'}`)}</div>
+                        <div class="efolio"><span class="efolio-k">Folio</span><span class="efolio-v mono">${safeText(state.folio)}</span><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro)}</span></div>
+                    </td>
+                </tr></table>
+            </div>
+            <table class="elayout"><tr>
+                <td class="ecol">${vehicleColumn('A', vehA)}</td>
+                <td class="ecol">${circunstanciasCard}</td>
+                <td class="ecol">${vehicleColumn('B', vehB)}</td>
+            </tr></table>
+            ${extraHtml}
+            <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
+            <div class="esec">Breve narración del accidente</div>
+            <table class="enart"><tr>
+                <td class="enartd" style="width:62%">
+                    <div class="enar">
+                        <div class="enar-h">Narración del accidente</div>
+                        <div class="enar-tx">${safeText(data.narracion)}</div>
+                        <div class="etimes"><span><b>Arribo:</b> ${safeText(data.horaArribo)}</span><span><b>Término:</b> ${safeText(data.horaTermino)}</span></div>
                     </div>
-                    <div class="band-badges">${dictamenBadge}<span class="badge badge-primary">Página 1 de 2</span></div>
-                </div>
-                <div class="band-strip">
-                    <div class="strip"><div class="strip-k">Folio</div><div class="strip-v mono">${safeText(state.folio)}</div></div>
-                    <div class="strip"><div class="strip-k">N.º Siniestro</div><div class="strip-v mono">${safeText(data.vehicles[0]?.numeroSiniestro)}</div></div>
-                    <div class="strip"><div class="strip-k">Ajustador asignado</div><div class="strip-v">${safeText(data.adjusterName || USER_NAME)}</div></div>
-                </div>
-            </div>
-
-            <div class="card card-amber">
-                <div class="card-h"><span class="t">Narración y Conclusión del Accidente</span><span style="margin-left:auto;font-size:6.2px;opacity:.9">Arribo ${safeText(data.horaArribo)} &nbsp;·&nbsp; Término ${safeText(data.horaTermino)}</span></div>
-                <div class="card-b"><div style="font-size:8px;font-weight:600;color:#4D2600">${safeText(data.narracion)}</div></div>
-            </div>
-
-            <div class="row-ab">
-                <div>${vehicleCard('Vehículo A', data.vehicles[0], true)}</div>
-                <div>${vehicleCard('Vehículo B', data.vehicles[1])}</div>
-            </div>
-            ${extraVehicles}
-
-            <div class="row-ab">
-                <div class="card">
-                    <div class="card-h"><span class="t">Circunstancias · Vehículo A / B</span></div>
-                    <div class="card-b"><div class="circ-col">${circumstanceRows}</div></div>
-                </div>
-                <div class="card">
-                    <div class="card-h"><span class="t">Punto de choque · Croquis</span></div>
-                    <div class="card-b">
-                        ${pdfPuntoChoque()}
-                        <div style="height:8px"></div>
-                        ${pdfCroquis()}
-                        <div class="vcard" style="margin-top:8px"><div class="vcard-b">${dv('Daños apreciables', data.danosApreciables)}${dv('Daños preexistentes', data.danosPreexistentes)}</div></div>
+                </td>
+                <td class="enartd" style="width:38%">
+                    <div class="enar">
+                        <div class="enar-h">Firmas de conformidad</div>
+                        <table class="esign-t"><tr>
+                            <td class="esign-td">${sigCell('conductorA', 'Conductor A')}</td>
+                            <td class="esign-td">${sigCell('conductorB', 'Conductor B')}</td>
+                        </tr></table>
                     </div>
-                </div>
-            </div>
-
-            <div class="card" style="margin-top:9px">
-                <div class="card-h"><span class="t">Firmas y validación</span><span style="margin-left:auto;font-size:6.5px;color:#5B6470">Responsable: ${safeText(data.responsible)} &nbsp;·&nbsp; Tipo de orden: ${safeText(data.orderType)}</span></div>
-                <div class="card-b"><div class="sign-row">
-                    ${signerCell('conductorA', 'Conductor A')}
-                    ${signerCell('conductorB', 'Conductor B')}
-                    ${signerCell('responsable', 'Responsable')}
-                    ${signerCell('ajustador', 'Ajustador', true)}
-                    ${signerCell('ajustador2', 'Ajustador 2')}
-                </div></div>
-            </div>
+                </td>
+            </tr></table>
+            <table class="elayout"><tr>
+                <td class="ecol">${choqueCard('A')}</td>
+                <td class="ecol">${croquisCard}</td>
+                <td class="ecol">${choqueCard('B')}</td>
+            </tr></table>
+            <table class="efoot"><tr>${footCells}</tr></table>
         </section>
 
-        <section class="pdf-page p2">
-            <div class="band" style="padding:9px 16px">
-                <div class="band-top">
-                    <div><div class="band-title" style="font-size:15px;margin:0">DUA · Involucrados, Informe y Estimaciones</div></div>
-                    <div class="band-badges"><span class="badge badge-primary">Página 2 de 2</span></div>
+        <section class="pdf-page e-p2">
+            <div class="eband eband2">
+                <table class="eband-t"><tr>
+                    <td class="eband-l">
+                        <div class="ebrand">ASPV · Ajuste y valuación de siniestros</div>
+                        <div class="etitle etitle2">Sección involucrados en el accidente · Informe y Estimaciones</div>
+                    </td>
+                    <td class="eband-r">
+                        <div class="eband-tags">${tag('white', 'Página 2 de 2')}</div>
+                        <div class="efolio-mini mono">Folio: ${safeText(state.folio)}</div>
+                    </td>
+                </tr></table>
+            </div>
+            <table class="elayout"><tr>
+                <td class="ecol ecol2">${peopleCard('A')}</td>
+                <td class="ecol ecol2">${peopleCard('B')}</td>
+            </tr></table>
+            <div class="ecard">
+                <div class="ebar"><span class="ebar-l">Informe del ajustador</span><span class="ebar-r">Folio: <b class="mono">${safeText(rep.folio || state.folio)}</b></span><div style="clear:both"></div></div>
+                <div class="ebody ebody2">${informeFields}</div>
+            </div>
+            <div class="ecard">
+                <div class="eest-head"><span class="eest-head-l">Registro de Estimaciones</span><span class="eest-head-r">Total estimado: <b class="mono">${totalStr}</b></span><div style="clear:both"></div></div>
+                <div class="ebody ebody2">
+                    <table class="elayout elayout2"><tr>
+                        <td class="ecol ecol2"><table class="eest">${estHead}<tbody>${estLeft}</tbody></table></td>
+                        <td class="ecol ecol2"><table class="eest">${estHead}<tbody>${estRight}</tbody></table></td>
+                    </tr></table>
                 </div>
-                <div class="band-strip" style="margin-top:7px;padding-top:7px">
-                    <div class="strip"><div class="strip-k">Folio</div><div class="strip-v mono">${safeText(state.folio)}</div></div>
-                    <div class="strip" style="flex:1.6"><div class="strip-k">Ajustador</div><div class="strip-v">${safeText(data.adjusterName || USER_NAME)}</div></div>
-                </div>
             </div>
-
-            <div class="row-2">
-                <div class="card"><div class="card-h"><span class="t">Involucrados · Vehículo A</span></div><div class="card-b">${peopleCol('A')}</div></div>
-                <div class="card"><div class="card-h"><span class="t">Involucrados · Vehículo B</span></div><div class="card-b">${peopleCol('B')}</div></div>
-            </div>
-
-            <div class="card">
-                <div class="card-h"><span class="t">Informe del ajustador</span></div>
-                <div class="card-b"><div class="rpt-grid">${reportCells}</div></div>
-            </div>
-
-            <div class="card">
-                <div class="card-h"><span class="t">Registro de estimaciones</span></div>
-                <div class="card-b">
-                    <table class="est"><thead><tr><th class="est-c">Concepto</th><th style="width:64px" class="ta-c">Aplica</th><th style="width:126px" class="ta-r">Importe</th></tr></thead><tbody>${estimateRows}</tbody></table>
-                </div>
-            </div>
-
-            <div class="foot2">
-                <div class="concl"><div class="concl-t">Conclusión adicional</div><div class="concl-v">${safeText(data.report.conclusion)}</div></div>
-                <div class="k-box"><div class="k-cap">Ajustador · Clave</div><div class="k-val">${safeText(data.adjusterName || USER_NAME)}</div><div class="k-val mono" style="margin-top:2px">${safeText(data.adjusterKey)}</div></div>
-                <div class="k-box k-box-plain"><div class="k-cap" style="color:#5B6470">Ajustador 2 · Clave</div><div class="k-val">${safeText(data.adjuster2Name)}</div><div class="k-val mono" style="margin-top:2px">${safeText(data.adjuster2Key)}</div></div>
+            <table class="estrip"><tr>${statusCells}</tr></table>
+            <div class="econcl">
+                <div class="econcl-h">Conclusión del ajustador</div>
+                <div class="econcl-tx">${safeText(rep.conclusion)}</div>
+                <div class="econcl-name">Ajustador: <b>${safeText(data.adjusterName || USER_NAME)}</b> &nbsp;·&nbsp; Clave: <b class="mono">${safeText(data.adjusterKey)}</b></div>
             </div>
         </section></body></html>`;
     }
