@@ -10,6 +10,71 @@
     <script src="vendor/lucide.min.js?v=20261219"></script>
     <script src="js/icons.js?v=20261219"></script>
     <script defer src="js/sidebar-active.js?v=20261224a"></script>
+    <style>
+        /* Pestañas de la Bandeja de Revisión y Cierre */
+        .tabs-bandeja { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+        .tab-bandeja {
+            background: var(--panel-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab-bandeja:hover { border-color: var(--primary-color); }
+        .tab-bandeja.active { background: var(--primary-color); color: #fff; border-color: var(--primary-color); }
+        .tab-contador {
+            background: rgba(0,0,0,0.18);
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 0.8em;
+            font-weight: 800;
+        }
+        .tab-bandeja.active .tab-contador { background: rgba(255,255,255,0.28); }
+
+        /* Acordeón por ajustador */
+        .grupo-ajustador {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            background: var(--panel-bg);
+        }
+        .acordeon-cabecera {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: none;
+            padding: 12px 14px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: bold;
+            text-align: left;
+            transition: background 0.2s;
+        }
+        .acordeon-cabecera:hover { background: var(--panel-bg); }
+        .acordeon-flecha { display: inline-block; transition: transform 0.2s; color: var(--text-muted); line-height: 1; }
+        .grupo-ajustador.abierto .acordeon-flecha { transform: rotate(90deg); }
+        .acordeon-titulo { color: var(--primary-color); flex: 1; display: inline-flex; align-items: center; gap: 8px; }
+        .acordeon-badge {
+            background: var(--primary-color);
+            color: #fff;
+            font-size: 0.75em;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+    </style>
 </head>
 <body>
 
@@ -181,8 +246,10 @@
 
             <select id="filtroEstado" onchange="filtrarTablaAdmin()" style="border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font-weight: bold;">
                 <option value=""> Todos los estados</option>
-                <option value="En Análisis"> En Análisis</option>
                 <option value="En Ajuste"> En Ajuste</option>
+                <option value="En Análisis"> En Análisis</option>
+                <option value="Pendiente"> Pendiente</option>
+                <option value="En Revisión"> En Revisión</option>
                 <option value="Concluido"> Concluido</option>
             </select>
 
@@ -228,6 +295,19 @@
                 </div>
                 <button onclick="exportarExcel()" style="background-color: #2ecc71; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px; font-size: 0.9em; transition: 0.3s;">
                     <i data-lucide=file-spreadsheet aria-hidden=true></i> Exportar a Excel
+                </button>
+            </div>
+
+            <!-- Pestañas: separa Activos/Pendientes de En Revisión y Concluidos -->
+            <div class="tabs-bandeja" id="tabsBandeja" role="tablist">
+                <button type="button" class="tab-bandeja active" data-vista="activos" onclick="cambiarVistaBandeja('activos')" role="tab" aria-selected="true">
+                    <i data-lucide=clipboard-list aria-hidden=true></i> Pendientes / Activos <span class="tab-contador" id="contadorTabActivos">0</span>
+                </button>
+                <button type="button" class="tab-bandeja" data-vista="revision" onclick="cambiarVistaBandeja('revision')" role="tab" aria-selected="false">
+                    <i data-lucide=search-check aria-hidden=true></i> En Revisión <span class="tab-contador" id="contadorTabRevision">0</span>
+                </button>
+                <button type="button" class="tab-bandeja" data-vista="concluidos" onclick="cambiarVistaBandeja('concluidos')" role="tab" aria-selected="false">
+                    <i data-lucide=check-circle-2 aria-hidden=true></i> Concluidos <span class="tab-contador" id="contadorTabConcluidos">0</span>
                 </button>
             </div>
 
@@ -332,7 +412,7 @@
 
 <!-- Cargar tu resumen.js DESPUÉS para que ya pueda usar Socket.io -->
 <script src="js/zip-expediente.js?v=20261219"></script>
-<script src="js/resumen.js?v=20261224a"></script>
+<script src="js/resumen.js?v=20261231a"></script>
 <script src="js/chat-badge.js?v=20261219"></script>
 
 </body>

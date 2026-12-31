@@ -125,16 +125,51 @@ async function cargarDashboardAdmin() {
     } catch (error) { console.error("Error al cargar KPIs:", error); }
 }
 
+// ==========================================
+// BANDEJA DE REVISIÓN Y CIERRE
+// (Acordeón por ajustador + pestañas Activos / En Revisión / Concluidos)
+// ==========================================
+
+// Estados de trabajo (orden unificado acordado) y su color de etiqueta.
+const ORDEN_ESTADOS = ['En Ajuste', 'En Análisis', 'Pendiente', 'En Revisión', 'Concluido'];
+const COLORES_ESTADO = {
+    'En Ajuste': '#3498db',
+    'En Análisis': '#f39c12',
+    'Pendiente': '#95a5a6',
+    'En Revisión': '#9b59b6',
+    'Concluido': '#2ecc71'
+};
+
+function colorParaEstado(estado) {
+    return COLORES_ESTADO[estado] || '#3498db';
+}
+
+// Un expediente solo cuenta como "Corregido / Pendiente de revisar" si NO está concluido.
+// (Bug visual: los concluidos ya no deben mostrar badge ni fondo ámbar, ni subir al inicio como pendientes.)
+function tieneCorreccionPendiente(exp) {
+    return (!!(exp.PendienteRevision || exp.pendienteRevision)) && (exp.Estado !== 'Concluido');
+}
+
+let expedientesCargados = [];
+let vistaBandejaActual = 'activos';
+
+function expedientesSegunVista(vista) {
+    if (vista === 'concluidos') return expedientesCargados.filter(e => e.Estado === 'Concluido');
+    if (vista === 'revision') return expedientesCargados.filter(e => e.Estado === 'En Revisión');
+    // Vista por defecto: todo lo que NO esté concluido ni escalado a "En Revisión".
+    return expedientesCargados.filter(e => e.Estado !== 'Concluido' && e.Estado !== 'En Revisión');
+}
+
 async function cargarTablaAdmin() {
     try {
         const respuesta = await authFetch('https://api.aspv.com.mx/api/lista-expedientes');
         if (respuesta.ok) {
-            const expedientes = await respuesta.json();
+            expedientesCargados = await respuesta.json();
 
             // Ordenar: los pendientes de revisión (corregidos) primero, por fecha de última corrección.
-            expedientes.sort((a, b) => {
-                const pa = (a.PendienteRevision || a.pendienteRevision) ? 1 : 0;
-                const pb = (b.PendienteRevision || b.pendienteRevision) ? 1 : 0;
+            expedientesCargados.sort((a, b) => {
+                const pa = tieneCorreccionPendiente(a) ? 1 : 0;
+                const pb = tieneCorreccionPendiente(b) ? 1 : 0;
                 if (pa !== pb) return pb - pa;
                 const fa = a.FechaUltimaRevision || a.fechaUltimaRevision || '';
                 const fb = b.FechaUltimaRevision || b.fechaUltimaRevision || '';
@@ -142,100 +177,168 @@ async function cargarTablaAdmin() {
                 return (b.AjusteID || 0) - (a.AjusteID || 0);
             });
 
-            const contenedor = document.getElementById('contenedorTablasSiniestros');
-            if(!contenedor) return;
-            contenedor.innerHTML = '';
-
-            const agrupados = expedientes.reduce((acc, exp) => {
-                const ajustador = exp.AjustadorNombre || 'Sin asignar';
-                if (!acc[ajustador]) acc[ajustador] = [];
-                acc[ajustador].push(exp);
-                return acc;
-            }, {});
-
-            for (const [ajustador, lista] of Object.entries(agrupados)) {
-                let htmlTabla = `
-                    <h4 style="margin: 25px 0 10px 0; color: var(--primary-color); border-bottom: 2px solid var(--border-color); padding-bottom: 5px;">
-                        <i data-lucide=folder aria-hidden=true></i> Siniestros de: ${ajustador}
-                    </h4>
-                    <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em; margin-bottom: 20px;">
-                        <colgroup>
-                            <col style="width: 9%;">
-                            <col style="width: 14%;">
-                            <col style="width: 10%;">
-                            <col style="width: 12%;">
-                            <col style="width: 10%;">
-                            <col style="width: 6%;">
-                            <col style="width: 9%;">
-                            <col style="width: 10%;">
-                            <col style="width: 8%;">
-                            <col style="width: 12%;">
-                        </colgroup>
-                        <thead>
-                        <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
-                            <th style="padding: 12px 10px;">Folio Siniestro</th>
-                            <th style="padding: 12px 10px;">Asegurado</th>
-                            <th style="padding: 12px 10px;">Número de póliza</th>
-                            <th style="padding: 12px 10px;">Lugar</th>
-                            <th style="padding: 12px 10px;">Seguro</th>
-                            <th style="padding: 12px 10px;">Kilometraje</th>
-                            <th style="padding: 12px 10px;">Fecha</th>
-                            <th style="padding: 12px 10px;">Estado</th>
-                            <th style="padding: 12px 10px;">Monto</th>
-                            <th style="padding: 12px 10px;">Acciones</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                `;
-
-                lista.forEach((exp, index) => {
-                    const folioReal = obtenerFolioReal(exp);
-                    const folioRealEsc = folioReal.replace(/'/g, "\\'");
-
-                    const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
-                    const asegurado = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
-                    const poliza = exp.Poliza || exp.poliza || exp.NumeroPoliza || '-';
-                    let colorEstado = exp.Estado === 'Concluido' ? '#2ecc71' : (exp.Estado === 'En Análisis' ? '#f39c12' : '#3498db');
-                    const lugar = exp.Lugar || 'N/A';
-                    const seguro = exp.Seguro || 'N/A';
-                    const kms = exp.Kilometros ? new Intl.NumberFormat('es-MX').format(exp.Kilometros) + ' km' : 'N/A';
-                    const monto = exp.Monto ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(exp.Monto) : '$0.00';
-                    const esPendiente = !!(exp.PendienteRevision || exp.pendienteRevision);
-                    const badgePendiente = esPendiente
-                        ? `<div style="margin-top: 4px;"><span style="background-color: #f39c12; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.72em; font-weight: bold; white-space: nowrap;">Corregido / Pendiente de revisión</span></div>`
-                        : '';
-
-                    htmlTabla += `
-                        <tr data-estado="${exp.Estado}" data-pendiente="${esPendiente ? '1' : '0'}" style="border-bottom: 1px solid var(--border-color); transition: background 0.3s; ${esPendiente ? 'background-color: rgba(243, 156, 18, 0.12);' : ''}">
-                            <td style="padding: 12px 10px; font-weight: bold;">${folioReal}${badgePendiente}</td>
-                            <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
-                            <td style="padding: 12px 10px;">${poliza || '-'}</td>
-                            <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
-                            <td style="padding: 12px 10px;">${seguro}</td>
-                            <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
-                            <td style="padding: 12px 10px; color: var(--text-muted);">${fecha}</td>
-                            <td style="padding: 12px 10px;">
-                                <span style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold;">
-                                    ${exp.Estado}
-                                </span>
-                            </td>
-                            <td style="padding: 12px 10px; color: #2ecc71; font-weight: bold;">${monto}</td>
-                            <td class="celda-acciones-expediente celda-acciones-revision" style="padding: 12px 10px; white-space: nowrap;">
-                                <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                                    Revisar y Cerrar
-                                </button>
-                                ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em; margin-left: 6px;"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar</button>` : ''}
-                            </td>
-                        </tr>
-                    `;
-                });
-
-                htmlTabla += `</tbody></table>`;
-                contenedor.innerHTML += htmlTabla;
-            }
-            window.refreshIcons?.(contenedor);
+            renderizarBandeja();
         }
     } catch (error) { console.error("Error al cargar tabla:", error); }
+}
+
+function cambiarVistaBandeja(vista) {
+    vistaBandejaActual = vista;
+    document.querySelectorAll('#tabsBandeja .tab-bandeja').forEach(btn => {
+        const activo = btn.getAttribute('data-vista') === vista;
+        btn.classList.toggle('active', activo);
+        btn.setAttribute('aria-selected', activo ? 'true' : 'false');
+    });
+    renderizarBandeja();
+    // Reaplica filtros (búsqueda, estado, pendientes) sobre la pestaña recién mostrada.
+    filtrarTablaAdmin();
+}
+
+function actualizarContadoresTabs() {
+    const set = (id, n) => { const el = document.getElementById(id); if (el) el.innerText = String(n); };
+    set('contadorTabActivos', expedientesSegunVista('activos').length);
+    set('contadorTabRevision', expedientesSegunVista('revision').length);
+    set('contadorTabConcluidos', expedientesSegunVista('concluidos').length);
+}
+
+function textoHTMLSeguro(texto) {
+    return String(texto == null ? '' : texto)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function construirGrupoAjustador(ajustador, lista) {
+    const cantidad = lista.length;
+    const ajustadorSeguro = textoHTMLSeguro(ajustador);
+
+    let html = `
+        <section class="grupo-ajustador" data-ajustador="${ajustadorSeguro}">
+            <button type="button" class="acordeon-cabecera" onclick="alternarGrupoAjustador(this)" aria-expanded="false">
+                <span class="acordeon-flecha" aria-hidden="true">&#9656;</span>
+                <span class="acordeon-titulo"><i data-lucide=folder aria-hidden=true></i> Siniestros de: ${ajustadorSeguro}</span>
+                <span class="acordeon-badge">${cantidad} siniestro${cantidad === 1 ? '' : 's'}</span>
+            </button>
+            <div class="acordeon-cuerpo" style="display: none;">
+                <table class="tabla-expedientes-agrupados" style="width: 100%; text-align: left; border-collapse: collapse; font-size: 0.9em;">
+                    <colgroup>
+                        <col style="width: 9%;">
+                        <col style="width: 14%;">
+                        <col style="width: 10%;">
+                        <col style="width: 12%;">
+                        <col style="width: 10%;">
+                        <col style="width: 6%;">
+                        <col style="width: 9%;">
+                        <col style="width: 10%;">
+                        <col style="width: 8%;">
+                        <col style="width: 12%;">
+                    </colgroup>
+                    <thead>
+                    <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted);">
+                        <th style="padding: 12px 10px;">Folio Siniestro</th>
+                        <th style="padding: 12px 10px;">Asegurado</th>
+                        <th style="padding: 12px 10px;">Número de póliza</th>
+                        <th style="padding: 12px 10px;">Lugar</th>
+                        <th style="padding: 12px 10px;">Seguro</th>
+                        <th style="padding: 12px 10px;">Kilometraje</th>
+                        <th style="padding: 12px 10px;">Fecha</th>
+                        <th style="padding: 12px 10px;">Estado</th>
+                        <th style="padding: 12px 10px;">Monto</th>
+                        <th style="padding: 12px 10px;">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+    `;
+
+    lista.forEach((exp) => {
+        const folioReal = obtenerFolioReal(exp);
+        const folioRealEsc = folioReal.replace(/'/g, "\\'");
+
+        const fecha = formatearFechaDDMMYYYY(exp.FechaOcurrencia);
+        const asegurado = exp.nombre_asegurado || exp.NombreAsegurado || 'N/A';
+        const poliza = exp.Poliza || exp.poliza || exp.NumeroPoliza || '-';
+        const colorEstado = colorParaEstado(exp.Estado);
+        const lugar = exp.Lugar || 'N/A';
+        const seguro = exp.Seguro || 'N/A';
+        const kms = exp.Kilometros ? new Intl.NumberFormat('es-MX').format(exp.Kilometros) + ' km' : 'N/A';
+        const monto = exp.Monto ? new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(exp.Monto) : '$0.00';
+        const esPendiente = tieneCorreccionPendiente(exp);
+        const badgePendiente = esPendiente
+            ? `<div style="margin-top: 4px;"><span style="background-color: #f39c12; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.72em; font-weight: bold; white-space: nowrap;">Corregido / Pendiente de revisión</span></div>`
+            : '';
+
+        html += `
+            <tr data-estado="${exp.Estado}" data-pendiente="${esPendiente ? '1' : '0'}" style="border-bottom: 1px solid var(--border-color); transition: background 0.3s; ${esPendiente ? 'background-color: rgba(243, 156, 18, 0.12);' : ''}">
+                <td style="padding: 12px 10px; font-weight: bold;">${folioReal}${badgePendiente}</td>
+                <td class="celda-texto-largo" style="padding: 12px 10px;" title="${asegurado}">${asegurado}</td>
+                <td style="padding: 12px 10px;">${poliza || '-'}</td>
+                <td class="celda-texto-largo" style="padding: 12px 10px;" title="${lugar}">${lugar}</td>
+                <td style="padding: 12px 10px;">${seguro}</td>
+                <td style="padding: 12px 10px; color: var(--text-muted);">${kms}</td>
+                <td style="padding: 12px 10px; color: var(--text-muted);">${fecha}</td>
+                <td style="padding: 12px 10px;">
+                    <span style="background-color: ${colorEstado}20; color: ${colorEstado}; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold;">
+                        ${exp.Estado}
+                    </span>
+                </td>
+                <td style="padding: 12px 10px; color: #2ecc71; font-weight: bold;">${monto}</td>
+                <td class="celda-acciones-expediente celda-acciones-revision" style="padding: 12px 10px; white-space: nowrap;">
+                    <button onclick="folioVisualResumen = '${folioRealEsc}'; evaluarExpediente(${exp.AjusteID})" style="background: var(--primary-color); color: white; border: none; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                        Revisar y Cerrar
+                    </button>
+                    ${rolUsuario === 'SuperAdmin' ? `<button onclick="preguntarAccion(${exp.AjusteID}, '${folioRealEsc}', 'eliminarExpediente')" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em; margin-left: 6px;"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar</button>` : ''}
+                </td>
+            </tr>
+        `;
+    });
+
+    html += `</tbody></table></div></section>`;
+    return html;
+}
+
+function renderizarBandeja() {
+    const contenedor = document.getElementById('contenedorTablasSiniestros');
+    if (!contenedor) return;
+    contenedor.innerHTML = '';
+
+    const expedientesVista = expedientesSegunVista(vistaBandejaActual);
+
+    if (expedientesVista.length === 0) {
+        contenedor.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px 10px;">No hay expedientes en esta pestaña.</p>';
+        actualizarContadoresTabs();
+        return;
+    }
+
+    const agrupados = expedientesVista.reduce((acc, exp) => {
+        const ajustador = exp.AjustadorNombre || 'Sin asignar';
+        if (!acc[ajustador]) acc[ajustador] = [];
+        acc[ajustador].push(exp);
+        return acc;
+    }, {});
+
+    for (const [ajustador, lista] of Object.entries(agrupados)) {
+        contenedor.innerHTML += construirGrupoAjustador(ajustador, lista);
+    }
+
+    window.refreshIcons?.(contenedor);
+    actualizarContadoresTabs();
+}
+
+function setGrupoAbierto(grupo, abierto) {
+    const cuerpo = grupo.querySelector('.acordeon-cuerpo');
+    if (cuerpo) cuerpo.style.display = abierto ? '' : 'none';
+    grupo.classList.toggle('abierto', abierto);
+    const boton = grupo.querySelector('.acordeon-cabecera');
+    if (boton) boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+}
+
+function alternarGrupoAjustador(boton) {
+    const grupo = boton.closest('.grupo-ajustador');
+    if (!grupo) return;
+    const cuerpo = grupo.querySelector('.acordeon-cuerpo');
+    const abierto = cuerpo && cuerpo.style.display !== 'none';
+    setGrupoAbierto(grupo, !abierto);
 }
 
 let folioVisualResumen = null;
@@ -276,6 +379,11 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
             const aseguradoDetalle = info.nombre_asegurado || info.NombreAsegurado || 'N/A';
             const polizaDetalle = info.poliza || info.Poliza || info.NumeroPoliza || '-';
             const fechaAccidenteFmt = formatearFechaDDMMYYYY(info.fechaOcurrencia || info.FechaOcurrencia);
+
+            // Selector de estados con el orden unificado acordado.
+            const opcionesEstadoAdmin = ORDEN_ESTADOS.map(est =>
+                `<option value="${est}" ${info.estado === est ? 'selected' : ''}>${est}</option>`
+            ).join('');
 
             htmlContenido += `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: var(--panel-bg); padding: 12px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
@@ -319,9 +427,7 @@ async function evaluarExpediente(ajusteId, borradorTexto = '') {
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <label style="font-size: 0.85em; font-weight: bold;">Modificar Estado:</label>
                         <select id="selectEstadoAdmin" style="padding: 8px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); flex: 1;" ${(esConcluido || info.turno === 'Ajustador') ? 'disabled' : ''}>
-                            <option value="En Análisis" ${info.estado === 'En Análisis' ? 'selected' : ''}>En Análisis</option>
-                            <option value="En Ajuste" ${info.estado === 'En Ajuste' ? 'selected' : ''}>En Ajuste</option>
-                            <option value="Concluido" ${info.estado === 'Concluido' ? 'selected' : ''}>Concluido</option>
+                            ${opcionesEstadoAdmin}
                         </select>
                         <button onclick="guardarEstadoAdmin(${ajusteId})" style="background: ${(esConcluido || info.turno === 'Ajustador') ? '#95a5a6' : '#2ecc71'}; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: ${(esConcluido || info.turno === 'Ajustador') ? 'not-allowed' : 'pointer'}; font-weight: bold;" ${(esConcluido || info.turno === 'Ajustador') ? 'disabled' : ''}>
                             Guardar
@@ -555,38 +661,47 @@ function normalizarTexto(texto) {
 }
 
 function filtrarTablaAdmin() {
-    const textoBuscador = normalizarTexto(document.getElementById("buscadorAdmin").value);
-    const estadoSeleccionado = document.getElementById("filtroEstado").value.toLowerCase();
-    const contenedor = document.getElementById("contenedorTablasSiniestros");
+    const buscadorEl = document.getElementById('buscadorAdmin');
+    const textoBuscador = normalizarTexto(buscadorEl ? buscadorEl.value : '');
+    const estadoSeleccionado = (document.getElementById('filtroEstado').value || '').toLowerCase();
+    const contenedor = document.getElementById('contenedorTablasSiniestros');
     if (!contenedor) return;
 
-    const tablas = contenedor.getElementsByTagName("table");
-    const titulos = contenedor.getElementsByTagName("h4");
+    const hayTexto = textoBuscador !== '';
+    const hayFiltroEstado = estadoSeleccionado !== '';
+    const filtroActivo = hayTexto || hayFiltroEstado || filtroPendientesActivo;
 
-    for (let t = 0; t < tablas.length; t++) {
-        const filas = tablas[t].getElementsByTagName("tr");
+    const grupos = contenedor.querySelectorAll('.grupo-ajustador');
+
+    for (const grupo of grupos) {
+        const nombreAjustador = normalizarTexto(grupo.getAttribute('data-ajustador') || '');
+        const filas = grupo.querySelectorAll('tbody tr');
         let filasVisibles = 0;
 
-        // El nombre del ajustador vive en el encabezado (h4) de cada grupo, no en las filas.
-        const textoAjustador = titulos[t] ? normalizarTexto(titulos[t].textContent || titulos[t].innerText) : '';
-
-        for (let i = 1; i < filas.length; i++) {
-            const fila = filas[i];
+        for (const fila of filas) {
             const textoFila = normalizarTexto(fila.textContent || fila.innerText);
-            const textoCompleto = `${textoAjustador} ${textoFila}`;
+            const textoCompleto = `${nombreAjustador} ${textoFila}`;
             const textoEstado = (fila.getAttribute('data-estado') || '').toLowerCase();
             const esPendiente = fila.getAttribute('data-pendiente') === '1';
 
-            const coincideTexto = textoCompleto.indexOf(textoBuscador) > -1;
-            const coincideEstado = estadoSeleccionado === "" || textoEstado.indexOf(estadoSeleccionado) > -1;
+            const coincideTexto = !hayTexto || textoCompleto.indexOf(textoBuscador) > -1;
+            const coincideEstado = !hayFiltroEstado || textoEstado.indexOf(estadoSeleccionado) > -1;
             const coincidePendiente = !filtroPendientesActivo || esPendiente;
 
             if (coincideTexto && coincideEstado && coincidePendiente) {
-                fila.style.display = ""; filasVisibles++;
-            } else { fila.style.display = "none"; }
+                fila.style.display = '';
+                filasVisibles++;
+            } else {
+                fila.style.display = 'none';
+            }
         }
-        tablas[t].style.display = filasVisibles === 0 ? "none" : "";
-        if(titulos[t]) titulos[t].style.display = filasVisibles === 0 ? "none" : "";
+
+        // Ocultar los grupos que no tienen ninguna fila coincidente.
+        grupo.style.display = filasVisibles === 0 ? 'none' : '';
+
+        // Con un filtro activo, auto-expande solo los grupos con coincidencias para que el
+        // resultado quede visible al instante; sin filtro, deja todo colapsado (acordeón por defecto).
+        setGrupoAbierto(grupo, filtroActivo ? filasVisibles > 0 : false);
     }
 }
 
