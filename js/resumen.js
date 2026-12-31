@@ -150,6 +150,14 @@ function tieneCorreccionPendiente(exp) {
     return (!!(exp.PendienteRevision || exp.pendienteRevision)) && (exp.Estado !== 'Concluido');
 }
 
+// Misma condición de filtrado para la pestaña/contador "Pendientes / Activos"
+// y el botón superior "Pendientes": expedientes en análisis o pendientes
+// (excluye Nuevos "En Ajuste", "En Revisión" y "Concluido").
+function esExpedientePendienteActivo(exp) {
+    const estado = (exp && exp.Estado) || '';
+    return estado !== 'Concluido' && estado !== 'En Revisión' && estado !== 'En Ajuste';
+}
+
 let expedientesCargados = [];
 let vistaBandejaActual = 'nuevos';
 
@@ -157,9 +165,7 @@ function expedientesSegunVista(vista) {
     if (vista === 'nuevos') return expedientesCargados.filter(e => e.Estado === 'En Ajuste');
     if (vista === 'concluidos') return expedientesCargados.filter(e => e.Estado === 'Concluido');
     if (vista === 'revision') return expedientesCargados.filter(e => e.Estado === 'En Revisión');
-    // Vista por defecto (Pendientes / Activos): lo que ya está en análisis o pendiente,
-    // es decir, todo lo que NO sea nuevo (En Ajuste), escalado (En Revisión) ni concluido.
-    return expedientesCargados.filter(e => e.Estado !== 'Concluido' && e.Estado !== 'En Revisión' && e.Estado !== 'En Ajuste');
+    return expedientesCargados.filter(esExpedientePendienteActivo);
 }
 
 async function cargarTablaAdmin() {
@@ -180,12 +186,26 @@ async function cargarTablaAdmin() {
             });
 
             renderizarBandeja();
+            filtrarTablaAdmin();
         }
     } catch (error) { console.error("Error al cargar tabla:", error); }
 }
 
+function actualizarEstiloBotonPendientes() {
+    const btn = document.getElementById('filtroPendientes');
+    if (!btn) return;
+    btn.style.background = filtroPendientesActivo ? '#f39c12' : 'var(--panel-bg)';
+    btn.style.color = filtroPendientesActivo ? '#fff' : 'var(--text-color)';
+    btn.style.borderColor = filtroPendientesActivo ? '#f39c12' : 'var(--border-color)';
+    btn.setAttribute('aria-pressed', filtroPendientesActivo ? 'true' : 'false');
+}
+
 function cambiarVistaBandeja(vista) {
     vistaBandejaActual = vista;
+    if (vista !== 'activos' && filtroPendientesActivo) {
+        filtroPendientesActivo = false;
+        actualizarEstiloBotonPendientes();
+    }
     document.querySelectorAll('#tabsBandeja .tab-bandeja').forEach(btn => {
         const activo = btn.getAttribute('data-vista') === vista;
         btn.classList.toggle('active', activo);
@@ -810,11 +830,10 @@ let filtroPendientesActivo = false;
 
 function toggleFiltroPendientes() {
     filtroPendientesActivo = !filtroPendientesActivo;
-    const btn = document.getElementById('filtroPendientes');
-    if (btn) {
-        btn.style.background = filtroPendientesActivo ? '#f39c12' : 'var(--panel-bg)';
-        btn.style.color = filtroPendientesActivo ? '#fff' : 'var(--text-color)';
-        btn.style.borderColor = filtroPendientesActivo ? '#f39c12' : 'var(--border-color)';
+    actualizarEstiloBotonPendientes();
+    if (filtroPendientesActivo && vistaBandejaActual !== 'activos') {
+        cambiarVistaBandeja('activos');
+        return;
     }
     filtrarTablaAdmin();
 }
@@ -846,12 +865,13 @@ function filtrarTablaAdmin() {
         for (const fila of filas) {
             const textoFila = normalizarTexto(fila.textContent || fila.innerText);
             const textoCompleto = `${nombreAjustador} ${textoFila}`;
-            const textoEstado = (fila.getAttribute('data-estado') || '').toLowerCase();
-            const esPendiente = fila.getAttribute('data-pendiente') === '1';
+            const estadoFila = fila.getAttribute('data-estado') || '';
+            const textoEstado = estadoFila.toLowerCase();
+            const esPendienteActivo = esExpedientePendienteActivo({ Estado: estadoFila });
 
             const coincideTexto = !hayTexto || textoCompleto.indexOf(textoBuscador) > -1;
             const coincideEstado = !hayFiltroEstado || textoEstado.indexOf(estadoSeleccionado) > -1;
-            const coincidePendiente = !filtroPendientesActivo || esPendiente;
+            const coincidePendiente = !filtroPendientesActivo || esPendienteActivo;
 
             if (coincideTexto && coincideEstado && coincidePendiente) {
                 fila.style.display = '';
@@ -874,10 +894,12 @@ function filtrarTablaAdmin() {
     if (tarjetasNuevos.length > 0) {
         for (const tarjeta of tarjetasNuevos) {
             const textoCard = normalizarTexto(tarjeta.textContent || tarjeta.innerText);
-            const textoEstado = (tarjeta.getAttribute('data-estado') || '').toLowerCase();
+            const estadoCard = tarjeta.getAttribute('data-estado') || '';
+            const textoEstado = estadoCard.toLowerCase();
             const coincideTexto = !hayTexto || textoCard.indexOf(textoBuscador) > -1;
             const coincideEstado = !hayFiltroEstado || textoEstado.indexOf(estadoSeleccionado) > -1;
-            tarjeta.style.display = (coincideTexto && coincideEstado) ? '' : 'none';
+            const coincidePendiente = !filtroPendientesActivo || esExpedientePendienteActivo({ Estado: estadoCard });
+            tarjeta.style.display = (coincideTexto && coincideEstado && coincidePendiente) ? '' : 'none';
         }
         contenedor.querySelectorAll('.nuevos-grupo').forEach(grupoNuevos => {
             const hayVisibles = Array.from(grupoNuevos.querySelectorAll('.nuevo-card')).some(c => c.style.display !== 'none');
