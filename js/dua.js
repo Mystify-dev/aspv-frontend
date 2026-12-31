@@ -4,7 +4,7 @@
     const embeddedMode = new URLSearchParams(location.search).get('embed') === '1';
     if (embeddedMode) document.body.classList.add('dua-embedded');
     const API = 'https://api.aspv.com.mx/api';
-    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231f';
+    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231h';
     const USER_ID = localStorage.getItem('aspv_id') || '';
     const USER_NAME = localStorage.getItem('aspv_nombre') || '';
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -1131,60 +1131,21 @@
         if (!Number.isFinite(num)) return 0;
         return Math.max(0, Math.min(100, num));
     };
-    function badge(kind, text) { return `<span class="badge badge-${kind}">${esc(text)}</span>`; }
-    function dv(label, value, mono = false) {
-        const filled = hasVal(value);
-        const cls = `dv ${filled ? 'dv-f' : 'dv-e'}${mono ? ' dv-m' : ''}`;
-        const text = filled ? esc(String(value).trim()) : '';
-        return `<div class="${cls}"><span class="dv-k">${esc(label)}</span><span class="dv-v">${text}</span></div>`;
+    function pdfBaseName() {
+        const vehA = state.data?.vehicles?.[0] || {};
+        const raw = String(vehA.numeroSiniestro || state.folio || state.id || 'SINIESTRO').trim();
+        const clean = raw
+            .replace(/[\\/:*?"<>|]+/g, '-')
+            .replace(/[\u0000-\u001F]+/g, '')
+            .replace(/\s+/g, ' ')
+            .replace(/[. ]+$/, '')
+            .trim() || 'SINIESTRO';
+        return `ASPV DUA N.${clean}`;
     }
-    function vehicleFields(vehicle) {
-        const v = vehicle || {};
-        return [
-            ['Aseguradora', v.compania],
-            ['Póliza', v.numeroPoliza, true],
-            ['N.º Siniestro', v.numeroSiniestro, true],
-            ['Reporte', v.numeroReporte],
-            ['Vigencia', `${v.vigenciaDe || ''}${v.vigenciaDe && v.vigenciaA ? ' → ' : ''}${v.vigenciaA || ''}`],
-            ['Asegurado', v.asegurado],
-            ['Conductor', `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim()],
-            ['Tel. conductor', v.conductorTelefono, true],
-            ['Licencia', `${v.licenciaNumero || ''}${v.licenciaEntidad ? ' · ' + v.licenciaEntidad : ''}${v.licenciaTipo ? ' · ' + v.licenciaTipo : ''}`],
-            ['Marca / Tipo', `${v.vehiculoMarca || ''} ${v.vehiculoTipo || ''}`.trim()],
-            ['Modelo / Color', `${v.vehiculoModelo || ''} ${v.vehiculoColor || ''}`.trim()],
-            ['Placas', v.vehiculoPlacas, true],
-            ['Uso', v.usoVehiculo],
-            ['Serie / VIN', v.vehiculoVin, true]
-        ];
+    function pdfFilename() {
+        return `${pdfBaseName()}.pdf`;
     }
-    function vehicleEmpty(vehicle) { return vehicleFields(vehicle).every(([, value]) => !hasVal(value)); }
-    function vehicleCard(label, vehicle, highlight = false) {
-        const body = vehicleEmpty(vehicle)
-            ? `<div class="empty-note">Sin datos registrados</div>`
-            : vehicleFields(vehicle).map(([k, val, mono]) => dv(k, val, mono)).join('');
-        return `<div class="vcard${highlight ? ' vcard-hl' : ''}"><div class="vcard-h">${esc(label)}</div><div class="vcard-b">${body}</div></div>`;
-    }
-    function pdfPuntoChoque() {
-        const data = state.data;
-        const p = data.puntoChoquePos || { x: 50, y: 50 };
-        const danos = (data.danosChoque || [])
-            .map(d => `<span class="chq-dano" style="left:${pct(d.x)}%;top:${pct(d.y)}%">✕</span>`).join('');
-        return `<div class="chq-frame">
-            <div class="chq-cars">
-                <img src="assets/img/silueta-carro.png" class="chq-car chq-a" alt="Vehículo A">
-                <img src="assets/img/silueta-carro.png" class="chq-car chq-b" alt="Vehículo B">
-            </div>
-            <span class="chq-x" style="left:${pct(p.x)}%;top:${pct(p.y)}%">✕</span>
-            ${danos}
-            <div class="chq-legend"><span class="chq-dot chq-dot-x"></span>Punto de impacto &nbsp; <span class="chq-dot chq-dot-d"></span>Daño preexistente</div>
-        </div>`;
-    }
-    function pdfCroquis() {
-        const captura = state.data.croquisCaptura;
-        return captura
-            ? `<div class="crq-box crq-has"><img src="${captura}" alt="Croquis"></div>`
-            : `<div class="crq-box crq-none">${badge('warn', 'Sin croquis')}</div>`;
-    }
+
     function makePdfHtml() {
         const data = state.data;
         const rep = data.report || {};
@@ -1202,10 +1163,6 @@
             if (cells.length === 1) return `<tr><td colspan="2" class="eftd">${cells[0]}</td></tr>`;
             return `<tr>${cells.slice(0, 2).map(cell => `<td class="eftd">${cell}</td>`).join('')}</tr>`;
         }).join('')}</tbody></table>`;
-        const sigCell = (key, label) => {
-            const has = signatureHasData(data.signatures[key]);
-            return `<div class="esig"><div class="esig-img">${has ? `<img src="${signatureSvg(data.signatures[key])}" alt="${esc(label)}" style="width:100%;height:100%;object-fit:contain;display:block">` : ''}</div><div class="esig-l">${esc(label)}</div></div>`;
-        };
 
         const vehA = data.vehicles[0] || {};
         const vehB = data.vehicles[1] || {};
@@ -1416,7 +1373,7 @@
             .map(([w, cell]) => `<td class="estd" style="width:${((parseFloat(w) / totalWeight) * 100).toFixed(2)}%">${cell}</td>`)
             .join('');
 
-        return `<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body>
+        return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(pdfBaseName())}</title></head><body class="dua-pdf-doc">
         <section class="pdf-page">
             <div class="eband">
                 <table class="eband-t"><tr>
@@ -1499,6 +1456,7 @@
             await document.fonts?.ready;
             const pages = $$('.pdf-page', root);
             const pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter', compress: true });
+            pdf.setProperties({ title: pdfBaseName() });
             for (let index = 0; index < pages.length; index++) {
                 const canvas = await window.html2canvas(pages[index], { scale: 1.5, backgroundColor: '#ffffff', useCORS: true });
                 if (index > 0) pdf.addPage('letter', 'portrait');
@@ -1508,9 +1466,6 @@
         } finally {
             root.remove();
         }
-    }
-    function pdfFilename() {
-        return `DUA_${state.folio || state.id}.pdf`.replace(/[^a-zA-Z0-9._-]/g, '_');
     }
     async function buildPdf(action) {
         const button = action === 'attach' ? $('#dua-attach-pdf') : $('#dua-download-pdf');
@@ -1553,12 +1508,18 @@
     function printPdf() {
         const printWindow = window.open('', '_blank');
         if (!printWindow) { toast('Permite las ventanas emergentes para imprimir la DUA.', 'error'); return; }
+        const title = pdfBaseName();
         const cssHref = new URL(DUA_PDF_CSS, window.location.href).href;
         const html = makePdfHtml().replace('</head>', `<link rel="stylesheet" href="${cssHref}"></head>`);
         printWindow.document.open();
         printWindow.document.write(html);
         printWindow.document.close();
-        printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
+        printWindow.document.title = title;
+        printWindow.onload = () => {
+            printWindow.document.title = title;
+            printWindow.focus();
+            printWindow.print();
+        };
     }
 
     if (window.duaCanWork) {
