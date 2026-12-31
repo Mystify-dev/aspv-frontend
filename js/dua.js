@@ -4,7 +4,7 @@
     const embeddedMode = new URLSearchParams(location.search).get('embed') === '1';
     if (embeddedMode) document.body.classList.add('dua-embedded');
     const API = 'https://api.aspv.com.mx/api';
-    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231e';
+    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231f';
     const USER_ID = localStorage.getItem('aspv_id') || '';
     const USER_NAME = localStorage.getItem('aspv_nombre') || '';
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -1338,20 +1338,20 @@
             return `<div class="ecard e-vcard"><div class="ebar">VEHÍCULO ${esc(letter)}</div><div class="ebody">${datesBox}${locBox}${policyRows}${coberturaGrid}<div class="sub-h">Asegurado</div>${asegurado}<div class="sub-h">Conductor</div>${conductor}<div class="sub-h">Vehículo</div>${vehiculo}</div></div>`;
         };
 
-        const chkBox = on => `<span class="ec-box${on ? ' ec-box-on' : ''}">${on ? '✓' : ''}</span>`;
+        const chkBox = on => `<span class="ec-box${on ? ' ec-box-on' : ''}">✓</span>`;
         const circRows = officialCirc.map((item, index) => {
             const a = circA.includes(item);
             const b = circB.includes(item);
             const num = index + 1;
             return `<tr class="${a || b ? 'ecr-on' : ''}">
-                <td class="ec-side${a ? ' eca-on' : ''}">${chkBox(a)}<span class="ec-num mono">${num}</span></td>
+                <td class="ec-side${a ? ' eca-on' : ''}"><span class="ec-pair">${chkBox(a)}<span class="ec-num mono">${num}</span></span></td>
                 <td class="ect">${esc(item)}</td>
-                <td class="ec-side ec-side-r${b ? ' ecb-on' : ''}"><span class="ec-num mono">${num}</span>${chkBox(b)}</td>
+                <td class="ec-side ec-side-r${b ? ' ecb-on' : ''}"><span class="ec-pair ec-pair-r"><span class="ec-num mono">${num}</span>${chkBox(b)}</span></td>
             </tr>`;
         }).join('');
         const riesgoOtroA = /^otro\b/i.test(String(vehA.causa || '').trim());
         const riesgoOtroB = /^otro\b/i.test(String(vehB.causa || '').trim());
-        const circunstanciasCard = `<div class="ecard e-vcard"><div class="ebar">CIRCUNSTANCIAS (1–19)</div><div class="ebody"><table class="ecc"><colgroup><col style="width:42px"><col><col style="width:42px"></colgroup><thead><tr><th class="ec-side">A</th><th class="ect">ACCIÓN</th><th class="ec-side ec-side-r">B</th></tr></thead><tbody>${circRows}</tbody></table><div class="enote"><b>NOTA:</b> La firma de los conductores es obligatoria</div><div class="eriesgo-wrap"><table class="eriesgo-t"><tr><td class="er-side"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroA)}</td><td class="er-mid">Tipo de riesgo</td><td class="er-side er-side-r"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroB)}</td></tr></table></div></div></div>`;
+        const circunstanciasCard = `<div class="ecard e-vcard"><div class="ebar">CIRCUNSTANCIAS (1–19)</div><div class="ebody"><table class="ecc"><colgroup><col style="width:40px"><col><col style="width:40px"></colgroup><thead><tr><th class="ec-side">A</th><th class="ect">ACCIÓN</th><th class="ec-side ec-side-r">B</th></tr></thead><tbody>${circRows}</tbody></table><div class="enote"><b>NOTA:</b> La firma de los conductores es obligatoria</div><div class="eriesgo-wrap"><table class="eriesgo-t"><tr><td class="er-side"><span class="ec-pair"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroA)}</span></td><td class="er-mid">Tipo de riesgo</td><td class="er-side er-side-r"><span class="ec-pair ec-pair-r"><span class="er-lbl">Otro</span>${chkBox(riesgoOtroB)}</span></td></tr></table></div></div></div>`;
 
         const p1AllExtras = (data.vehicles || []).slice(2);
         const extraHtml = p1AllExtras.length ? `<div class="eextra"><div class="eextra-h">Vehículos adicionales</div><table class="eextra-t"><tbody>${p1AllExtras.map((v, idx) => {
@@ -1372,14 +1372,49 @@
         const choqueCard = letter => `<div class="ecard"><div class="ebar">PUNTO DE CHOQUE · VEHÍCULO ${esc(letter)}</div><div class="ebody ecenter">${silueta(letter)}<div class="edano"><span class="edano-k">Daños apreciables</span><span class="edano-v">${danosA}</span></div><div class="edano"><span class="edano-k">Daños preexistentes</span><span class="edano-v">${danosPre}</span></div></div></div>`;
         const croquisCard = `<div class="ecard"><div class="ebar">CROQUIS DE CRUCERO</div><div class="ebody ecenter"><div class="ecroquis">${data.croquisCaptura ? `<img src="${data.croquisCaptura}" alt="Croquis" style="width:100%;height:100%;object-fit:contain;display:block">` : `<span class="tag tag-warn" style="margin-top:42px">Sin croquis</span>`}</div><div class="etags">${tag('blue', `Responsable: ${data.responsible || '—'}`)}${tag('soft', `Orden: ${data.orderType || '—'}`)}</div><div class="edano"><span class="edano-k">Punto de choque</span><span class="edano-v">${safeText(data.puntoChoque)}</span></div></div></div>`;
 
+        const narracionCard = (letter, text, arribo, termino, sigKey) => {
+            const hasSig = signatureHasData(data.signatures[sigKey]);
+            const txHtml = hasVal(text) ? esc(String(text).trim()) : '&nbsp;';
+            return `<div class="enar">
+                <div class="enar-h">Breve narración del accidente (Vehículo ${esc(letter)})</div>
+                <div class="enar-tx">${txHtml}</div>
+                <div class="enar-foot">
+                    <table class="enar-ft"><tr>
+                        <td class="enar-times"><b>Arribo:</b> <span class="mono">${safeText(arribo)}</span> &nbsp;·&nbsp; <b>Término:</b> <span class="mono">${safeText(termino)}</span></td>
+                        <td class="enar-sig">
+                            <div class="enar-sig-line">${hasSig ? `<img src="${signatureSvg(data.signatures[sigKey])}" alt="Firma conductor ${esc(letter)}">` : ''}</div>
+                            <div class="enar-sig-lbl">Firma conductor ${esc(letter)}</div>
+                        </td>
+                    </tr></table>
+                </div>
+            </div>`;
+        };
+        const narrA = firstValue(data, 'narracionA', 'narracion') || firstValue(vehA, 'narracion');
+        const narrB = firstValue(data, 'narracionB') || firstValue(vehB, 'narracion');
+        const arriboB = firstValue(data, 'horaArriboB', 'horaArribo');
+        const terminoB = firstValue(data, 'horaTerminoB', 'horaTermino');
+
+        const footSig = (key, label) => {
+            const has = signatureHasData(data.signatures[key]);
+            return `<div class="ef ef-fsig"><span class="ef-k">${esc(label)}</span><span class="ef-v ef-fsig-v">${has ? `<img src="${signatureSvg(data.signatures[key])}" alt="${esc(label)}">` : '&nbsp;'}</span></div>`;
+        };
         const hasAdj2 = hasVal(data.adjuster2Name) || hasVal(data.adjuster2Key);
+        const hasSigResp = signatureHasData(data.signatures.responsable) || hasVal(data.responsible);
+        const hasSigAdj = signatureHasData(data.signatures.ajustador) || hasVal(data.adjusterName || USER_NAME);
+        const hasSigAdj2 = signatureHasData(data.signatures.ajustador2);
         const footCols = [
-            fld('Ajustador', data.adjusterName || USER_NAME),
-            fld('Clave', data.adjusterKey, true),
-            ...(hasAdj2 ? [fld('Ajustador 2', [data.adjuster2Name, data.adjuster2Key].filter(hasVal).join(' · '))] : []),
-            fld('Dictamen', data.pendingOpinion ? 'En espera' : 'Emitido')
+            ['22%', fld('Ajustador', data.adjusterName || USER_NAME)],
+            ['12%', fld('Clave', data.adjusterKey, true)],
+            ...(hasAdj2 ? [['16%', fld('Ajustador 2', [data.adjuster2Name, data.adjuster2Key].filter(hasVal).join(' · '))]] : []),
+            ['14%', fld('Dictamen', data.pendingOpinion ? 'En espera' : 'Emitido')],
+            ...(hasSigResp ? [['26%', footSig('responsable', 'Firma resp.')]] : []),
+            ...(hasSigAdj ? [['26%', footSig('ajustador', 'Firma ajust.')]] : []),
+            ...(hasSigAdj2 ? [['20%', footSig('ajustador2', 'Firma ajust. 2')]] : [])
         ];
-        const footCells = footCols.map(cell => `<td class="estd">${cell}</td>`).join('');
+        const totalWeight = footCols.reduce((sum, [w]) => sum + parseFloat(w), 0);
+        const footCells = footCols
+            .map(([w, cell]) => `<td class="estd" style="width:${((parseFloat(w) / totalWeight) * 100).toFixed(2)}%">${cell}</td>`)
+            .join('');
 
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body>
         <section class="pdf-page">
@@ -1391,7 +1426,7 @@
                     </td>
                     <td class="eband-r">
                         <div class="eband-tags">${tag('white', `Responsable: ${data.responsible || '—'}`)}${tag('white', `Tipo de orden: ${data.orderType || '—'}`)}</div>
-                        <div class="efolio"><span class="efolio-k">Folio</span><span class="efolio-v mono">${safeText(state.folio)}</span><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro)}</span></div>
+                        <div class="efolio"><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro || state.folio)}</span></div>
                     </td>
                 </tr></table>
             </div>
@@ -1402,27 +1437,9 @@
             </tr></table>
             ${extraHtml}
             <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
-            <div class="esec">Breve narración del accidente</div>
             <table class="enart"><tr>
-                <td class="enartd" style="width:62%">
-                    <div class="enar">
-                        <div class="enar-h">Narración del accidente</div>
-                        <div class="enar-tx">${safeText(data.narracion)}</div>
-                        <div class="etimes"><span><b>Arribo:</b> ${safeText(data.horaArribo)}</span><span><b>Término:</b> ${safeText(data.horaTermino)}</span></div>
-                    </div>
-                </td>
-                <td class="enartd" style="width:38%">
-                    <div class="enar">
-                        <div class="enar-h">Firmas de conformidad</div>
-                        <table class="esign-t"><tr>
-                            <td class="esign-td">${sigCell('conductorA', 'Conductor A')}</td>
-                            <td class="esign-td">${sigCell('conductorB', 'Conductor B')}</td>
-                        </tr><tr>
-                            <td class="esign-td">${sigCell('responsable', 'Responsable')}</td>
-                            <td class="esign-td">${sigCell('ajustador', 'Ajustador')}</td>
-                        </tr></table>
-                    </div>
-                </td>
+                <td class="enartd">${narracionCard('A', narrA, data.horaArribo, data.horaTermino, 'conductorA')}</td>
+                <td class="enartd">${narracionCard('B', narrB, arriboB, terminoB, 'conductorB')}</td>
             </tr></table>
             <table class="elayout"><tr>
                 <td class="ecol">${choqueCard('A')}</td>

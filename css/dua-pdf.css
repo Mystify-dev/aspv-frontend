@@ -52,6 +52,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .efolio { display: inline-block; background: #fff; color: #00355F; border-radius: 6px; padding: 4px 8px; text-align: left; }
 .efolio-k { font-size: 5.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #5B6470; margin-right: 4px; }
 .efolio-v { font-size: 8.5px; font-weight: 800; margin-right: 10px; }
+.efolio-v:last-child { margin-right: 0; }
 .efolio-mini { font-size: 7px; opacity: .9; margin-top: 2px; }
 
 /* Layout de columnas (hoja 1: 31% | 38% | 31%) */
@@ -238,7 +239,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ecc th {
     background: transparent;
     color: #00355F;
-    font-size: 7px;
+    font-size: 7.2px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -248,30 +249,49 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     vertical-align: middle;
 }
 .ecc td {
-    padding: 4.5px 4px;
+    padding: 5px 4px;
     border-bottom: 1px solid #ECEFF3;
-    font-size: 7.7px;
+    font-size: 8.1px;
     line-height: 1.15;
     vertical-align: middle;
     color: #16202B;
 }
 .ecc td.ect { text-align: center; font-weight: 500; }
 .ecr-on td.ect { font-weight: 700; color: #001C37; }
-.ec-side { text-align: left; white-space: nowrap; vertical-align: middle; line-height: 1; }
-.ec-side-r { text-align: right; }
-.ecc th.ec-side { text-align: left; padding-left: 5px; }
-.ecc th.ec-side-r { text-align: right; padding-right: 5px; }
+.ecc td.ec-side {
+    padding: 5px 0 5px 2px;
+    text-align: left;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.ecc td.ec-side-r {
+    padding: 5px 2px 5px 0;
+    text-align: right;
+}
+.ecc th.ec-side { text-align: left; padding-left: 3px; }
+.ecc th.ec-side-r { text-align: right; padding-right: 3px; }
+.ec-pair {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    white-space: nowrap;
+}
+.ec-pair-r {
+    justify-content: flex-end;
+}
 .ec-box {
-    display: inline-block;
-    width: 9.5px;
-    height: 9.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
     border: 1.2px solid #8C95A2;
     border-radius: 2px;
     background: #FFFFFF;
     vertical-align: middle;
-    text-align: center;
-    line-height: 8px;
-    font-size: 7px;
+    line-height: 1;
+    font-size: 7.2px;
     font-weight: 900;
     color: transparent;
 }
@@ -282,14 +302,19 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .ec-num {
     display: inline-block;
-    min-width: 11px;
-    text-align: center;
-    font-size: 7.5px;
+    min-width: 12px;
+    font-size: 7.8px;
     font-weight: 700;
     color: #42474F;
     vertical-align: middle;
     line-height: 1;
-    margin: 0 2px;
+    text-align: left;
+    margin-left: 3px;
+}
+.ec-pair-r .ec-num {
+    text-align: right;
+    margin-left: 0;
+    margin-right: 3px;
 }
 .eca-on { background: #EAF1FF; }
 .eca-on .ec-num { color: #00355F; font-weight: 800; }
@@ -297,8 +322,8 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ecb-on .ec-box-on { background: #78350F; border-color: #78350F; }
 .ecb-on .ec-num { color: #78350F; font-weight: 800; }
 .enote {
-    margin-top: 6px;
-    padding: 4px 6px;
+    margin-top: 5px;
+    padding: 3.5px 6px;
     border: none;
     border-radius: 4px;
     font-size: 6.5px;
@@ -311,7 +336,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     margin-top: 4px;
     background: #F3F4F5;
     border-radius: 4px;
-    padding: 4.5px 6px;
+    padding: 4px 4px;
 }
 .eriesgo-t {
     width: 100%;
@@ -332,14 +357,15 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .er-lbl {
     display: inline-block;
     vertical-align: middle;
-    font-size: 7px;
+    font-size: 7.2px;
     font-weight: 600;
     color: #42474F;
     margin-right: 3px;
+    line-height: 1;
 }
 .er-mid {
     text-align: center;
-    font-size: 7.2px;
+    font-size: 7.4px;
     font-weight: 700;
     color: #001C37;
 }
@@ -352,23 +378,25 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .eextra-l { width: 74px; background: #EAF1FF; color: #00355F; font-weight: 800; }
 .eextra-c { width: 21%; }
 
-/* Declaración + narración + firmas */
+/* Declaración + narración A/B + firmas */
 .eprotesta { font-size: 6.3px; line-height: 1.3; color: #3F4750; border: 1px solid #C2C7D1; background: #F3F4F5; border-radius: 6px; padding: 4px 7px; margin-bottom: 8px; text-align: justify; }
 .esec { background: #0F4C81; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 6.8px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
 .enart { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 8px; }
-.enartd { vertical-align: top; padding: 0 4px; }
+.enartd { width: 50%; vertical-align: top; padding: 0 4px; }
 .enartd:first-child { padding-left: 0; }
 .enartd:last-child { padding-right: 0; }
-.enar { border: 1px solid #C2C7D1; border-radius: 8px; overflow: hidden; background: #fff; min-height: 84px; }
-.enar-h { background: #EAF1FF; color: #00355F; border-bottom: 1px solid #C2C7D1; padding: 3px 7px; font-size: 6.2px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-.enar-tx { padding: 5px 7px; font-size: 7px; min-height: 38px; line-height: 1.3; }
-.etimes { border-top: 1px solid #C2C7D1; background: #F3F4F5; padding: 3px 7px; font-size: 6.4px; }
-.etimes span { margin-right: 12px; }
-.esign-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.esign-td { padding: 3px 4px; vertical-align: bottom; }
-.esig { text-align: center; }
-.esig-img { height: 40px; border-bottom: 1px solid #5B6470; background: #fff; }
-.esig-l { font-size: 5.8px; font-weight: 700; color: #5B6470; text-transform: uppercase; margin-top: 2px; }
+.enar { border: 1px solid #C2C7D1; border-radius: 8px; overflow: hidden; background: #fff; }
+.enar-h { background: #EAF1FF; color: #00355F; border-bottom: 1px solid #C2C7D1; padding: 3.5px 8px; font-size: 6.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.enar-tx { padding: 5px 8px; font-size: 7.2px; min-height: 36px; line-height: 1.3; color: #16202B; word-break: break-word; }
+.enar-foot { border-top: 1px solid #E5E7EB; background: #F3F4F5; padding: 3px 8px 4px; }
+.enar-ft { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.enar-ft td { padding: 0; vertical-align: bottom; }
+.enar-times { width: 55%; font-size: 6.3px; color: #42474F; white-space: nowrap; padding-bottom: 1px; }
+.enar-times b { color: #001C37; }
+.enar-sig { width: 45%; text-align: center; padding-left: 8px; }
+.enar-sig-line { height: 24px; border-bottom: 1px solid #5B6470; background: transparent; }
+.enar-sig-line img { width: 100%; height: 23px; object-fit: contain; display: block; }
+.enar-sig-lbl { font-size: 5.8px; font-weight: 700; color: #42474F; text-transform: uppercase; letter-spacing: .03em; margin-top: 2px; }
 
 /* Punto de choque + croquis */
 .esil { position: relative; width: 68px; height: 91px; margin: 0 auto 4px; }
@@ -391,9 +419,12 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* Pie hoja 1 + franja de estado hoja 2 */
 .efoot, .estrip { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.efoot .estd, .estrip .estd { padding: 0 2px; vertical-align: top; }
+.efoot .estd, .estrip .estd { padding: 0 2px; vertical-align: middle; }
 .efoot .estd:first-child, .estrip .estd:first-child { padding-left: 0; }
 .efoot .estd:last-child, .estrip .estd:last-child { padding-right: 0; }
+.ef-fsig .ef-k { width: 44%; }
+.ef-fsig-v { background: #fff; height: 16px; padding: 1px 4px; text-align: center; }
+.ef-fsig-v img { width: 100%; height: 14px; object-fit: contain; display: block; }
 
 /* Registro de estimaciones */
 .eest-head { background: #EAF1FF; border-bottom: 1px solid #C2C7D1; color: #00355F; font-weight: 800; font-size: 7px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 8px; }
