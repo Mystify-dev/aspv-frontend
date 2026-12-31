@@ -1701,7 +1701,7 @@
         const printWindow = window.open('', '_blank');
         if (!printWindow) { toast('Permite las ventanas emergentes para imprimir la DUA.', 'error'); return; }
         printWindow.document.open();
-        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:8mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
+        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:6mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
         printWindow.document.close();
         printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
     }
