@@ -70,6 +70,34 @@
 .dua-field input.dua-invalid, .dua-field select.dua-invalid { border-color: #e74c3c !important; box-shadow: 0 0 0 3px rgba(231, 76, 60, .15); }
 .dua-field-error { color: #e74c3c; font-size: .72rem; font-weight: 700; margin-top: 2px; }
 .dua-add-vehicles { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.dua-vehicle-actions { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+
+/* Diagrama de punto de choque (silueta real) */
+.dua-choque { margin: 4px 0 18px; }
+.dua-choque-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.dua-choque-canvas { position: relative; height: 220px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-color); overflow: hidden; cursor: crosshair; }
+.dua-choque-car { position: absolute; width: 40%; top: 50%; transform: translateY(-50%); opacity: 0.45; pointer-events: none; }
+.dua-choque-car-a { left: 7%; }
+.dua-choque-car-b { right: 7%; transform: translateY(-50%) scaleX(-1); }
+.dua-choque-x { position: absolute; color: #e74c3c; font-weight: 900; font-size: 20px; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+.dua-choque-dano { position: absolute; color: #e67e22; font-weight: 900; font-size: 16px; transform: translate(-50%, -50%); cursor: pointer; z-index: 2; }
+
+/* Croquis interactivo Leaflet */
+.dua-croquis { margin: 4px 0 18px; }
+#dua-croquis-map { position: relative; height: 320px; border: 1px solid var(--border-color); border-radius: 12px; z-index: 0; }
+.dua-croquis-controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.dua-croquis-controls label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-color); font-size: .82rem; font-weight: 700; }
+.dua-croquis-controls input[type="text"] { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); color: var(--text-color); }
+.dua-croquis-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.dua-croquis-preview { display: flex; gap: 10px; align-items: center; }
+.dua-croquis-preview img { max-width: 240px; max-height: 140px; border: 1px solid var(--border-color); border-radius: 8px; background: #fff; }
+.croquis-divicon { background: transparent; border: none; }
+.croquis-tag { transform-origin: center center; white-space: nowrap; font-weight: 800; font-size: 12px; padding: 3px 7px; border-radius: 8px; color: #fff; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.croquis-tag--a { background: #2563eb; }
+.croquis-tag--b { background: #16a34a; }
+.croquis-tag--alto { background: #dc2626; border-radius: 4px; }
+.croquis-tag--texto { background: #111827; }
+.leaflet-container { font-family: inherit; }
 .dua-option-group { display: flex; flex-wrap: wrap; gap: 7px; }
 .dua-option { border: 1px solid var(--border-color); border-radius: 99px; padding: 7px 12px; background: var(--bg-color); color: var(--text-color); cursor: pointer; }
 .dua-option.selected { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }

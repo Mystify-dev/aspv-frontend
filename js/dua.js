@@ -57,6 +57,8 @@
     const TIPOS_LICENCIA = ['Automovilista', 'Chofer', 'Motociclista'];
     const USO_VEHICULO = ['Particular', 'Comercial'];
     const PUNTO_CHOQUE = ['Frontal', 'Posterior', 'Lateral izquierdo', 'Lateral derecho', 'Esquina delantera', 'Esquina trasera', 'Varios', 'Otro'];
+    const CROQUIS_DEFAULT_CENTER = [20.96737, -89.59259];
+    const CROQUIS_LABELS = { vehiculoA: 'Vehículo A', vehiculoB: 'Vehículo B', alto: 'ALTO', texto: 'Etiqueta' };
 
     // Campos por vehículo (A/B y opcionales C/D). Sin "Clase", "Tipo de vehículo" ni campos compartidos.
     const VEHICLE_FIELDS = [
@@ -124,19 +126,24 @@
     const emptyPerson = () => ({ nombre: '', apellidos: '', edad: '', sexo: '', telefono: '', correo: '', paseMedico: '', lesiones: '', requiereNarracion: '' });
     const emptyVehicle = () => Object.fromEntries(VEHICLE_FIELDS.map(item => [item.key, '']));
     const defaults = () => ({
-        vehicles: {
-            A: { ...emptyVehicle(), active: true }, B: { ...emptyVehicle(), active: true },
-            C: { ...emptyVehicle(), active: false }, D: { ...emptyVehicle(), active: false }
-        },
+        vehicles: [emptyVehicle(), emptyVehicle()],
         circumstances: { A: [], B: [] }, responsible: '', orderType: '', pendingOpinion: false,
         narracion: '', horaArribo: '', horaTermino: '', danosApreciables: '', danosPreexistentes: '', puntoChoque: '',
+        puntoChoquePos: { x: 50, y: 50 }, danosChoque: [],
+        croquis: {
+            vehiculoA: { lat: null, lng: null, angle: 0 },
+            vehiculoB: { lat: null, lng: null, angle: 0 },
+            alto: { lat: null, lng: null, angle: 0 },
+            texto: { lat: null, lng: null, angle: 0, texto: '' }
+        },
+        croquisCaptura: null,
         adjusterName: USER_NAME, adjusterKey: USER_ID, adjuster2Name: '', adjuster2Key: '',
         involved: { A: [emptyPerson(), emptyPerson(), emptyPerson()], B: [emptyPerson(), emptyPerson(), emptyPerson()] },
         report: { ...REPORT_DEFAULTS },
         estimates: ESTIMATES.map(item => ({ ...item, aplica: '', importe: '', numero: '' })),
         signatures: { conductorA: [], conductorB: [], responsable: [], ajustador: [], ajustador2: [] }
     });
-    const state = { expedientes: [], allExpedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null, loaded: false, pendingFlush: false };
+    const state = { expedientes: [], allExpedientes: [], id: '', folio: '', step: 0, data: defaults(), saveTimer: null, signatureIndex: null, signatureModalStrokes: {}, signatureCanvas: null, loaded: false, pendingFlush: false, mapInstance: null, mapMarkers: {} };
     const listRoot = $('#dua-list-view');
     const formRoot = $('#dua-form-view');
 
@@ -348,15 +355,25 @@
         return mapped;
     }
 
+    // Acepta el formato nuevo (array) o el antiguo (objeto { A, B, C, D }) de borradores previos.
+    function normalizeVehiclesList(value) {
+        if (Array.isArray(value)) return value;
+        if (value && typeof value === 'object') {
+            return Object.keys(value).sort().map(key => value[key]);
+        }
+        return [];
+    }
     function mergeData(base, saved) {
         const result = defaults();
         Object.assign(result, base || {}, saved || {});
-        for (const vehicle of ['A', 'B', 'C', 'D']) {
-            result.vehicles[vehicle] = {
-                ...emptyVehicle(), active: vehicle === 'A' || vehicle === 'B',
-                ...(base?.vehicles?.[vehicle] || {}), ...(saved?.vehicles?.[vehicle] || {})
-            };
-        }
+        const baseVehicles = normalizeVehiclesList(base?.vehicles);
+        const savedVehicles = normalizeVehiclesList(saved?.vehicles);
+        const vehicleCount = Math.max(2, baseVehicles.length, savedVehicles.length);
+        result.vehicles = Array.from({ length: vehicleCount }, (_, index) => ({
+            ...emptyVehicle(),
+            ...(baseVehicles[index] || {}),
+            ...(savedVehicles[index] || {})
+        }));
         for (const vehicle of ['A', 'B']) {
             result.circumstances[vehicle] = saved?.circumstances?.[vehicle] || base?.circumstances?.[vehicle] || [];
             result.involved[vehicle] = Array.from({ length: 3 }, (_, index) => ({
@@ -393,8 +410,8 @@
         formRoot.hidden = false;
         formRoot.innerHTML = `<div class="dua-shell"><div class="dua-card">Preparando el formulario…</div></div>`;
         let base = defaults();
-        base.vehicles.A = {
-            ...base.vehicles.A, folio: state.folio,
+        base.vehicles[0] = {
+            ...base.vehicles[0], folio: state.folio,
             fechaOcurrido: formatDate(firstValue(item, 'FechaOcurrencia', 'fechaOcurrencia')),
             fechaAtencion: today(),
             ciudad: firstValue(item, 'Lugar', 'lugar'), compania: firstValue(item, 'Seguro', 'seguro'),
@@ -410,7 +427,7 @@
                 const mapped = mapExistingVehicle(record.vehiculoA || record.VehiculoA || record);
                 mapped.folio = mapped.folio || firstValue(record, 'folioAseguradora', 'FolioAseguradora') || state.folio;
                 base = mergeData(base, {
-                    vehicles: { A: mapped },
+                    vehicles: [mapped],
                     narracion: firstValue(record, 'Relatoria', 'relatoria', 'RelatoriaAjustador', 'Narracion') || base.narracion,
                     adjusterName: firstValue(record, 'ajustadorNombre', 'AjustadorNombre') || base.adjusterName,
                     adjusterKey: firstValue(record, 'AjustadorID', 'ajustadorId') || base.adjusterKey
@@ -425,7 +442,7 @@
         let saved = null;
         try { saved = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch { /* borrador corrupto */ }
         state.data = mergeData(base, saved);
-        state.folio = state.data.vehicles.A.folio || state.folio;
+        state.folio = state.data.vehicles[0].folio || state.folio;
         state.loaded = true;
         renderForm();
         if (state.pendingFlush) flushDraftToParent();
@@ -471,25 +488,27 @@
         return `<div class="dua-field ${wide || multiline ? 'wide' : ''}"><label>${esc(label)}</label>${input}<small class="dua-field-error" hidden></small></div>`;
     }
 
-    function vehicleOrder() {
-        return ['A', 'B', 'C', 'D'].filter(v => state.data.vehicles[v]?.active);
-    }
+    function vehicleLabel(index) { return String.fromCharCode(65 + index); }
     function stepsList() {
         return [
-            ...vehicleOrder().map(v => ({ type: 'vehicle', vehicle: v, label: `Vehículo ${v}` })),
+            ...state.data.vehicles.map((_, index) => ({ type: 'vehicle', vehicle: index, label: `Vehículo ${vehicleLabel(index)}` })),
             ...SHARED_STEPS.map(label => ({ type: label, label }))
         ];
     }
     function currentVehicle() {
-        return stepsList()[state.step]?.vehicle || 'A';
+        return stepsList()[state.step]?.vehicle ?? 0;
     }
 
     function vehicleStep(vehicle) {
         const data = state.data.vehicles[vehicle];
+        const label = vehicleLabel(vehicle);
         const fields = VEHICLE_FIELDS.map(item => inputField(item.label, item.key, data[item.key] || '', {
             select: item.select, options: item.options, multiline: item.multiline, type: item.type, wide: item.multiline
         })).join('');
-        return `${vehicle === 'A' ? `<h2 class="dua-section-title">Datos del siniestro y póliza</h2><div class="dua-fields">${inputField('Folio general', 'folio', state.folio, {})}</div>` : ''}
+        const deleteButton = vehicle >= 2
+            ? `<div class="dua-vehicle-actions"><button type="button" class="dua-button secondary" data-delete-vehicle="${vehicle}"><i data-lucide=trash-2 aria-hidden=true></i> Eliminar Vehículo ${label}</button></div>`
+            : '';
+        return `${deleteButton}${vehicle === 0 ? `<h2 class="dua-section-title">Datos del siniestro y póliza</h2><div class="dua-fields">${inputField('Folio general', 'folio', state.folio, {})}</div>` : ''}
             <div class="dua-fields">${fields}</div>`;
     }
 
@@ -504,6 +523,8 @@
             ${textPathField('Hora de término del ajustador', state.data.horaTermino, 'horaTermino', { type: 'time' })}
             ${textPathField('Descripción de daños apreciables', state.data.danosApreciables, 'danosApreciables', { multiline: true })}
             ${textPathField('Complementario de daños preexistentes', state.data.danosPreexistentes, 'danosPreexistentes', { multiline: true })}</div>
+            <h2 class="dua-section-title">Diagrama de punto de choque</h2>${puntoChoqueDiagram()}
+            <h2 class="dua-section-title">Croquis del crucero</h2>${croquisMap()}
             <h2 class="dua-section-title">Determinación</h2><div class="dua-fields">
             ${choiceField('Responsable', state.data.responsible, ['Vehículo A', 'Vehículo B', 'Compartida', 'Por determinar'], 'responsible')}
             ${choiceField('Tipo de orden', state.data.orderType, ['SIPAC', 'Tradicional'], 'orderType')}
@@ -512,6 +533,228 @@
             ${textPathField('Clave del ajustador', state.data.adjusterKey, 'adjusterKey')}
             ${textPathField('Nombre del segundo ajustador (opcional)', state.data.adjuster2Name, 'adjuster2Name')}
             ${textPathField('Clave del segundo ajustador (opcional)', state.data.adjuster2Key, 'adjuster2Key')}</div>`;
+    }
+
+    // ==========================================
+    // DIAGRAMA DE PUNTO DE CHOQUE (silueta real)
+    // ==========================================
+    function puntoChoqueDiagram() {
+        const p = state.data.puntoChoquePos || { x: 50, y: 50 };
+        const danos = (state.data.danosChoque || []).map((d, i) => `<span class="dua-choque-dano" data-dano-index="${i}" style="left:${d.x}%;top:${d.y}%">✕</span>`).join('');
+        return `<div class="dua-choque" id="dua-choque">
+            <div class="dua-choque-toolbar">
+                <button type="button" class="dua-option selected" data-choque-mode="punto">Punto de choque</button>
+                <button type="button" class="dua-option" data-choque-mode="danos">Daños preexistentes</button>
+                <button type="button" class="dua-button secondary" id="dua-choque-clear">Limpiar</button>
+            </div>
+            <div class="dua-choque-canvas" id="dua-choque-canvas" aria-label="Diagrama de punto de choque">
+                <img src="assets/img/silueta-carro.png" class="dua-choque-car dua-choque-car-a" alt="Vehículo A">
+                <img src="assets/img/silueta-carro.png" class="dua-choque-car dua-choque-car-b" alt="Vehículo B">
+                <span class="dua-choque-x" id="dua-choque-x" style="left:${p.x}%;top:${p.y}%">✕</span>
+                ${danos}
+            </div>
+            <p class="dua-exp-detail">Haz clic sobre el diagrama para colocar el punto de choque (X roja) o los daños preexistentes.</p>
+        </div>`;
+    }
+
+    function initPuntoChoqueDiagram() {
+        const canvas = $('#dua-choque-canvas');
+        if (!canvas) return;
+        const toolbar = $('#dua-choque');
+        let mode = 'punto';
+
+        function renderMarks() {
+            const p = state.data.puntoChoquePos || { x: 50, y: 50 };
+            const xMark = $('#dua-choque-x');
+            if (xMark) { xMark.style.left = p.x + '%'; xMark.style.top = p.y + '%'; }
+            $$('.dua-choque-dano', canvas).forEach(el => el.remove());
+            (state.data.danosChoque || []).forEach((d, i) => {
+                const span = document.createElement('span');
+                span.className = 'dua-choque-dano';
+                span.dataset.danoIndex = String(i);
+                span.textContent = '✕';
+                span.style.left = d.x + '%';
+                span.style.top = d.y + '%';
+                span.addEventListener('click', event => {
+                    event.stopPropagation();
+                    state.data.danosChoque = (state.data.danosChoque || []).filter((_, idx) => idx !== i);
+                    queueSave(); renderMarks();
+                });
+                canvas.appendChild(span);
+            });
+        }
+
+        $$('[data-choque-mode]', toolbar).forEach(btn => btn.addEventListener('click', () => {
+            mode = btn.dataset.choqueMode;
+            $$('[data-choque-mode]', toolbar).forEach(b => b.classList.toggle('selected', b === btn));
+        }));
+        $('#dua-choque-clear')?.addEventListener('click', () => {
+            state.data.puntoChoquePos = { x: 50, y: 50 };
+            state.data.danosChoque = [];
+            queueSave(); renderMarks();
+        });
+        canvas.addEventListener('click', event => {
+            if (event.target.closest('.dua-choque-dano')) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = ((event.clientX - rect.left) / rect.width) * 100;
+            const y = ((event.clientY - rect.top) / rect.height) * 100;
+            if (mode === 'danos') {
+                state.data.danosChoque = [...(state.data.danosChoque || []), { x, y }];
+            } else {
+                state.data.puntoChoquePos = { x, y };
+            }
+            queueSave(); renderMarks();
+        });
+        renderMarks();
+    }
+
+    // ==========================================
+    // CROQUIS INTERACTIVO (Leaflet + OSM)
+    // ==========================================
+    function croquisMap() {
+        const captura = state.data.croquisCaptura;
+        return `<div class="dua-croquis">
+            <div id="dua-croquis-map" aria-label="Croquis del crucero"></div>
+            <div class="dua-croquis-controls" id="dua-croquis-controls" hidden>
+                <span id="dua-croquis-selected"></span>
+                <label>Rotación <input type="range" id="dua-croquis-angle" min="-180" max="180" step="1" value="0"></label>
+                <input type="text" id="dua-croquis-text" placeholder="Texto de la etiqueta" style="display:none">
+            </div>
+            <div class="dua-croquis-actions">
+                <button type="button" class="dua-button secondary" id="dua-croquis-capture"><i data-lucide=camera aria-hidden=true></i> Capturar croquis para PDF</button>
+                <button type="button" class="dua-button secondary" id="dua-croquis-upload"><i data-lucide=upload aria-hidden=true></i> Subir captura</button>
+                <input type="file" id="dua-croquis-file" accept="image/*" hidden>
+            </div>
+            <div class="dua-croquis-preview" id="dua-croquis-preview">${captura ? `<img src="${captura}" alt="Croquis capturado"><button type="button" class="dua-button secondary" id="dua-croquis-remove">Quitar</button>` : '<span class="dua-exp-detail">Sin captura. Captura el mapa o sube una imagen de respaldo.</span>'}</div>
+        </div>`;
+    }
+
+    function makeCroquisMarker(key, label, cls, angle, lat, lng) {
+        const icon = L.divIcon({
+            className: 'croquis-divicon',
+            html: `<div class="croquis-tag croquis-tag--${cls}" data-key="${esc(key)}" style="transform:rotate(${angle}deg)">${esc(label)}</div>`,
+            iconSize: null
+        });
+        return L.marker([lat, lng], { icon, draggable: true });
+    }
+    function applyCroquisRotation(key, angle) {
+        const tag = state.mapMarkers?.[key]?.getElement()?.querySelector('.croquis-tag');
+        if (tag) tag.style.transform = `rotate(${angle}deg)`;
+    }
+    function updateCroquisText(text) {
+        const tag = state.mapMarkers?.texto?.getElement()?.querySelector('.croquis-tag');
+        if (tag) tag.textContent = text;
+    }
+    async function capturarCroquis() {
+        if (!window.html2canvas) throw new Error('html2canvas no está disponible. Revisa tu conexión.');
+        const container = $('#dua-croquis-map');
+        if (!container) throw new Error('No hay mapa para capturar.');
+        const canvas = await window.html2canvas(container, { useCORS: true, backgroundColor: '#ffffff', scale: 2 });
+        return canvas.toDataURL('image/png');
+    }
+
+    function initCroquisMap() {
+        const container = $('#dua-croquis-map');
+        if (!container) return;
+        if (typeof window.L === 'undefined') {
+            container.innerHTML = '<div class="dua-alert">Leaflet no está disponible. Usa el botón «Subir captura».</div>';
+            return;
+        }
+        if (state.mapInstance) { try { state.mapInstance.remove(); } catch {} state.mapInstance = null; }
+        state.mapMarkers = {};
+
+        const c = state.data.croquis || {};
+        const base = CROQUIS_DEFAULT_CENTER;
+        const center = [c.vehiculoA?.lat ?? base[0], c.vehiculoA?.lng ?? base[1]];
+        const map = L.map(container, { zoomControl: true }).setView(center, 18);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '© OpenStreetMap', crossOrigin: true
+        }).addTo(map);
+        state.mapInstance = map;
+
+        const offsets = { vehiculoA: [0.0004, -0.0004], vehiculoB: [-0.0004, 0.0004], alto: [0, 0.0003], texto: [0, -0.0003] };
+        const specs = {
+            vehiculoA: { lat: c.vehiculoA?.lat, lng: c.vehiculoA?.lng, angle: c.vehiculoA?.angle || 0, label: 'A', cls: 'a' },
+            vehiculoB: { lat: c.vehiculoB?.lat, lng: c.vehiculoB?.lng, angle: c.vehiculoB?.angle || 0, label: 'B', cls: 'b' },
+            alto: { lat: c.alto?.lat, lng: c.alto?.lng, angle: c.alto?.angle || 0, label: 'ALTO', cls: 'alto' },
+            texto: { lat: c.texto?.lat, lng: c.texto?.lng, angle: c.texto?.angle || 0, label: c.texto?.texto || 'Texto', cls: 'texto' }
+        };
+        for (const [key, spec] of Object.entries(specs)) {
+            const lat = spec.lat ?? base[0] + offsets[key][0];
+            const lng = spec.lng ?? base[1] + offsets[key][1];
+            const marker = makeCroquisMarker(key, spec.label, spec.cls, spec.angle, lat, lng);
+            marker.addTo(map);
+            state.mapMarkers[key] = marker;
+        }
+
+        let selectedKey = null;
+        const selectMarker = key => {
+            selectedKey = key;
+            const controls = $('#dua-croquis-controls');
+            if (!controls) return;
+            controls.hidden = false;
+            $('#dua-croquis-selected').textContent = `Marcador: ${CROQUIS_LABELS[key]}`;
+            const angleInput = $('#dua-croquis-angle');
+            if (angleInput) angleInput.value = state.data.croquis[key]?.angle || 0;
+            const textInput = $('#dua-croquis-text');
+            if (key === 'texto') {
+                textInput.style.display = '';
+                textInput.value = state.data.croquis.texto?.texto || '';
+            } else {
+                textInput.style.display = 'none';
+            }
+        };
+        for (const [key, marker] of Object.entries(state.mapMarkers)) {
+            marker.on('click', () => selectMarker(key));
+            marker.on('dragend', () => {
+                const latlng = marker.getLatLng();
+                state.data.croquis[key].lat = latlng.lat;
+                state.data.croquis[key].lng = latlng.lng;
+                queueSave();
+            });
+        }
+
+        $('#dua-croquis-angle')?.addEventListener('input', event => {
+            if (!selectedKey) return;
+            const angle = Number(event.target.value);
+            state.data.croquis[selectedKey].angle = angle;
+            applyCroquisRotation(selectedKey, angle);
+            queueSave();
+        });
+        $('#dua-croquis-text')?.addEventListener('input', event => {
+            if (selectedKey !== 'texto') return;
+            const text = event.target.value;
+            state.data.croquis.texto.texto = text;
+            updateCroquisText(text);
+            queueSave();
+        });
+        $('#dua-croquis-capture')?.addEventListener('click', async () => {
+            try {
+                const dataUrl = await capturarCroquis();
+                state.data.croquisCaptura = dataUrl;
+                queueSave();
+                renderForm();
+            } catch (error) {
+                toast(error.message || 'No se pudo capturar el croquis.', 'error');
+            }
+        });
+        $('#dua-croquis-upload')?.addEventListener('click', () => $('#dua-croquis-file')?.click());
+        $('#dua-croquis-file')?.addEventListener('change', event => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.data.croquisCaptura = reader.result;
+                queueSave();
+                renderForm();
+            };
+            reader.readAsDataURL(file);
+        });
+        $('#dua-croquis-remove')?.addEventListener('click', () => {
+            state.data.croquisCaptura = null;
+            queueSave();
+            renderForm();
+        });
     }
 
     function involvedStep() {
@@ -626,10 +869,9 @@
         else if (step.type === 'Informe') content = reportStep();
         else content = signaturesStep();
 
-        const addVehicleButtons = ['C', 'D']
-            .filter(v => !(state.data.vehicles[v]?.active))
-            .map(v => `<button type="button" class="dua-button secondary" id="dua-add-${v}"><i data-lucide=plus aria-hidden=true></i> Agregar Vehículo ${v}</button>`)
-            .join('');
+        const addVehicleButtons = `<button type="button" class="dua-button secondary" id="dua-add-vehicle"><i data-lucide=plus aria-hidden=true></i> Agregar vehículo</button>`;
+
+        if (state.mapInstance) { try { state.mapInstance.remove(); } catch {} state.mapInstance = null; state.mapMarkers = {}; }
 
         formRoot.innerHTML = `<div class="dua-shell">
             <div class="dua-form-top"><button class="dua-back" type="button" id="dua-back-list" aria-label="Volver a expedientes"><i data-lucide=arrow-left aria-hidden=true></i></button>
@@ -647,11 +889,19 @@
         $('#dua-prev').addEventListener('click', () => goStep(state.step - 1));
         $('#dua-next')?.addEventListener('click', () => goStep(state.step + 1));
         $$('[data-step]', formRoot).forEach(button => button.addEventListener('click', () => goStep(Number(button.dataset.step))));
-        $$('#dua-add-C, #dua-add-D').forEach(button => button.addEventListener('click', () => {
-            const vehicle = button.id.replace('dua-add-', '');
-            state.data.vehicles[vehicle].active = true;
+        $('#dua-add-vehicle')?.addEventListener('click', () => {
+            state.data.vehicles.push(emptyVehicle());
             queueSave();
             renderForm();
+        });
+        $$('[data-delete-vehicle]').forEach(button => button.addEventListener('click', () => {
+            const index = Number(button.dataset.deleteVehicle);
+            if (index >= 2) {
+                state.data.vehicles.splice(index, 1);
+                state.step = Math.min(state.step, stepsList().length - 1);
+                queueSave();
+                renderForm();
+            }
         }));
         $('#dua-step-content').addEventListener('input', handleFormInput);
         $('#dua-step-content').addEventListener('change', handleFormInput);
@@ -665,6 +915,8 @@
         $('#dua-download-pdf')?.addEventListener('click', () => buildPdf('download'));
         $('#dua-attach-pdf')?.addEventListener('click', () => buildPdf('attach'));
         $('#dua-print-pdf')?.addEventListener('click', printPdf);
+        initPuntoChoqueDiagram();
+        initCroquisMap();
     }
 
     function setFieldError(input, message) {
@@ -714,7 +966,7 @@
             if (meta?.type === 'date') value = formatDate(value);
             const vehicle = currentVehicle();
             state.data.vehicles[vehicle][key] = value;
-            if (vehicle === 'A' && key === 'folio') state.folio = value;
+            if (vehicle === 0 && key === 'folio') state.folio = value;
             validateVehicleField(target, key, value);
             queueSave();
             return;
@@ -751,13 +1003,14 @@
         const item = stepsList()[step];
         if (item?.type !== 'vehicle') return true;
         const vehicle = state.data.vehicles[item.vehicle];
+        const label = vehicleLabel(item.vehicle);
         const vin = String(vehicle?.vehiculoVin || '').trim();
         if (vin && vin.length !== 17) {
-            toast('El Serie / VIN del Vehículo ' + item.vehicle + ' debe tener exactamente 17 caracteres.', 'error');
+            toast('El Serie / VIN del Vehículo ' + label + ' debe tener exactamente 17 caracteres.', 'error');
             return false;
         }
         if (isSiniestroDuplicado(vehicle?.numeroSiniestro)) {
-            toast('El Número de Siniestro del Vehículo ' + item.vehicle + ' ya existe en otro expediente.', 'error');
+            toast('El Número de Siniestro del Vehículo ' + label + ' ya existe en otro expediente.', 'error');
             return false;
         }
         return true;
@@ -889,6 +1142,24 @@
             ${pdfField('Serie / VIN', vehicle.vehiculoVin)}
         </div>`;
     }
+    function pdfPuntoChoque() {
+        const data = state.data;
+        const p = data.puntoChoquePos || { x: 50, y: 50 };
+        const danos = (data.danosChoque || []).map(d => `<span class="p-dano" style="left:${d.x}%;top:${d.y}%">✕</span>`).join('');
+        return `<div class="choque-box">
+            <img src="assets/img/silueta-carro.png" class="choque-car choque-car-a" alt="Vehículo A">
+            <img src="assets/img/silueta-carro.png" class="choque-car choque-car-b" alt="Vehículo B">
+            <span class="choque-x" style="left:${p.x}%;top:${p.y}%">✕</span>
+            ${danos}
+            <div class="choque-label">${esc(data.puntoChoque || '')}</div>
+        </div>`;
+    }
+    function pdfCroquis() {
+        const captura = state.data.croquisCaptura;
+        return captura
+            ? `<div class="croquis-box"><img src="${captura}" alt="Croquis"></div>`
+            : `<div class="croquis-box croquis-empty">Sin croquis</div>`;
+    }
     function makePdfHtml() {
         const data = state.data;
         const circumstanceRows = CIRCUMSTANCES.map(item => `<tr><td>${esc(item)}</td><td class="ck">${data.circumstances.A.includes(item) ? '☒' : '☐'}</td><td class="ck">${data.circumstances.B.includes(item) ? '☒' : '☐'}</td></tr>`).join('');
@@ -911,8 +1182,8 @@
             ['Ajuste terminado', data.report.ajusteTerminado], ['Pendiente', data.report.pendiente]
         ].map(([label, value]) => pdfField(label, value)).join('');
         const sigImg = key => signatureHasData(data.signatures[key]) ? `<img src="${signatureSvg(data.signatures[key])}" alt="Firma">` : '<div class="p-empty"></div>';
-        const extraVehicles = ['C', 'D'].filter(v => state.data.vehicles[v]?.active)
-            .map(v => `<div class="p-extra-vehicle"><h3>Vehículo ${v} (adicional)</h3>${pdfVehicleBlock(data.vehicles[v])}</div>`).join('');
+        const extraVehicles = data.vehicles.slice(2)
+            .map((v, index) => `<div class="p-extra-vehicle"><h3>Vehículo ${vehicleLabel(2 + index)} (adicional)</h3>${pdfVehicleBlock(v)}</div>`).join('');
 
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
         *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
@@ -939,6 +1210,16 @@
         .times .narr{flex:1;min-height:22px}
         .crash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .svgbox{border:1px solid #666;background:#fff;height:120px;display:grid;place-items:center}
+        .choque-box{position:relative;border:1px solid #666;background:#fff;height:120px;overflow:hidden}
+        .choque-car{position:absolute;width:40%;top:50%;transform:translateY(-50%);opacity:.45}
+        .choque-car-a{left:7%}
+        .choque-car-b{right:7%;transform:translateY(-50%) scaleX(-1)}
+        .choque-x{position:absolute;color:#e74c3c;font-weight:900;font-size:16px;transform:translate(-50%,-50%);z-index:2}
+        .p-dano{position:absolute;color:#e67e22;font-weight:900;font-size:13px;transform:translate(-50%,-50%);z-index:2}
+        .choque-label{position:absolute;left:4px;bottom:2px;font-size:7px;color:#333;background:#eaeaea;padding:0 3px}
+        .croquis-box{border:1px solid #666;background:#fff;height:120px;overflow:hidden}
+        .croquis-box img{width:100%;height:100%;object-fit:cover}
+        .croquis-empty{display:grid;place-items:center;color:#666;font-size:8px}
         .sign-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
         .sig{border:1px solid #666;height:66px;background:#fff;text-align:center;padding:2px}
         .sig img{display:block;width:100%;height:42px;object-fit:contain}
@@ -952,18 +1233,18 @@
         .p-extra-vehicle{margin-top:8px;border:1px solid #666;background:#eaeaea;padding:6px}
         .p-extra-vehicle h3{margin:0 0 4px;font-size:9px;color:#12356e}
         </style></head><body>
-        <section class="pdf-page"><div class="head"><div><h1>DUA · Declaración Universal del Accidente</h1><div>ASPV · Ajuste y valuación de siniestros</div></div><div class="folio">Folio: ${safeText(state.folio)}<br>N.º Siniestro: ${safeText(data.vehicles.A.numeroSiniestro)}</div></div>
+        <section class="pdf-page"><div class="head"><div><h1>DUA · Declaración Universal del Accidente</h1><div>ASPV · Ajuste y valuación de siniestros</div></div><div class="folio">Folio: ${safeText(state.folio)}<br>N.º Siniestro: ${safeText(data.vehicles[0].numeroSiniestro)}</div></div>
         <div class="grid3">
-            <div class="block"><h2>Vehículo A</h2>${pdfVehicleBlock(data.vehicles.A)}</div>
+            <div class="block"><h2>Vehículo A</h2>${pdfVehicleBlock(data.vehicles[0])}</div>
             <div class="block"><h2>Circunstancias A/B</h2><table class="circ"><tr><th>Maniobra</th><th>A</th><th>B</th></tr>${circumstanceRows}</table></div>
-            <div class="block"><h2>Vehículo B</h2>${pdfVehicleBlock(data.vehicles.B)}</div>
+            <div class="block"><h2>Vehículo B</h2>${pdfVehicleBlock(data.vehicles[1])}</div>
         </div>
         ${extraVehicles}
         <div class="section"><h2>Narración del accidente</h2><div class="narr">${safeText(data.narracion)}</div></div>
         <div class="times"><div class="narr"><b>Hora de arribo:</b> ${safeText(data.horaArribo)}</div><div class="narr"><b>Hora de término:</b> ${safeText(data.horaTermino)}</div></div>
         <div class="crash section">
-            <div><h2>Punto de choque</h2><div class="svgbox"><svg width="150" height="96" viewBox="0 0 150 96" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#666" stroke-width="2"><rect x="18" y="30" width="50" height="30" rx="6"/><rect x="82" y="30" width="50" height="30" rx="6"/><circle cx="43" cy="20" r="8"/><circle cx="43" cy="70" r="8"/><circle cx="107" cy="20" r="8"/><circle cx="107" cy="70" r="8"/><line x1="75" y1="45" x2="75" y2="45"/></g><circle cx="75" cy="45" r="6" fill="#e74c3c" stroke="#c0392b"/><text x="75" y="85" font-size="7" text-anchor="middle" fill="#333">${esc(data.puntoChoque || '')}</text></svg></div></div>
-            <div><h2>Croquis</h2><div class="svgbox" style="height:96px"></div></div>
+            <div><h2>Punto de choque</h2>${pdfPuntoChoque()}</div>
+            <div><h2>Croquis</h2>${pdfCroquis()}</div>
         </div>
         <div class="section"><h2>Daños apreciables / preexistentes</h2><div class="narr">${safeText(data.danosApreciables)}</div><div class="narr" style="margin-top:4px">${safeText(data.danosPreexistentes)}</div></div>
         <div class="section"><h2>Firmas</h2><div class="sign-row">${SIGNERS.map(signer => `<div class="sig">${sigImg(signer.key)}<small>${esc(signer.label)}</small></div>`).join('')}</div></div>
