@@ -1122,148 +1122,312 @@
     function safeText(value) { return esc(value || '—'); }
 
     // ==========================================
-    // PDF DUA · 2 HOJAS TAMAÑO CARTA · ESTILO AMIS
+    // PDF DUA · 2 HOJAS TAMAÑO CARTA · DISEÑO INSTITUCIONAL (STITCH)
     // ==========================================
-    function pdfField(label, value) {
-        return `<div class="p-row"><span class="p-label">${esc(label)}</span><span class="p-value">${safeText(value)}</span></div>`;
+    const hasVal = value => String(value ?? '').trim().length > 0;
+    const pct = n => {
+        const num = Number(n);
+        if (!Number.isFinite(num)) return 0;
+        return Math.max(0, Math.min(100, num));
+    };
+    function badge(kind, text) { return `<span class="badge badge-${kind}">${esc(text)}</span>`; }
+    function dv(label, value, mono = false) {
+        const filled = hasVal(value);
+        const cls = `dv ${filled ? 'dv-f' : 'dv-e'}${mono ? ' dv-m' : ''}`;
+        const text = filled ? esc(String(value).trim()) : '';
+        return `<div class="${cls}"><span class="dv-k">${esc(label)}</span><span class="dv-v">${text}</span></div>`;
     }
-    function pdfVehicleBlock(vehicle) {
-        return `<div class="p-vehicle">
-            ${pdfField('Aseguradora', vehicle.compania)}
-            ${pdfField('Póliza', vehicle.numeroPoliza)}
-            ${pdfField('N.º Siniestro', vehicle.numeroSiniestro)}
-            ${pdfField('Reporte', vehicle.numeroReporte)}
-            ${pdfField('Asegurado', vehicle.asegurado)}
-            ${pdfField('Conductor', `${vehicle.conductorNombre} ${vehicle.conductorApellidos}`.trim())}
-            ${pdfField('Licencia', `${vehicle.licenciaNumero}${vehicle.licenciaEntidad ? ' · ' + vehicle.licenciaEntidad : ''}${vehicle.licenciaTipo ? ' · ' + vehicle.licenciaTipo : ''}`)}
-            ${pdfField('Marca / Tipo', `${vehicle.vehiculoMarca} ${vehicle.vehiculoTipo}`.trim())}
-            ${pdfField('Modelo / Color', `${vehicle.vehiculoModelo} ${vehicle.vehiculoColor}`.trim())}
-            ${pdfField('Placas / Uso', `${vehicle.vehiculoPlacas} ${vehicle.usoVehiculo}`.trim())}
-            ${pdfField('Serie / VIN', vehicle.vehiculoVin)}
-        </div>`;
+    function vehicleFields(vehicle) {
+        const v = vehicle || {};
+        return [
+            ['Aseguradora', v.compania],
+            ['Póliza', v.numeroPoliza, true],
+            ['N.º Siniestro', v.numeroSiniestro, true],
+            ['Reporte', v.numeroReporte],
+            ['Vigencia', `${v.vigenciaDe || ''}${v.vigenciaDe && v.vigenciaA ? ' → ' : ''}${v.vigenciaA || ''}`],
+            ['Asegurado', v.asegurado],
+            ['Conductor', `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim()],
+            ['Tel. conductor', v.conductorTelefono, true],
+            ['Licencia', `${v.licenciaNumero || ''}${v.licenciaEntidad ? ' · ' + v.licenciaEntidad : ''}${v.licenciaTipo ? ' · ' + v.licenciaTipo : ''}`],
+            ['Marca / Tipo', `${v.vehiculoMarca || ''} ${v.vehiculoTipo || ''}`.trim()],
+            ['Modelo / Color', `${v.vehiculoModelo || ''} ${v.vehiculoColor || ''}`.trim()],
+            ['Placas', v.vehiculoPlacas, true],
+            ['Uso', v.usoVehiculo],
+            ['Serie / VIN', v.vehiculoVin, true]
+        ];
+    }
+    function vehicleEmpty(vehicle) { return vehicleFields(vehicle).every(([, value]) => !hasVal(value)); }
+    function vehicleCard(label, vehicle, highlight = false) {
+        const body = vehicleEmpty(vehicle)
+            ? `<div class="empty-note">Sin datos registrados</div>`
+            : vehicleFields(vehicle).map(([k, val, mono]) => dv(k, val, mono)).join('');
+        return `<div class="vcard${highlight ? ' vcard-hl' : ''}"><div class="vcard-h">${esc(label)}</div><div class="vcard-b">${body}</div></div>`;
     }
     function pdfPuntoChoque() {
         const data = state.data;
         const p = data.puntoChoquePos || { x: 50, y: 50 };
-        const danos = (data.danosChoque || []).map(d => `<span class="p-dano" style="left:${d.x}%;top:${d.y}%">✕</span>`).join('');
-        return `<div class="choque-box">
-            <img src="assets/img/silueta-carro.png" class="choque-car choque-car-a" alt="Vehículo A">
-            <img src="assets/img/silueta-carro.png" class="choque-car choque-car-b" alt="Vehículo B">
-            <span class="choque-x" style="left:${p.x}%;top:${p.y}%">✕</span>
+        const danos = (data.danosChoque || [])
+            .map(d => `<span class="chq-dano" style="left:${pct(d.x)}%;top:${pct(d.y)}%">✕</span>`).join('');
+        return `<div class="chq-frame">
+            <div class="chq-cars">
+                <img src="assets/img/silueta-carro.png" class="chq-car chq-a" alt="Vehículo A">
+                <img src="assets/img/silueta-carro.png" class="chq-car chq-b" alt="Vehículo B">
+            </div>
+            <span class="chq-x" style="left:${pct(p.x)}%;top:${pct(p.y)}%">✕</span>
             ${danos}
-            <div class="choque-label">${esc(data.puntoChoque || '')}</div>
+            <div class="chq-legend"><span class="chq-dot chq-dot-x"></span>Punto de impacto &nbsp; <span class="chq-dot chq-dot-d"></span>Daño preexistente</div>
         </div>`;
     }
     function pdfCroquis() {
         const captura = state.data.croquisCaptura;
         return captura
-            ? `<div class="croquis-box"><img src="${captura}" alt="Croquis"></div>`
-            : `<div class="croquis-box croquis-empty">Sin croquis</div>`;
+            ? `<div class="crq-box crq-has"><img src="${captura}" alt="Croquis"></div>`
+            : `<div class="crq-box crq-none">${badge('warn', 'Sin croquis')}</div>`;
     }
     function makePdfHtml() {
         const data = state.data;
-        const circumstanceRows = CIRCUMSTANCES.map(item => `<tr><td>${esc(item)}</td><td class="ck">${data.circumstances.A.includes(item) ? '☒' : '☐'}</td><td class="ck">${data.circumstances.B.includes(item) ? '☒' : '☐'}</td></tr>`).join('');
-        const peopleCol = vehicle => data.involved[vehicle].map((person, index) => {
-            const nombre = `${person.nombre} ${person.apellidos}`.trim();
-            if (!nombre && !person.edad && !person.telefono && !person.correo) return '';
-            return `<div class="p-row"><span class="p-label">${vehicle}${index + 1} · ${safeText(nombre || '—')}</span><span class="p-value">${safeText(person.edad)}${person.sexo ? ' · ' + safeText(person.sexo) : ''}${person.telefono ? ' · ' + safeText(person.telefono) : ''}${person.paseMedico ? ' · Pase ' + safeText(person.paseMedico) : ''}</span></div>`;
+
+        const circumstanceRows = CIRCUMSTANCES.map(item => {
+            const a = data.circumstances.A.includes(item) ? '<span class="ck on">☒</span>' : '<span class="ck">☐</span>';
+            const b = data.circumstances.B.includes(item) ? '<span class="ck on">☒</span>' : '<span class="ck">☐</span>';
+            return `<div class="circ-row"><span class="circ-name">${esc(item)}</span><span class="circ-ck">${a}</span><span class="circ-ck">${b}</span></div>`;
         }).join('');
+
+        const peopleCol = vehicle => {
+            const rows = data.involved[vehicle].map((person, index) => {
+                const nombre = `${person.nombre} ${person.apellidos}`.trim();
+                if (!nombre && !person.edad && !person.telefono && !person.correo) return '';
+                const extra = [person.edad, person.sexo, person.telefono, person.paseMedico ? `Pase ${person.paseMedico}` : ''].filter(hasVal).join(' · ');
+                return `<div class="inv-row"><span class="inv-who">${vehicle}${index + 1}</span><span class="inv-name">${safeText(nombre || '—')}</span><span class="inv-more">${safeText(extra)}</span></div>`;
+            }).join('');
+            return rows || '<div class="empty-note">Sin involucrados registrados</div>';
+        };
+
         const estimateRows = data.estimates.map(item => {
             const meta = ESTIMATES.find(entry => entry.key === item.key);
-            const importe = item.importe ? `$${formatMoney(item.importe)}` : '—';
-            return `<tr><td>${esc(item.label)}</td><td class="ck">${item.aplica === 'Sí' ? 'Sí' : 'No'}</td><td>${meta?.count ? safeText(item.numero) : ''}</td><td class="num">${esc(importe)}</td></tr>`;
+            const aplica = item.aplica === 'Sí' ? '<span class="est-app si">Sí</span>' : '<span class="est-app no">No</span>';
+            const numero = meta && meta.count && hasVal(item.numero) ? ` <span class="est-num">(N.º ${safeText(item.numero)})</span>` : '';
+            const importe = hasVal(item.importe) ? `$${formatMoney(item.importe)}` : '<span class="est-imp-empty">—</span>';
+            return `<tr><td class="est-c">${esc(item.label)}${numero}</td><td class="est-a">${aplica}</td><td class="est-i">${importe}</td></tr>`;
         }).join('');
-        const reportRows = [
-            ['Entregamos / Recibimos', data.report.entregamosRecibimos], ['ODA', data.report.volanteAdmision],
+
+        const reportCells = [
+            ['Entregamos / Recib.', data.report.entregamosRecibimos], ['ODA', data.report.volanteAdmision],
             ['Orden', data.report.orden], ['Deducible', data.report.deducible], ['Grúa', data.report.solicitoGrua],
             ['Corralón', data.report.vehiculoCorralon], ['Ambulancia', data.report.solicitoAmbulancia], ['Abogado', data.report.solicitoAbogado],
             ['Folio', data.report.folio], ['Autoridad', data.report.informeAutoridad], ['Acta', data.report.numeroActa],
             ['Supervisión', data.report.supervisionCampo], ['Supervisor', data.report.supervisorAsignado],
             ['Ajuste terminado', data.report.ajusteTerminado], ['Pendiente', data.report.pendiente]
-        ].map(([label, value]) => pdfField(label, value)).join('');
-        const sigImg = key => signatureHasData(data.signatures[key]) ? `<img src="${signatureSvg(data.signatures[key])}" alt="Firma">` : '<div class="p-empty"></div>';
-        const extraVehicles = data.vehicles.slice(2)
-            .map((v, index) => `<div class="p-extra-vehicle"><h3>Vehículo ${vehicleLabel(2 + index)} (adicional)</h3>${pdfVehicleBlock(v)}</div>`).join('');
+        ].map(([label, value]) => {
+            const filled = hasVal(value);
+            return `<div class="rpt ${filled ? 'rpt-f' : 'rpt-e'}"><span class="rpt-k">${esc(label)}</span><span class="rpt-v">${filled ? esc(String(value).trim()) : ''}</span></div>`;
+        }).join('');
+
+        const sigImg = key => signatureHasData(data.signatures[key])
+            ? `<img class="sig-img" src="${signatureSvg(data.signatures[key])}" alt="Firma">`
+            : '<div class="sig-img sig-none">Sin firma</div>';
+        const signerCell = (key, label, highlight = false) =>
+            `<div class="sig${highlight ? ' sig-hl' : ''}"><div class="sig-cap">${esc(label)}</div>${sigImg(key)}</div>`;
+
+        const extraVehicleCards = data.vehicles.slice(2)
+            .map((v, index) => vehicleCard(`Vehículo ${vehicleLabel(2 + index)}`, v)).join('');
+        const extraVehicles = data.vehicles.length > 2
+            ? `<div class="vcards-extra">${extraVehicleCards}</div>` : '';
+
+        const dictamenBadge = data.pendingOpinion
+            ? badge('warn', 'Dictamen · En espera')
+            : badge('success', 'Dictamen · Emitido');
 
         return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
-        *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}
-        .pdf-page{width:816px;height:1056px;padding:22px;overflow:hidden;background:#fff;page-break-after:always;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:8px}
+        @page{size:letter;margin:8mm}
+        *{box-sizing:border-box}
+        html,body{margin:0;padding:0;background:#fff}
+        body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .pdf-page{width:816px;height:1056px;padding:26px 26px 22px;overflow:hidden;background:#fff;page-break-after:always;font-family:"Plus Jakarta Sans","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#16202B;font-size:8px;line-height:1.25}
         .pdf-page:last-child{page-break-after:auto}
         .p2{page-break-before:always}
-        .head{border:2px solid #666;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;background:#eaeaea}
-        .head h1{font-size:13px;margin:0;color:#12356e;text-transform:uppercase}
-        .head .folio{font-size:9px;font-weight:bold}
-        .grid3{display:grid;grid-template-columns:1fr 0.9fr 1fr;gap:8px;margin-top:8px}
-        .block{border:1px solid #666;background:#dcdcdc;padding:6px}
-        .block h2{font-size:9px;margin:0 0 4px;padding:3px 5px;background:#eaeaea;border:1px solid #666;text-transform:uppercase;color:#12356e}
-        .p-vehicle{background:#fff;border:1px solid #666;padding:4px}
-        .p-row{display:flex;border-bottom:1px dotted #999;padding:1px 0}
-        .p-label{width:44%;color:#444;font-weight:bold;padding-right:4px}
-        .p-value{width:56%}
-        table{width:100%;border-collapse:collapse}
-        .circ td,.circ th{border:1px solid #666;padding:1px 4px}
-        .circ .ck{text-align:center;width:18px}
-        .section{margin-top:8px}
-        .section h2{font-size:9px;margin:0 0 4px;padding:3px 5px;background:#eaeaea;border:1px solid #666;text-transform:uppercase;color:#12356e}
-        .narr{border:1px solid #666;background:#fff;min-height:46px;padding:4px}
-        .times{display:flex;gap:8px;margin-top:6px}
-        .times .narr{flex:1;min-height:22px}
-        .crash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-        .svgbox{border:1px solid #666;background:#fff;height:120px;display:grid;place-items:center}
-        .choque-box{position:relative;border:1px solid #666;background:#fff;height:120px;overflow:hidden}
-        .choque-car{position:absolute;width:40%;top:50%;transform:translateY(-50%);opacity:.45}
-        .choque-car-a{left:7%}
-        .choque-car-b{right:7%;transform:translateY(-50%) scaleX(-1)}
-        .choque-x{position:absolute;color:#e74c3c;font-weight:900;font-size:16px;transform:translate(-50%,-50%);z-index:2}
-        .p-dano{position:absolute;color:#e67e22;font-weight:900;font-size:13px;transform:translate(-50%,-50%);z-index:2}
-        .choque-label{position:absolute;left:4px;bottom:2px;font-size:7px;color:#333;background:#eaeaea;padding:0 3px}
-        .croquis-box{border:1px solid #666;background:#fff;height:120px;overflow:hidden}
-        .croquis-box img{width:100%;height:100%;object-fit:cover}
-        .croquis-empty{display:grid;place-items:center;color:#666;font-size:8px}
-        .sign-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
-        .sig{border:1px solid #666;height:66px;background:#fff;text-align:center;padding:2px}
-        .sig img{display:block;width:100%;height:42px;object-fit:contain}
-        .p-empty{height:42px}
-        .sig small{font-size:7px;color:#444}
-        .num{text-align:right;font-weight:bold}
-        .est th,.est td{border:1px solid #666;padding:1px 4px}
-        .est .ck{text-align:center;width:22px}
-        .concl{border:1px solid #666;background:#fff;min-height:40px;padding:4px;margin-top:6px}
-        .two-col{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-        .p-extra-vehicle{margin-top:8px;border:1px solid #666;background:#eaeaea;padding:6px}
-        .p-extra-vehicle h3{margin:0 0 4px;font-size:9px;color:#12356e}
+        .mono{font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace}
+        .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:7px;font-weight:800;letter-spacing:.03em;white-space:nowrap;line-height:1.6}
+        .badge-success{background:#DCFCE7;color:#14532D}
+        .badge-warn{background:#FEF3C7;color:#78350F}
+        .badge-primary{background:#0F4C81;color:#fff}
+        .band{background:#00355F;color:#fff;border-radius:11px;padding:12px 16px}
+        .band-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+        .band-brand{font-size:7.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.82}
+        .band-title{font-size:18px;font-weight:800;margin:3px 0 6px;letter-spacing:.02em;text-transform:uppercase}
+        .band-badges{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+        .band-strip{display:flex;gap:8px;margin-top:9px;border-top:1px solid rgba(255,255,255,.24);padding-top:9px}
+        .strip{flex:1;background:rgba(255,255,255,.1);border-radius:7px;padding:5px 8px}
+        .strip-k{font-size:6px;letter-spacing:.13em;text-transform:uppercase;opacity:.75;margin-bottom:1px}
+        .strip-v{font-size:9px;font-weight:800}
+        .card{border:1px solid #C2C7D1;border-radius:9px;background:#fff;overflow:hidden;margin-top:9px}
+        .card-h{display:flex;align-items:center;gap:7px;padding:6px 10px;background:#EAF1FF;border-bottom:1px solid #C2C7D1}
+        .card-h .t{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#00355F}
+        .card-b{padding:8px}
+        .card-amber{background:#FFEDE3;border-color:#E7C9AE}
+        .card-amber .card-h{background:#FFE3CE;border-color:#E7C9AE}
+        .card-amber .card-h .t{color:#4D2600}
+        .vcard{border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;background:#fff;margin-top:9px}
+        .vcard-h{padding:5px 9px;background:#00355F;color:#fff;font-size:7.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+        .vcard-b{padding:6px}
+        .vcard-hl .vcard-h{background:#EAF1FF;color:#00355F;border-bottom:1px solid #B6CDEF}
+        .vcard-hl{border-color:#B6CDEF}
+        .dv{display:flex;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden;margin-bottom:3px;min-height:13px}
+        .dv:last-child{margin-bottom:0}
+        .dv-k{flex:0 0 34%;padding:2px 5px;background:#F7F8FA;border-right:1px solid #C2C7D1;color:#5B6470;font-size:6.2px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;overflow:hidden}
+        .dv-v{flex:1;padding:2px 6px;font-size:7.5px;font-weight:600;display:flex;align-items:center;overflow:hidden;word-break:break-word}
+        .dv-f .dv-v{background:#EAF1FF}
+        .dv-e .dv-v{background:#F3F4F5}
+        .dv-m .dv-v{font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace}
+        .empty-note{border:1px dashed #C2C7D1;border-radius:5px;padding:8px;text-align:center;color:#8A929C;font-size:7px;background:#F3F4F5}
+        .row-ab{display:grid;grid-template-columns:7fr 5fr;gap:8px;align-items:start}
+        .row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;align-items:start}
+        .vcards-extra{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+        .vcards-extra .vcard{flex:1 1 240px;min-width:200px;margin-top:0}
+        .circ-col{display:flex;flex-direction:column;gap:0}
+        .circ-row{display:flex;align-items:center;border-bottom:1px solid #ECEFF3;min-height:13px}
+        .circ-row:last-child{border-bottom:0}
+        .circ-name{flex:1;font-size:7px;padding:0 4px}
+        .circ-ck{flex:0 0 22px;text-align:center;font-size:9px}
+        .ck{color:#9AA3AE}.ck.on{color:#00355F;font-weight:900}
+        .chq-frame{position:relative;height:150px;border:1px solid #C2C7D1;border-radius:7px;background:#fff;overflow:hidden;padding:10px}
+        .chq-cars{position:absolute;top:10px;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:center}
+        .chq-car{height:100%;width:auto;object-fit:contain;opacity:.45;pointer-events:none}
+        .chq-b{transform:scaleX(-1)}
+        .chq-x{position:absolute;color:#DC2626;font-weight:900;font-size:18px;transform:translate(-50%,-50%);z-index:2}
+        .chq-dano{position:absolute;color:#F97316;font-weight:900;font-size:13px;transform:translate(-50%,-50%);z-index:2}
+        .chq-legend{position:absolute;left:9px;bottom:4px;font-size:6px;color:#5B6470;background:rgba(255,255,255,.7);border-radius:4px;padding:1px 4px}
+        .chq-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px;vertical-align:middle}
+        .chq-dot-x{background:#DC2626}.chq-dot-d{background:#F97316}
+        .crq-box{border:1px solid #C2C7D1;border-radius:7px;height:98px;overflow:hidden;background:#fff}
+        .crq-box img{width:100%;height:100%;object-fit:cover;display:block}
+        .crq-none{display:grid;place-items:center;background:#FEF3C7}
+        .sign-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+        .sig{background:#fff;border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;min-height:92px}
+        .sig-cap{padding:3px 6px;font-size:6.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5B6470;border-bottom:1px solid #ECEFF3;background:#F7F8FA}
+        .sig-hl{background:#EAF1FF;border-color:#B6CDEF}
+        .sig-hl .sig-cap{background:#D6E6FF;color:#00355F}
+        .sig-img{display:block;width:100%;height:60px;object-fit:contain;margin:5px 0}
+        .sig-none{display:grid;place-items:center;color:#C4CCD6;font-size:6.5px;height:60px}
+        .rpt-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+        .rpt{border:1px solid #C2C7D1;border-radius:5px;padding:3px 5px;min-height:16px;background:#FBFBFC}
+        .rpt-k{display:block;font-size:6px;color:#5B6470;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:1px}
+        .rpt-v{font-size:7.5px;font-weight:700;min-height:9px;display:block;color:#16202B}
+        .rpt-f{background:#F4F8FF}
+        .rpt-f .rpt-v{color:#00355F}
+        .rpt-e .rpt-v{background:#F3F4F5;border-radius:3px}
+        table.est{width:100%;border-collapse:collapse}
+        .est th{background:#EAF1FF;color:#00355F;font-size:7px;text-transform:uppercase;letter-spacing:.04em;padding:5px 8px;text-align:left;border:1px solid #C2C7D1}
+        .est th.ta-c{text-align:center}.est th.ta-r{text-align:right}
+        .est td{padding:4px 8px;border:1px solid #C2C7D1;font-size:8px}
+        .est tr:nth-child(even) td{background:#F7F9FC}
+        .est-a{text-align:center}.est-i{text-align:right;font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace;font-weight:800}
+        .est-app{font-weight:800}.est-app.si{color:#14532D}.est-app.no{color:#8A929C}
+        .est-num{color:#5B6470;font-size:7px;font-weight:600}
+        .est-imp-empty{color:#C4CCD6}
+        .inv-row{display:flex;gap:6px;border-bottom:1px solid #ECEFF3;padding:3px 0;min-height:13px;align-items:center}
+        .inv-row:last-child{border-bottom:0}
+        .inv-who{flex:0 0 20px;font-weight:800;font-size:7.5px;color:#00355F}
+        .inv-name{flex:0 0 34%;font-weight:800;font-size:7.5px}
+        .inv-more{flex:1;font-size:7px;color:#3F4750}
+        .foot2{display:grid;grid-template-columns:6fr 3fr 3fr;gap:8px;margin-top:9px;align-items:stretch}
+        .concl{border:1px solid #C2C7D1;border-radius:8px;padding:8px;min-height:76px;background:#fff}
+        .concl-t{font-size:6.5px;font-weight:800;text-transform:uppercase;color:#5B6470;letter-spacing:.05em;margin-bottom:4px}
+        .concl-v{font-size:8px;font-weight:600}
+        .k-box{background:#EAF1FF;border:1px solid #B6CDEF;border-radius:8px;padding:8px;min-height:76px}
+        .k-box .k-cap{font-size:6.5px;font-weight:800;text-transform:uppercase;color:#00355F;letter-spacing:.04em;margin-bottom:3px}
+        .k-box .k-val{font-size:8px;font-weight:700;color:#16202B}
+        .k-box-plain{background:#fff;border-color:#C2C7D1}
         </style></head><body>
-        <section class="pdf-page"><div class="head"><div><h1>DUA · Declaración Universal del Accidente</h1><div>ASPV · Ajuste y valuación de siniestros</div></div><div class="folio">Folio: ${safeText(state.folio)}<br>N.º Siniestro: ${safeText(data.vehicles[0].numeroSiniestro)}</div></div>
-        <div class="grid3">
-            <div class="block"><h2>Vehículo A</h2>${pdfVehicleBlock(data.vehicles[0])}</div>
-            <div class="block"><h2>Circunstancias A/B</h2><table class="circ"><tr><th>Maniobra</th><th>A</th><th>B</th></tr>${circumstanceRows}</table></div>
-            <div class="block"><h2>Vehículo B</h2>${pdfVehicleBlock(data.vehicles[1])}</div>
-        </div>
-        ${extraVehicles}
-        <div class="section"><h2>Narración del accidente</h2><div class="narr">${safeText(data.narracion)}</div></div>
-        <div class="times"><div class="narr"><b>Hora de arribo:</b> ${safeText(data.horaArribo)}</div><div class="narr"><b>Hora de término:</b> ${safeText(data.horaTermino)}</div></div>
-        <div class="crash section">
-            <div><h2>Punto de choque</h2>${pdfPuntoChoque()}</div>
-            <div><h2>Croquis</h2>${pdfCroquis()}</div>
-        </div>
-        <div class="section"><h2>Daños apreciables / preexistentes</h2><div class="narr">${safeText(data.danosApreciables)}</div><div class="narr" style="margin-top:4px">${safeText(data.danosPreexistentes)}</div></div>
-        <div class="section"><h2>Firmas</h2><div class="sign-row">${SIGNERS.map(signer => `<div class="sig">${sigImg(signer.key)}<small>${esc(signer.label)}</small></div>`).join('')}</div></div>
-        <div class="section" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:10px">
-            <div class="narr"><b>Responsable:</b> ${safeText(data.responsible)}</div>
-            <div class="narr"><b>Tipo de orden:</b> ${safeText(data.orderType)}</div>
-            <div class="narr"><b>Dictamen:</b> ${data.pendingOpinion ? 'En espera' : 'Emitido'}</div>
-            <div class="narr"><b>Ajustador:</b> ${safeText(data.adjusterName)}<br><b>Ajustador 2:</b> ${safeText(data.adjuster2Name)}</div>
-        </div>
+        <section class="pdf-page">
+            <div class="band">
+                <div class="band-top">
+                    <div>
+                        <div class="band-brand">ASPV · Ajuste y valuación de siniestros</div>
+                        <div class="band-title">DUA · Declaración Universal del Accidente</div>
+                    </div>
+                    <div class="band-badges">${dictamenBadge}<span class="badge badge-primary">Página 1 de 2</span></div>
+                </div>
+                <div class="band-strip">
+                    <div class="strip"><div class="strip-k">Folio</div><div class="strip-v mono">${safeText(state.folio)}</div></div>
+                    <div class="strip"><div class="strip-k">N.º Siniestro</div><div class="strip-v mono">${safeText(data.vehicles[0]?.numeroSiniestro)}</div></div>
+                    <div class="strip"><div class="strip-k">Ajustador asignado</div><div class="strip-v">${safeText(data.adjusterName || USER_NAME)}</div></div>
+                </div>
+            </div>
+
+            <div class="card card-amber">
+                <div class="card-h"><span class="t">Narración y Conclusión del Accidente</span><span style="margin-left:auto;font-size:6.2px;opacity:.9">Arribo ${safeText(data.horaArribo)} &nbsp;·&nbsp; Término ${safeText(data.horaTermino)}</span></div>
+                <div class="card-b"><div style="font-size:8px;font-weight:600;color:#4D2600">${safeText(data.narracion)}</div></div>
+            </div>
+
+            <div class="row-ab">
+                <div>${vehicleCard('Vehículo A', data.vehicles[0], true)}</div>
+                <div>${vehicleCard('Vehículo B', data.vehicles[1])}</div>
+            </div>
+            ${extraVehicles}
+
+            <div class="row-ab">
+                <div class="card">
+                    <div class="card-h"><span class="t">Circunstancias · Vehículo A / B</span></div>
+                    <div class="card-b"><div class="circ-col">${circumstanceRows}</div></div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="t">Punto de choque · Croquis</span></div>
+                    <div class="card-b">
+                        ${pdfPuntoChoque()}
+                        <div style="height:8px"></div>
+                        ${pdfCroquis()}
+                        <div class="vcard" style="margin-top:8px"><div class="vcard-b">${dv('Daños apreciables', data.danosApreciables)}${dv('Daños preexistentes', data.danosPreexistentes)}</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:9px">
+                <div class="card-h"><span class="t">Firmas y validación</span><span style="margin-left:auto;font-size:6.5px;color:#5B6470">Responsable: ${safeText(data.responsible)} &nbsp;·&nbsp; Tipo de orden: ${safeText(data.orderType)}</span></div>
+                <div class="card-b"><div class="sign-row">
+                    ${signerCell('conductorA', 'Conductor A')}
+                    ${signerCell('conductorB', 'Conductor B')}
+                    ${signerCell('responsable', 'Responsable')}
+                    ${signerCell('ajustador', 'Ajustador', true)}
+                    ${signerCell('ajustador2', 'Ajustador 2')}
+                </div></div>
+            </div>
         </section>
-        <section class="pdf-page p2"><div class="head"><div><h1>DUA · Involucrados, informe y estimaciones</h1><div>Folio: ${safeText(state.folio)} · Ajustador: ${safeText(data.adjusterName || USER_NAME)}</div></div><div class="folio">Página 2 de 2</div></div>
-        <div class="two-col section">
-            <div class="block"><h2>Involucrados · Vehículo A</h2>${peopleCol('A')}</div>
-            <div class="block"><h2>Involucrados · Vehículo B</h2>${peopleCol('B')}</div>
-        </div>
-        <div class="section"><h2>Informe del ajustador</h2><div class="block">${reportRows}</div></div>
-        <div class="section"><h2>Registro de estimaciones</h2><table class="est"><tr><th>Concepto</th><th>Aplica</th><th>No.</th><th>Importe</th></tr>${estimateRows}</table></div>
-        <div class="section"><h2>Conclusión</h2><div class="concl">${safeText(data.report.conclusion)}</div>
-        <div class="sign-row">${SIGNERS.filter(s => s.key === 'ajustador' || s.key === 'ajustador2').map(signer => `<div class="sig">${sigImg(signer.key)}<small>${esc(signer.label)} · Clave: ${esc(signer.key === 'ajustador' ? data.adjusterKey : data.adjuster2Key)}</small></div>`).join('')}</div></div>
+
+        <section class="pdf-page p2">
+            <div class="band" style="padding:9px 16px">
+                <div class="band-top">
+                    <div><div class="band-title" style="font-size:15px;margin:0">DUA · Involucrados, Informe y Estimaciones</div></div>
+                    <div class="band-badges"><span class="badge badge-primary">Página 2 de 2</span></div>
+                </div>
+                <div class="band-strip" style="margin-top:7px;padding-top:7px">
+                    <div class="strip"><div class="strip-k">Folio</div><div class="strip-v mono">${safeText(state.folio)}</div></div>
+                    <div class="strip" style="flex:1.6"><div class="strip-k">Ajustador</div><div class="strip-v">${safeText(data.adjusterName || USER_NAME)}</div></div>
+                </div>
+            </div>
+
+            <div class="row-2">
+                <div class="card"><div class="card-h"><span class="t">Involucrados · Vehículo A</span></div><div class="card-b">${peopleCol('A')}</div></div>
+                <div class="card"><div class="card-h"><span class="t">Involucrados · Vehículo B</span></div><div class="card-b">${peopleCol('B')}</div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-h"><span class="t">Informe del ajustador</span></div>
+                <div class="card-b"><div class="rpt-grid">${reportCells}</div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-h"><span class="t">Registro de estimaciones</span></div>
+                <div class="card-b">
+                    <table class="est"><thead><tr><th class="est-c">Concepto</th><th style="width:64px" class="ta-c">Aplica</th><th style="width:126px" class="ta-r">Importe</th></tr></thead><tbody>${estimateRows}</tbody></table>
+                </div>
+            </div>
+
+            <div class="foot2">
+                <div class="concl"><div class="concl-t">Conclusión adicional</div><div class="concl-v">${safeText(data.report.conclusion)}</div></div>
+                <div class="k-box"><div class="k-cap">Ajustador · Clave</div><div class="k-val">${safeText(data.adjusterName || USER_NAME)}</div><div class="k-val mono" style="margin-top:2px">${safeText(data.adjusterKey)}</div></div>
+                <div class="k-box k-box-plain"><div class="k-cap" style="color:#5B6470">Ajustador 2 · Clave</div><div class="k-val">${safeText(data.adjuster2Name)}</div><div class="k-val mono" style="margin-top:2px">${safeText(data.adjuster2Key)}</div></div>
+            </div>
         </section></body></html>`;
     }
 
@@ -1333,7 +1497,7 @@
         const printWindow = window.open('', '_blank');
         if (!printWindow) { toast('Permite las ventanas emergentes para imprimir la DUA.', 'error'); return; }
         printWindow.document.open();
-        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:6mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
+        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:8mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
         printWindow.document.close();
         printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
     }
