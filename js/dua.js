@@ -4,6 +4,7 @@
     const embeddedMode = new URLSearchParams(location.search).get('embed') === '1';
     if (embeddedMode) document.body.classList.add('dua-embedded');
     const API = 'https://api.aspv.com.mx/api';
+    const DUA_PDF_CSS = 'css/dua-pdf.css?v=20261231d';
     const USER_ID = localStorage.getItem('aspv_id') || '';
     const USER_NAME = localStorage.getItem('aspv_nombre') || '';
     const $ = (selector, root = document) => root.querySelector(selector);
@@ -1466,231 +1467,134 @@
             ['Pendiente', rep.pendiente]
         ].map(([label, value]) => `<td class="estd">${fld(label, value)}</td>`).join('');
 
-        return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
-        @page{size:letter;margin:6mm}
-        *{box-sizing:border-box}
-        html,body{margin:0;padding:0;background:#fff}
-        body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        .pdf-page{width:816px;height:1056px;padding:24px 24px 20px;overflow:hidden;background:#fff;page-break-after:always;font-family:"Plus Jakarta Sans","Inter","Helvetica Neue",Helvetica,Arial,sans-serif;color:#16202B;font-size:7.5px;line-height:1.2}
-        .pdf-page:last-child{page-break-after:auto}
-        .e-p2{page-break-before:always;font-size:8px}
-        .mono{font-family:"JetBrains Mono","SFMono-Regular",Consolas,Menlo,monospace}
-        .eband{background:#00355F;color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:8px}
-        .eband2{padding:8px 14px}
-        .eband-t{width:100%;border-collapse:collapse}
-        .eband-t td{vertical-align:middle;padding:0}
-        .eband-l{width:56%}
-        .eband-r{width:44%;text-align:right}
-        .ebrand{font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
-        .etitle{font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}
-        .etitle2{font-size:12px}
-        .eband-tags{margin-bottom:4px}
-        .eband-tags .tag{margin-left:4px}
-        .efolio{display:inline-block;background:#fff;color:#00355F;border-radius:6px;padding:4px 8px;text-align:left}
-        .efolio-k{font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;margin-right:4px}
-        .efolio-v{font-size:8.5px;font-weight:800;margin-right:10px}
-        .efolio-mini{font-size:7px;opacity:.9;margin-top:2px}
-        .elayout{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}
-        .ecol{width:33.33%;vertical-align:top;padding:0 4px}
-        .ecol:first-child{padding-left:0}
-        .ecol:last-child{padding-right:0}
-        .ecol31{width:31%}
-        .ecol38{width:38%}
-        .ecol2{width:50%}
-        .elayout2{margin-bottom:0}
-        .ecard{border:1px solid #C2C7D1;border-radius:8px;background:#fff;overflow:hidden;margin-bottom:8px}
-        .elayout .ecard{margin-bottom:0}
-        .ebar{background:#00355F;color:#fff;padding:4px 8px;font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-        .ebar-l{float:left}
-        .ebar-r{float:right;font-weight:700;text-transform:none;letter-spacing:0;font-size:6.4px}
-        .ebody{padding:6px}
-        .ebody2{padding:8px}
-        .sub-h{border-left:4px solid #00355F;background:#EAF1FF;color:#00355F;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 5px;margin:5px 0 3px;text-align:center}
-        .eft{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
-        .eft4{border-spacing:3px;margin-top:1px}
-        .eftgap{margin-top:2px}
-        .eftd{padding:0;vertical-align:top}
-        .ef{display:table;width:100%;border:1px solid #C2C7D1;border-radius:3px;overflow:hidden;table-layout:fixed}
-        .ef-k,.ef-v{display:table-cell;vertical-align:middle}
-        .ef-k{width:38%;background:#F3F4F5;border-right:1px solid #C2C7D1;padding:1px 3px;font-size:5.4px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;color:#5B6470;line-height:1.1}
-        .ef-v{background:#EAF1FF;padding:1px 4px;font-size:7px;font-weight:700;line-height:1.15;word-break:break-word}
-        .ef-v.ef-e{background:#F3F4F5}
-        .ef-c .ef-v{text-align:center}
-        .eft4 .ef-k{padding:2px 4px}
-        .eft4 .ef-v{padding:3px 5px;font-size:6.8px;line-height:1.2}
-        .ecc{width:100%;border-collapse:collapse;table-layout:fixed}
-        .ecc th{background:#EAF1FF;color:#00355F;font-size:6.8px;text-transform:uppercase;letter-spacing:.04em;padding:3px 4px;border-bottom:1px solid #C2C7D1;text-align:center}
-        .ecc td{padding:3px 4px;border-bottom:1px solid #ECEFF3;font-size:8px;line-height:1.15;vertical-align:middle}
-        .ecc td.ect{text-align:center;font-weight:600}
-        .ec-side{text-align:left;white-space:nowrap;font-size:7px;font-weight:800;color:#5B6470}
-        .ec-side-r{text-align:right}
-        .ecc th.ec-side{text-align:left}
-        .ecc th.ec-side-r{text-align:right}
-        .ec-a-lbl,.ec-b-lbl{font-weight:800;font-size:7px;color:#5B6470}
-        .ec-box{font-size:10px;color:#9AA3AE;margin:0 2px;vertical-align:middle;line-height:1}
-        .ec-num{display:inline-block;min-width:9px;text-align:center;font-size:7.5px;font-weight:800;color:#00355F}
-        .eca-on{background:#EAF1FF;color:#00355F}
-        .eca-on .ec-box{color:#00355F}
-        .ecb-on{background:#FEF3C7;color:#78350F}
-        .ecb-on .ec-box{color:#78350F}
-        .ecr-on td{font-weight:700}
-        .enote{margin-top:4px;padding:3px 5px;border:1px dashed #C2C7D1;border-radius:4px;font-size:5.8px;color:#5B6470;background:#F3F4F5}
-        .eriesgo{margin-top:4px;display:table;width:100%;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden}
-        .eriesgo-k,.eriesgo-v{display:table-cell;padding:2px 5px;font-size:6.4px}
-        .eriesgo-k{width:38%;background:#F3F4F5;font-weight:800;text-transform:uppercase;color:#5B6470;border-right:1px solid #C2C7D1}
-        .eriesgo-v{background:#EAF1FF;font-weight:700}
-        .eextra{margin-bottom:8px}
-        .eextra-h{background:#0F4C81;color:#fff;border-radius:6px;padding:2px 8px;font-size:6.4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
-        .eextra-t{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #C2C7D1}
-        .eextra-t td{padding:2px 5px;border-bottom:1px solid #ECEFF3;font-size:6.3px;vertical-align:top}
-        .eextra-l{width:74px;background:#EAF1FF;color:#00355F;font-weight:800}
-        .eextra-c{width:21%}
-        .eprotesta{font-size:6.3px;line-height:1.3;color:#3F4750;border:1px solid #C2C7D1;background:#F3F4F5;border-radius:6px;padding:4px 7px;margin-bottom:8px;text-align:justify}
-        .esec{background:#0F4C81;color:#fff;border-radius:6px;padding:3px 8px;font-size:6.8px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
-        .enart{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px}
-        .enartd{vertical-align:top;padding:0 4px}
-        .enartd:first-child{padding-left:0}
-        .enartd:last-child{padding-right:0}
-        .enar{border:1px solid #C2C7D1;border-radius:8px;overflow:hidden;background:#fff;min-height:84px}
-        .enar-h{background:#EAF1FF;color:#00355F;border-bottom:1px solid #C2C7D1;padding:3px 7px;font-size:6.2px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
-        .enar-tx{padding:5px 7px;font-size:7px;min-height:38px;line-height:1.3}
-        .etimes{border-top:1px solid #C2C7D1;background:#F3F4F5;padding:3px 7px;font-size:6.4px}
-        .etimes span{margin-right:12px}
-        .esign-t{width:100%;border-collapse:collapse;table-layout:fixed}
-        .esign-td{padding:3px 4px;vertical-align:bottom}
-        .esig{text-align:center}
-        .esig-img{height:40px;border-bottom:1px solid #5B6470;background:#fff}
-        .esig-l{font-size:5.8px;font-weight:700;color:#5B6470;text-transform:uppercase;margin-top:2px}
-        .esil{position:relative;width:68px;height:91px;margin:0 auto 4px}
-        .ex{position:absolute;color:#DC2626;font-weight:900;font-size:15px;line-height:1;transform:translate(-50%,-50%);z-index:2}
-        .ecenter{text-align:center}
-        .edano{margin-top:4px;text-align:left;border:1px solid #C2C7D1;border-radius:4px;overflow:hidden}
-        .edano-k{display:block;background:#F3F4F5;border-bottom:1px solid #C2C7D1;padding:1px 4px;font-size:5.6px;font-weight:800;text-transform:uppercase;color:#5B6470}
-        .edano-v{display:block;padding:2px 4px;font-size:6.4px;min-height:12px;line-height:1.25}
-        .ecroquis{height:98px;border:1px solid #C2C7D1;border-radius:6px;background:#F3F4F5;overflow:hidden;text-align:center;margin-bottom:4px}
-        .etags{text-align:center;margin:3px 0}
-        .etags .tag{margin:1px 2px}
-        .tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap}
-        .tag-blue{background:#0F4C81;color:#fff}
-        .tag-soft{background:#EAF1FF;color:#00355F;border:1px solid #C2C7D1}
-        .tag-warn{background:#FEF3C7;color:#78350F}
-        .tag-white{background:#fff;color:#00355F}
-        .tag-success{background:#DCFCE7;color:#14532D}
-        .efoot,.estrip{width:100%;border-collapse:collapse;table-layout:fixed}
-        .efoot .estd,.estrip .estd{padding:0 2px;vertical-align:top}
-        .efoot .estd:first-child,.estrip .estd:first-child{padding-left:0}
-        .efoot .estd:last-child,.estrip .estd:last-child{padding-right:0}
-        .eest-head{background:#EAF1FF;border-bottom:1px solid #C2C7D1;color:#00355F;font-weight:800;font-size:7px;text-transform:uppercase;letter-spacing:.04em;padding:4px 8px}
-        .eest-head-l{float:left}
-        .eest-head-r{float:right;text-transform:none;letter-spacing:0;font-size:7.5px}
-        .eest{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #C2C7D1}
-        .eest th{background:#F3F4F5;color:#5B6470;font-size:5.6px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 4px;border-bottom:1px solid #C2C7D1;text-align:left}
-        .eest td{padding:2px 4px;border-bottom:1px solid #ECEFF3;font-size:6.5px;vertical-align:top}
-        .eest th.eest-a,.eest td.eest-a{width:34px;text-align:center;white-space:nowrap}
-        .eest th.eest-n,.eest td.eest-n{width:20px;text-align:center}
-        .eest th.eest-i,.eest td.eest-i{width:66px;text-align:right}
-        .eest-on td{background:#EAF1FF;color:#00355F;font-weight:700}
-        .eest-i{font-weight:700}
-        .eest-esp{font-size:5.8px;color:#5B6470;font-weight:400}
-        .einv{padding:3px 0;border-bottom:1px solid #ECEFF3}
-        .einv:last-child{border-bottom:0}
-        .einv-n{font-weight:800;color:#00355F;font-size:6.4px;text-transform:uppercase;letter-spacing:.03em;margin-right:5px}
-        .einv-name{font-weight:800;font-size:7px}
-        .einv-top .tag{margin-left:4px}
-        .einv-none{color:#8A929C;font-size:6.4px}
-        .einv-row{font-size:6.5px;color:#3F4750;margin-top:1px}
-        .einv-row span{margin-right:10px}
-        .econcl{background:#FFEDE3;border:1px solid #E7C9AE;border-radius:8px;padding:9px 11px;color:#4D2600;min-height:190px}
-        .econcl-h{font-size:7px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;color:#7A3E00}
-        .econcl-tx{font-size:8px;font-weight:600;line-height:1.35;min-height:80px}
-        .econcl-name{border-top:1px solid #E7C9AE;padding-top:5px;margin-top:8px;font-size:6.8px}
-        .e-p2 .ebar{font-size:8px;padding:5px 9px}
-        .e-p2 .ebody{padding:10px}
-        .e-p2 .ef-k{font-size:6px}
-        .e-p2 .ef-v{font-size:8px}
-        .e-p2 .einv{padding:5px 0}
-        .e-p2 .einv-n{font-size:7px}
-        .e-p2 .einv-name{font-size:8px}
-        .e-p2 .einv-row{font-size:7.3px;margin-top:2px}
-        .e-p2 .einv-none{font-size:7px}
-        .e-p2 .eest th{font-size:6px;padding:3px 5px}
-        .e-p2 .eest td{font-size:7.2px;padding:3px 5px}
-        .e-p2 .eest-head{font-size:7.5px;padding:5px 9px}
-        .e-p2 .econcl-tx{font-size:8.5px}
-        </style></head><body>
+        // ---------- HOJA 1 (clases de css/dua-pdf.css) ----------
+        const vehicleColumn = (letter, raw) => {
+            const v = raw || {};
+            const vigencia = [v.vigenciaDe, v.vigenciaA].filter(hasVal).join(' → ');
+            const nombreConductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
+            const edadSexo = [v.conductorEdad, v.conductorSexo].filter(hasVal).join(' / ');
+            const top = fld2([
+                [fld('Fecha ocurr.', v.fechaOcurrido, true, true), fld('Hora ocurr.', v.horaOcurrido, true, true)],
+                [fld('Fecha atención', v.fechaAtencion, true, true), fld('Ciudad', v.ciudad)],
+                [fld('Colonia / crucero', v.coloniaCruce)],
+                [fld('Nombre Cía.', v.compania, false, true)],
+                [fld('No. Póliza', v.numeroPoliza, true, true), fld('No. Siniestro', v.numeroSiniestro, true, true)],
+                [fld('No. Reporte', v.numeroReporte, true, true), fld('Vigencia', vigencia, true, true)]
+            ]) + fld2([
+                [fld('Cobertura', v.cobertura), fld('Cobranza', v.cobranza)],
+                [fld('Tipo póliza', v.tipoPoliza), fld('Causa', v.causa)]
+            ], 'eft4') + fld2([
+                [fld('VIN (emisión)', v.vehiculoVin, true)]
+            ], 'eftgap');
+            const asegurado = fld2([
+                [fld('Nombre', v.asegurado)],
+                [fld('Teléfono', v.telefonoAsegurado, true)]
+            ]);
+            const conductor = fld2([
+                [fld('Nombre', nombreConductor)],
+                [fld('Edad / Sexo', edadSexo), fld('Teléfono', v.conductorTelefono, true)],
+                [fld('Domicilio', v.conductorDomicilio)],
+                [fld('Correo', v.conductorCorreo)],
+                [fld('No. licencia', v.licenciaNumero, true), fld('Vigencia lic.', v.licenciaValidaHasta, true)],
+                [fld('Entidad', v.licenciaEntidad), fld('Tipo', v.licenciaTipo)]
+            ]);
+            const vehiculo = fld2([
+                [fld('Marca', v.vehiculoMarca), fld('Tipo', v.vehiculoTipo)],
+                [fld('Modelo', v.vehiculoModelo), fld('Color', v.vehiculoColor)],
+                [fld('Placas', v.vehiculoPlacas, true), fld('Uso', v.usoVehiculo)],
+                [fld('Serie / VIN', v.vehiculoVin, true)]
+            ]);
+            return `<div class="ecard e-vcard"><div class="ebar">VEHÍCULO ${esc(letter)}</div><div class="ebody">${top}<div class="sub-h">Asegurado</div>${asegurado}<div class="sub-h">Conductor</div>${conductor}<div class="sub-h">Vehículo</div>${vehiculo}</div></div>`;
+        };
+
+        const circRows = officialCirc.map((item, index) => {
+            const a = circA.includes(item);
+            const b = circB.includes(item);
+            return `<tr class="${a || b ? 'ecr-on' : ''}">
+                <td class="ec-side${a ? ' eca-on' : ''}"><span class="ec-a-lbl">A</span><span class="ec-box">${a ? '☒' : '☐'}</span><span class="ec-num">${index + 1}</span></td>
+                <td class="ect">${esc(item)}</td>
+                <td class="ec-side ec-side-r${b ? ' ecb-on' : ''}"><span class="ec-num">${index + 1}</span><span class="ec-box">${b ? '☒' : '☐'}</span><span class="ec-b-lbl">B</span></td>
+            </tr>`;
+        }).join('');
+        const circunstanciasCard = `<div class="ecard e-vcard"><div class="ebar">CIRCUNSTANCIAS (1–19)</div><div class="ebody"><table class="ecc"><colgroup><col style="width:62px"><col><col style="width:62px"></colgroup><thead><tr><th class="ec-side eca">A</th><th class="ect">Maniobra / circunstancia</th><th class="ec-side ec-side-r ecb">B</th></tr></thead><tbody>${circRows}</tbody></table><div class="enote">Firma obligatoria del conductor al calce de esta declaración.</div></div></div>`;
+
+        const p1AllExtras = (data.vehicles || []).slice(2);
+        const extraHtml = p1AllExtras.length ? `<div class="eextra"><div class="eextra-h">Vehículos adicionales</div><table class="eextra-t"><tbody>${p1AllExtras.map((v, idx) => {
+            const letter = vehicleLabel(idx + 2);
+            const veh = [v.vehiculoMarca, v.vehiculoTipo, v.vehiculoModelo, v.vehiculoColor].filter(hasVal).join(' ');
+            const placas = [v.vehiculoPlacas, v.vehiculoVin].filter(hasVal).join(' · ');
+            const poliza = [v.compania, v.numeroPoliza].filter(hasVal).join(' · ');
+            const conductor = `${v.conductorNombre || ''} ${v.conductorApellidos || ''}`.trim();
+            return `<tr><td class="eextra-l">VEHÍCULO ${esc(letter)}</td><td class="eextra-c"><b>Aseguradora / Póliza:</b> ${safeText(poliza)}</td><td class="eextra-c"><b>Conductor:</b> ${safeText(conductor)}</td><td class="eextra-c"><b>Vehículo:</b> ${safeText(veh)}${placas ? ` · ${esc(placas)}` : ''}</td><td class="eextra-c"><b>N.º siniestro:</b> ${safeText(v.numeroSiniestro)}</td></tr>`;
+        }).join('')}</tbody></table></div>` : '';
+
+        const p1ChqPos = data.puntoChoquePos || { x: 50, y: 50 };
+        const p1XPct = pct(p1ChqPos.x);
+        const p1YPct = pct(p1ChqPos.y);
+        const silueta = letter => `<div class="esil"><img src="assets/img/silueta-carro.png" alt="Vehículo ${esc(letter)}" style="width:100%;height:100%;object-fit:contain;opacity:.45;display:block"><span class="ex" style="left:${p1XPct}%;top:${p1YPct}%">✕</span></div>`;
+        const danosA = hasVal(data.danosApreciables) ? esc(data.danosApreciables) : '<span style="color:#9AA3AE">Sin registro</span>';
+        const danosPre = hasVal(data.danosPreexistentes) ? esc(data.danosPreexistentes) : '<span style="color:#9AA3AE">Sin registro</span>';
+        const choqueCard = letter => `<div class="ecard"><div class="ebar">PUNTO DE CHOQUE · VEHÍCULO ${esc(letter)}</div><div class="ebody ecenter">${silueta(letter)}<div class="edano"><span class="edano-k">Daños apreciables</span><span class="edano-v">${danosA}</span></div><div class="edano"><span class="edano-k">Daños preexistentes</span><span class="edano-v">${danosPre}</span></div></div></div>`;
+        const croquisCard = `<div class="ecard"><div class="ebar">CROQUIS DE CRUCERO</div><div class="ebody ecenter"><div class="ecroquis">${data.croquisCaptura ? `<img src="${data.croquisCaptura}" alt="Croquis" style="width:100%;height:100%;object-fit:contain;display:block">` : `<span class="tag tag-warn" style="margin-top:42px">Sin croquis</span>`}</div><div class="etags">${tag('blue', `Responsable: ${data.responsible || '—'}`)}${tag('soft', `Orden: ${data.orderType || '—'}`)}</div><div class="edano"><span class="edano-k">Punto de choque</span><span class="edano-v">${safeText(data.puntoChoque)}</span></div></div></div>`;
+
+        const hasAdj2 = hasVal(data.adjuster2Name) || hasVal(data.adjuster2Key);
+        const footCols = [
+            fld('Ajustador', data.adjusterName || USER_NAME),
+            fld('Clave', data.adjusterKey, true),
+            ...(hasAdj2 ? [fld('Ajustador 2', [data.adjuster2Name, data.adjuster2Key].filter(hasVal).join(' · '))] : []),
+            fld('Dictamen', data.pendingOpinion ? 'En espera' : 'Emitido')
+        ];
+        const footCells = footCols.map(cell => `<td class="estd">${cell}</td>`).join('');
+
+        return `<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body>
         <section class="pdf-page">
-            <!-- Encabezado azul (2 celdas) -->
-            <table width="100%" style="border-collapse:collapse;background:#00355F;color:#FFFFFF;margin-bottom:8px;">
-                <tr>
-                    <td width="58%" style="padding:10px 14px;vertical-align:middle;">
-                        <div style="font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-bottom:2px;">ASPV · Ajuste y valuación de siniestros</div>
-                        <div style="font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1;">Declaración Universal del Accidente</div>
-                        <div style="margin-top:4px;">
-                            <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap;background:#FFFFFF;color:#00355F;margin-right:4px;">Responsable: ${esc(data.responsible || '—')}</span>
-                            <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:6px;font-weight:800;line-height:1.45;white-space:nowrap;background:#FFFFFF;color:#00355F;">Tipo de orden: ${esc(data.orderType || '—')}</span>
-                        </div>
+            <div class="eband">
+                <table class="eband-t"><tr>
+                    <td class="eband-l">
+                        <div class="ebrand">ASPV · Ajuste y valuación de siniestros</div>
+                        <div class="etitle">Declaración Universal del Accidente</div>
                     </td>
-                    <td width="42%" style="padding:10px 14px;vertical-align:middle;text-align:right;">
-                        <table style="display:inline-table;vertical-align:middle;border-collapse:collapse;background:#FFFFFF;color:#00355F;"><tr>
-                            <td style="padding:4px 8px;text-align:left;">
-                                <span style="font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;">Folio</span>
-                                <span style="font-size:8.5px;font-weight:800;${p1Mono}margin-left:4px;margin-right:10px;">${safeText(state.folio)}</span>
-                                <span style="font-size:5.5px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5B6470;">N.º Siniestro</span>
-                                <span style="font-size:8.5px;font-weight:800;${p1Mono}margin-left:4px;">${safeText(vehA.numeroSiniestro)}</span>
-                            </td>
-                        </tr></table>
+                    <td class="eband-r">
+                        <div class="eband-tags">${tag('white', `Responsable: ${data.responsible || '—'}`)}${tag('white', `Tipo de orden: ${data.orderType || '—'}`)}</div>
+                        <div class="efolio"><span class="efolio-k">Folio</span><span class="efolio-v mono">${safeText(state.folio)}</span><span class="efolio-k">N.º Siniestro</span><span class="efolio-v mono">${safeText(vehA.numeroSiniestro)}</span></div>
                     </td>
-                </tr>
-            </table>
-
-            <!-- Bloque principal: 3 columnas (32% | 36% | 32%) -->
-            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
-                <tr>
-                    <td width="32%" valign="top" style="width:32%;vertical-align:top;padding:0 4px 0 0;">${p1Vehicle('A', vehA)}</td>
-                    <td width="36%" valign="top" style="width:36%;vertical-align:top;padding:0 4px;">${p1Circunstancias()}</td>
-                    <td width="32%" valign="top" style="width:32%;vertical-align:top;padding:0 0 0 4px;">${p1Vehicle('B', vehB)}</td>
-                </tr>
-            </table>
-            ${p1Extras()}
-
-            <!-- Declaración bajo protesta (1 celda) -->
-            <table width="100%" style="border-collapse:collapse;margin-bottom:8px;"><tr>
-                <td width="100%" style="border:1px solid #C2C7D1;background:#F3F4F5;padding:4px 7px;font-size:6.3px;line-height:1.3;color:#3F4750;text-align:justify;"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</td>
+                </tr></table>
+            </div>
+            <table class="elayout elayout-upper"><tr>
+                <td class="ecol ecol31">${vehicleColumn('A', vehA)}</td>
+                <td class="ecol ecol38">${circunstanciasCard}</td>
+                <td class="ecol ecol31">${vehicleColumn('B', vehB)}</td>
             </tr></table>
-
-            <!-- Breve narración + Firmas (50% | 50%) -->
-            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
-                <tr>
-                    <td width="50%" valign="top" style="width:50%;vertical-align:top;padding:0 4px 0 0;">
-                        ${p1Card('Breve narración del accidente', `
-                            <table width="100%" style="border-collapse:collapse;table-layout:fixed;">
-                                <tr><td style="padding:4px 6px;vertical-align:top;"><div style="min-height:34px;font-size:7px;line-height:1.3;">${safeText(data.narracion)}</div></td></tr>
-                                <tr><td style="border-top:1px solid #C2C7D1;background:#F3F4F5;padding:2px 6px;font-size:6.4px;"><b>Arribo:</b> ${safeText(data.horaArribo)} &nbsp;&nbsp; <b>Término:</b> ${safeText(data.horaTermino)}</td></tr>
-                            </table>`, '#0F4C81')}
-                    </td>
-                    <td width="50%" valign="top" style="width:50%;vertical-align:top;padding:0 0 0 4px;">
-                        ${p1Card('Firmas de conformidad', p1Firmas(), '#0F4C81')}
-                    </td>
-                </tr>
-            </table>
-
-            <!-- Punto de choque A | Croquis | Punto de choque B (33% | 34% | 33%) -->
-            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-bottom:8px;">
-                <tr>
-                    <td width="33%" valign="top" style="width:33%;vertical-align:top;padding:0 3px 0 0;">${p1Choque('A')}</td>
-                    <td width="34%" valign="top" style="width:34%;vertical-align:top;padding:0 3px;">${p1Croquis()}</td>
-                    <td width="33%" valign="top" style="width:33%;vertical-align:top;padding:0 0 0 3px;">${p1Choque('B')}</td>
-                </tr>
-            </table>
-
-            <!-- Pie: Ajustador / Clave / Dictamen -->
-            <table width="100%" style="border-collapse:collapse;table-layout:fixed;margin-top:6px;">
-                <tr>
-                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 3px 0 0;">${p1Field('Ajustador', data.adjusterName || USER_NAME)}</td>
-                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 3px;">${p1Field('Clave', data.adjusterKey, { mono: true })}</td>
-                    <td width="33.33%" valign="top" style="width:33.33%;vertical-align:top;padding:0 0 0 3px;">${p1Field('Dictamen', data.pendingOpinion ? 'En espera' : 'Emitido')}</td>
-                </tr>
-            </table>
+            ${extraHtml}
+            <div class="eprotesta"><b>Declaración bajo protesta de decir verdad.</b> Manifestamos que los datos, la narración, el croquis y el punto de choque contenidos en este documento son veraces y corresponden a los hechos ocurridos; cualquier omisión o falsedad será responsabilidad de quien la suscribe.</div>
+            <div class="esec">Breve narración del accidente</div>
+            <table class="enart"><tr>
+                <td class="enartd" style="width:62%">
+                    <div class="enar">
+                        <div class="enar-h">Narración del accidente</div>
+                        <div class="enar-tx">${safeText(data.narracion)}</div>
+                        <div class="etimes"><span><b>Arribo:</b> ${safeText(data.horaArribo)}</span><span><b>Término:</b> ${safeText(data.horaTermino)}</span></div>
+                    </div>
+                </td>
+                <td class="enartd" style="width:38%">
+                    <div class="enar">
+                        <div class="enar-h">Firmas de conformidad</div>
+                        <table class="esign-t"><tr>
+                            <td class="esign-td">${sigCell('conductorA', 'Conductor A')}</td>
+                            <td class="esign-td">${sigCell('conductorB', 'Conductor B')}</td>
+                        </tr><tr>
+                            <td class="esign-td">${sigCell('responsable', 'Responsable')}</td>
+                            <td class="esign-td">${sigCell('ajustador', 'Ajustador')}</td>
+                        </tr></table>
+                    </div>
+                </td>
+            </tr></table>
+            <table class="elayout"><tr>
+                <td class="ecol">${choqueCard('A')}</td>
+                <td class="ecol">${croquisCard}</td>
+                <td class="ecol">${choqueCard('B')}</td>
+            </tr></table>
+            <table class="efoot"><tr>${footCells}</tr></table>
         </section>
 
         <section class="pdf-page e-p2">
@@ -1797,8 +1701,10 @@
     function printPdf() {
         const printWindow = window.open('', '_blank');
         if (!printWindow) { toast('Permite las ventanas emergentes para imprimir la DUA.', 'error'); return; }
+        const cssHref = new URL(DUA_PDF_CSS, window.location.href).href;
+        const html = makePdfHtml().replace('</head>', `<link rel="stylesheet" href="${cssHref}"></head>`);
         printWindow.document.open();
-        printWindow.document.write(makePdfHtml().replace('</head>', '<style>@page{size:letter;margin:6mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.pdf-page{width:auto;height:auto;padding:0}</style></head>'));
+        printWindow.document.write(html);
         printWindow.document.close();
         printWindow.onload = () => { printWindow.focus(); printWindow.print(); };
     }
