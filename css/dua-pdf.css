@@ -73,9 +73,153 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ebody { padding: 6px; }
 .ebody2 { padding: 8px; }
 /* Barras azules centradas para Asegurado / Conductor / Vehículo */
-.sub-h { background: #00355F; color: #FFFFFF; font-size: 6.4px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 2px 5px; margin: 5px 0 3px; text-align: center; border-radius: 3px; }
+.sub-h {
+    background: #00355F;
+    color: #FFFFFF;
+    text-align: center;
+    font-size: 7.5px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 3px;
+    margin: 4px 0 3px;
+}
 
-/* Cajitas suaves de campos */
+/* Hoja 1 · Vehículo A y B (diseño Stitch sin bordes gruesos) */
+.v-dates {
+    background: #F3F4F5;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 5px;
+    margin-bottom: 3px;
+}
+.v-dates-t {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.v-dates-t td {
+    width: 33.33%;
+    text-align: center;
+    padding: 0 2px;
+    vertical-align: middle;
+}
+.v-dt-k {
+    display: block;
+    font-size: 6.5px;
+    color: #42474F;
+    font-weight: 600;
+    line-height: 1.15;
+}
+.v-dt-v {
+    display: block;
+    font-size: 7.5px;
+    font-weight: 700;
+    color: #16202B;
+    white-space: nowrap;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+.v-loc {
+    background: #F3F4F5;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 5px;
+    margin-bottom: 3px;
+}
+.v-loc-k {
+    display: block;
+    font-size: 6.5px;
+    color: #42474F;
+    font-weight: 600;
+    line-height: 1.15;
+}
+.v-loc-v {
+    font-size: 7px;
+    font-weight: 700;
+    color: #16202B;
+    line-height: 1.2;
+    min-height: 17px;
+    margin-top: 1px;
+    word-break: break-word;
+}
+
+.v-kv {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2.5px;
+}
+.v-kv-k {
+    width: 34%;
+    font-size: 7px;
+    color: #42474F;
+    font-weight: 600;
+    padding-right: 4px;
+    line-height: 1.15;
+}
+.v-kv-v {
+    width: 66%;
+    text-align: center;
+    background: #F3F4F5;
+    border: none;
+    border-radius: 3px;
+    padding: 3px 5px;
+    font-size: 7px;
+    font-weight: 700;
+    color: #16202B;
+    line-height: 1.15;
+    word-break: break-word;
+}
+.v-kv-v.v-kv-cia {
+    background: #EAF1FF;
+    color: #001C37;
+    font-weight: 700;
+}
+
+.v-gt {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.v-gtd {
+    padding: 0 0 2.5px 0;
+    vertical-align: top;
+}
+.v-gt tr:last-child .v-gtd {
+    padding-bottom: 0;
+}
+.v-gtd-l { padding-right: 1.5px; }
+.v-gtd-r { padding-left: 1.5px; }
+
+.v-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #F3F4F5;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 5px;
+}
+.v-box-k {
+    font-size: 6.5px;
+    color: #42474F;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-right: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.v-box-v {
+    font-size: 7px;
+    font-weight: 700;
+    color: #16202B;
+    line-height: 1.15;
+    text-align: right;
+    min-width: 0;
+    word-break: break-word;
+}
+
+/* Campos con borde (pie Hoja 1 y Hoja 2) */
 .eft { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 .eft4 { border-spacing: 3px; margin-top: 1px; }
 .eftgap { margin-top: 2px; }
@@ -91,26 +235,114 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* Circunstancias 1–19 */
 .ecc { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.ecc th { background: #EAF1FF; color: #00355F; font-size: 6.8px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 4px; border-bottom: 1px solid #C2C7D1; text-align: center; }
-.ecc td { padding: 4px 4px; border-bottom: 1px solid #ECEFF3; font-size: 8.2px; line-height: 1.15; vertical-align: middle; }
-.ecc td.ect { text-align: center; font-weight: 600; }
-.ec-side { text-align: left; white-space: nowrap; font-size: 7px; font-weight: 800; color: #5B6470; }
+.ecc th {
+    background: transparent;
+    color: #00355F;
+    font-size: 7px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: 3px 4px 4px;
+    border-bottom: 1px solid #C2C7D1;
+    text-align: center;
+    vertical-align: middle;
+}
+.ecc td {
+    padding: 4.5px 4px;
+    border-bottom: 1px solid #ECEFF3;
+    font-size: 7.7px;
+    line-height: 1.15;
+    vertical-align: middle;
+    color: #16202B;
+}
+.ecc td.ect { text-align: center; font-weight: 500; }
+.ecr-on td.ect { font-weight: 700; color: #001C37; }
+.ec-side { text-align: left; white-space: nowrap; vertical-align: middle; line-height: 1; }
 .ec-side-r { text-align: right; }
-.ecc th.ec-side { text-align: left; }
-.ecc th.ec-side-r { text-align: right; }
-.ec-a-lbl, .ec-b-lbl { font-weight: 800; font-size: 7px; color: #5B6470; }
-.ec-box { font-size: 10px; color: #9AA3AE; margin: 0 2px; vertical-align: middle; line-height: 1; }
-.ec-num { display: inline-block; min-width: 9px; text-align: center; font-size: 7.5px; font-weight: 800; color: #00355F; }
-.eca-on { background: #EAF1FF; color: #00355F; }
-.eca-on .ec-box { color: #00355F; }
-.ecb-on { background: #FEF3C7; color: #78350F; }
-.ecb-on .ec-box { color: #78350F; }
-.ecr-on td { font-weight: 700; }
-.enote { margin-top: 4px; padding: 3px 5px; border: 1px dashed #C2C7D1; border-radius: 4px; font-size: 5.8px; color: #5B6470; background: #F3F4F5; }
-.eriesgo { margin-top: 4px; display: table; width: 100%; border: 1px solid #C2C7D1; border-radius: 4px; overflow: hidden; }
-.eriesgo-k, .eriesgo-v { display: table-cell; padding: 2px 5px; font-size: 6.4px; }
-.eriesgo-k { width: 38%; background: #F3F4F5; font-weight: 800; text-transform: uppercase; color: #5B6470; border-right: 1px solid #C2C7D1; }
-.eriesgo-v { background: #EAF1FF; font-weight: 700; }
+.ecc th.ec-side { text-align: left; padding-left: 5px; }
+.ecc th.ec-side-r { text-align: right; padding-right: 5px; }
+.ec-box {
+    display: inline-block;
+    width: 9.5px;
+    height: 9.5px;
+    border: 1.2px solid #8C95A2;
+    border-radius: 2px;
+    background: #FFFFFF;
+    vertical-align: middle;
+    text-align: center;
+    line-height: 8px;
+    font-size: 7px;
+    font-weight: 900;
+    color: transparent;
+}
+.ec-box-on {
+    background: #00355F;
+    border-color: #00355F;
+    color: #FFFFFF;
+}
+.ec-num {
+    display: inline-block;
+    min-width: 11px;
+    text-align: center;
+    font-size: 7.5px;
+    font-weight: 700;
+    color: #42474F;
+    vertical-align: middle;
+    line-height: 1;
+    margin: 0 2px;
+}
+.eca-on { background: #EAF1FF; }
+.eca-on .ec-num { color: #00355F; font-weight: 800; }
+.ecb-on { background: #FEF3C7; }
+.ecb-on .ec-box-on { background: #78350F; border-color: #78350F; }
+.ecb-on .ec-num { color: #78350F; font-weight: 800; }
+.enote {
+    margin-top: 6px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 4px;
+    font-size: 6.5px;
+    color: #42474F;
+    background: #F3F4F5;
+    text-align: center;
+}
+.enote b { color: #001C37; }
+.eriesgo-wrap {
+    margin-top: 4px;
+    background: #F3F4F5;
+    border-radius: 4px;
+    padding: 4.5px 6px;
+}
+.eriesgo-t {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+.eriesgo-t td {
+    padding: 0;
+    vertical-align: middle;
+    line-height: 1;
+}
+.er-side {
+    width: 54px;
+    text-align: left;
+    white-space: nowrap;
+}
+.er-side-r { text-align: right; }
+.er-lbl {
+    display: inline-block;
+    vertical-align: middle;
+    font-size: 7px;
+    font-weight: 600;
+    color: #42474F;
+    margin-right: 3px;
+}
+.er-mid {
+    text-align: center;
+    font-size: 7.2px;
+    font-weight: 700;
+    color: #001C37;
+}
 
 /* Vehículos adicionales */
 .eextra { margin-bottom: 8px; }
