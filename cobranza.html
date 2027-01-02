@@ -44,6 +44,18 @@
         .badge-pendiente { background: rgba(243, 156, 18, 0.16); color: #f39c12; border: 1px solid rgba(243, 156, 18, 0.4); }
         .badge-penalizacion { background: rgba(230, 126, 34, 0.18); color: #e67e22; border: 1px solid rgba(231, 76, 60, 0.45); }
         .badge-cancelado { background: rgba(231, 76, 60, 0.14); color: #e74c3c; border: 1px solid rgba(149, 165, 166, 0.5); text-decoration: line-through; }
+        .badge-antiguedad {
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.74em;
+            display: inline-block;
+            white-space: nowrap;
+            cursor: help;
+        }
+        .badge-antiguedad-normal { background: rgba(148, 163, 184, 0.16); color: var(--text-muted); border: 1px solid var(--border-color); }
+        .badge-antiguedad-amarillo { background: rgba(241, 196, 15, 0.18); color: #d4ac0d; border: 1px solid rgba(241, 196, 15, 0.5); }
+        .badge-antiguedad-rojo { background: rgba(231, 76, 60, 0.18); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.5); }
 
         .sin-selector-box {
             max-height: 150px;
@@ -465,13 +477,13 @@
             </div>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <div style="flex: 1; min-width: 140px;">
-                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">SINIESTRO (Texto / Folio) *</label>
+                <div style="flex: 1; min-width: 150px;">
+                    <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">NÚMERO DE SINIESTRO *</label>
                     <input type="text" id="facSiniestro" required placeholder="SIN-2026-001 (o GLOBAL)" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
-                <div style="width: 140px;">
+                <div style="flex: 1; min-width: 185px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">FACTURA *</label>
-                    <input type="text" id="facNumero" required placeholder="A-1045" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
+                    <input type="text" id="facNumero" required placeholder="Serie y folio (ej. A-1045)" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
                 <div style="width: 90px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">KM</label>
@@ -504,9 +516,9 @@
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">AJUSTADOR</label>
                     <input type="text" id="facAjustador" placeholder="Se autocompleta al vincular..." style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
-                <div style="flex: 1; min-width: 120px;">
+                <div style="flex: 1; min-width: 175px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">TRÁMITE</label>
-                    <input type="text" id="facTramite" placeholder="Núm. trámite" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
+                    <input type="text" id="facTramite" placeholder="Núm. trámite aseguradora (opcional)" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); margin-top: 4px; box-sizing: border-box; text-transform: uppercase;">
                 </div>
                 <div style="flex: 1; min-width: 120px;">
                     <label style="font-size: 0.8em; color: var(--text-muted); font-weight: bold;">ANALISTA</label>

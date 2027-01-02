@@ -376,6 +376,35 @@ function evaluarIndicadorExpediente(reg) {
     return { ok: false, title: `Expediente en estado "${exp.Estado}" — revisar evidencia/documentos` };
 }
 
+function tieneExpedienteAsociadoCobranza(reg) {
+    if (baseExpedientes.length === 0) return true;
+
+    const idsBuscados = new Set();
+    if (reg.ajusteId !== null && reg.ajusteId !== undefined && reg.ajusteId !== '') {
+        idsBuscados.add(String(reg.ajusteId));
+    }
+    let arrIds = reg.ajustesIds;
+    if (typeof arrIds === 'string' && arrIds.trim()) {
+        try { arrIds = JSON.parse(arrIds); } catch (e) { arrIds = arrIds.split(','); }
+    }
+    if (Array.isArray(arrIds)) {
+        arrIds.forEach(id => {
+            if (id !== null && id !== undefined && String(id).trim()) idsBuscados.add(String(id).trim());
+        });
+    }
+
+    const foliosBuscados = new Set(
+        (reg.siniestro || '').split(',').map(f => f.trim().toUpperCase()).filter(Boolean)
+    );
+
+    return baseExpedientes.some(exp => {
+        const idStr = String(exp.AjusteID ?? exp.ajuste_id ?? '');
+        const folioAseg = String(exp.FolioAseguradora || exp.folioAseguradora || '').trim().toUpperCase();
+        const folioSin = `SIN-${idStr.padStart(3, '0')}`;
+        return idsBuscados.has(idStr) || (folioAseg && foliosBuscados.has(folioAseg)) || foliosBuscados.has(folioSin);
+    });
+}
+
 async function cargarDatosCobranza() {
     try {
         const [resCobranza, resExp] = await Promise.all([
@@ -391,11 +420,19 @@ async function cargarDatosCobranza() {
         if (resCobranza && resCobranza.ok) {
             const dataCob = await resCobranza.json();
             const lista = Array.isArray(dataCob) ? dataCob : (dataCob.facturas || dataCob.data || []);
-            baseCobranza = lista.map(r => {
-                const norm = normalizarRegistroCobranza(r);
-                norm.ajustador = resolverAjustadorCobranza(norm);
-                return norm;
-            });
+            baseCobranza = lista
+                .map(r => {
+                    const norm = normalizarRegistroCobranza(r);
+                    norm.ajustador = resolverAjustadorCobranza(norm);
+                    return norm;
+                })
+                .filter(r => {
+                    if (r.esPendienteFacturar) return true;
+                    if (obtenerEstatusNormalizadoCobranza(r) === 'PENDIENTE' && !tieneExpedienteAsociadoCobranza(r)) {
+                        return false;
+                    }
+                    return true;
+                });
         } else {
             baseCobranza = [];
         }
@@ -717,11 +754,39 @@ function actualizarKPIsCobranza(lista) {
     document.getElementById('kpiPenalizadoSub').innerText = `${incidencias.length} incidencia(s)`;
 }
 
+function calcularDiasTranscurridosDesdeFecha(fecha) {
+    const fechaISO = formatearFechaInputISO(fecha);
+    if (!fechaISO) return null;
+    const partes = fechaISO.split('-').map(Number);
+    if (partes.length !== 3 || partes.some(Number.isNaN)) return null;
+    const fechaFacturaLocal = new Date(partes[0], partes[1] - 1, partes[2]);
+    const ahora = new Date();
+    const hoyLocal = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    const diffDias = Math.floor((hoyLocal.getTime() - fechaFacturaLocal.getTime()) / 86400000);
+    return diffDias >= 0 ? diffDias : null;
+}
+
+function construirBadgeAntiguedadHTML(reg) {
+    const estatusNorm = obtenerEstatusNormalizadoCobranza(reg);
+    if (reg.esPendienteFacturar || estatusNorm !== 'PENDIENTE' || !reg.fechaFactura) return '';
+    const dias = calcularDiasTranscurridosDesdeFecha(reg.fechaFactura);
+    if (dias === null) return '';
+    const clase = dias > 30
+        ? 'badge-antiguedad-rojo'
+        : (dias >= 15 ? 'badge-antiguedad-amarillo' : 'badge-antiguedad-normal');
+    const texto = dias > 30 ? '+30 días' : (dias === 1 ? '1 día' : `${dias} días`);
+    const titulo = `${dias} día${dias === 1 ? '' : 's'} transcurrido${dias === 1 ? '' : 's'} desde la fecha de factura`;
+    return `<span class="badge-antiguedad ${clase}" title="${titulo}">${texto}</span>`;
+}
+
 function construirFilaCobranzaHTML(r) {
-    const claseBadge = r.estatus === 'PAGADO' ? 'badge-pagado'
-        : (r.estatus === 'PENALIZACION' ? 'badge-penalizacion'
-            : (r.estatus === 'CANCELADO' ? 'badge-cancelado' : 'badge-pendiente'));
-    const claseFila = r.estatus === 'CANCELADO' ? 'row-cancelado' : '';
+    const estatusNorm = obtenerEstatusNormalizadoCobranza(r);
+    const esPorFacturar = Boolean(r.esPendienteFacturar || estatusNorm === 'POR FACTURAR');
+    const claseBadge = estatusNorm === 'PAGADO' ? 'badge-pagado'
+        : (estatusNorm === 'PENALIZACION' ? 'badge-penalizacion'
+            : (estatusNorm === 'CANCELADO' ? 'badge-cancelado' : 'badge-pendiente'));
+    const claseFila = estatusNorm === 'CANCELADO' ? 'row-cancelado' : '';
+    const badgeAntiguedad = construirBadgeAntiguedadHTML(r);
 
     const ind = evaluarIndicadorExpediente(r);
     const iconoExp = ind.ok === true
@@ -729,6 +794,23 @@ function construirFilaCobranzaHTML(r) {
         : (ind.ok === false
             ? `<span title="${ind.title}" style="cursor: help; margin-right: 4px;"></span>`
             : `<span title="${ind.title}" style="cursor: help; margin-right: 4px;"><i data-lucide=circle aria-hidden=true></i></span>`);
+
+    const accionesHtml = esPorFacturar
+        ? (r.ajusteId !== null && r.ajusteId !== undefined && r.ajusteId !== ''
+            ? `<button type="button" onclick="facturarSiniestrosDirecto(['${escaparHtml(r.ajusteId)}'])" title="Registrar factura para este siniestro" style="background: var(--primary-color); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.82em;">
+                    <i data-lucide=receipt aria-hidden=true></i> Registrar Factura
+               </button>`
+            : `<button type="button" disabled title="Primero debes registrar la factura de este siniestro" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); padding: 4px 10px; border-radius: 5px; cursor: not-allowed; font-weight: bold; font-size: 0.85em; opacity: 0.55;">
+                    <i data-lucide=check-circle-2 aria-hidden=true></i> Conciliar
+               </button>`)
+        : `${r.id !== null && r.id !== undefined && estatusNorm !== 'CANCELADO' ? `
+                <button type="button" onclick="editarFactura('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.78em; margin-right: 4px;">
+                    Editar
+                </button>
+           ` : ''}
+           <button type="button" onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
+                <i data-lucide=check-circle-2 aria-hidden=true></i> Conciliar
+           </button>`;
 
     return `
         <tr class="${claseFila}">
@@ -745,19 +827,17 @@ function construirFilaCobranzaHTML(r) {
             <td style="font-weight: 600;">${r.ajustador || 'SIN ASIGNAR'}</td>
             <td>${r.analista || '-'}</td>
             <td>${r.sipac || '-'}</td>
-            <td class="no-strike"><span class="badge-estatus ${claseBadge}">${r.estatus}</span></td>
+            <td class="no-strike">
+                <div style="display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap;">
+                    <span class="badge-estatus ${claseBadge}">${r.estatus}</span>
+                    ${badgeAntiguedad}
+                </div>
+            </td>
             <td>${r.fechaPago ? formatearFechaDDMMYYYY(r.fechaPago) : '-'}</td>
             <td>${r.complemento || '-'}</td>
             <td class="no-strike" style="max-width: 240px; white-space: normal; font-size: 0.78em; color: var(--text-muted);">${obtenerObservacionesCobranza(r)}</td>
             <td class="no-strike" style="text-align: center;">
-                ${r.id !== null && r.id !== undefined && r.estatus !== 'CANCELADO' ? `
-                    <button type="button" onclick="editarFactura('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.78em; margin-right: 4px;">
-                        Editar
-                    </button>
-                ` : ''}
-                <button onclick="abrirModalConciliar('${r.id}')" style="background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); padding: 4px 10px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.85em;">
-                    <i data-lucide=check-circle-2 aria-hidden=true></i> Conciliar
-                </button>
+                ${accionesHtml}
             </td>
         </tr>
     `;
@@ -1065,6 +1145,10 @@ function abrirModalRegistrarFactura() {
         avisoError.style.display = 'none';
     }
     siniestrosSeleccionadosFactura = [];
+    const inputAnalista = document.getElementById('facAnalista');
+    if (inputAnalista) {
+        inputAnalista.value = (nombreUsuario || '').trim().toUpperCase();
+    }
     establecerFechaFacturaUI(new Date());
     poblarFiltroCompaniaModal();
     const selCompModal = document.getElementById('filtroCompaniaModal');
@@ -1463,7 +1547,7 @@ if (formRegistrarFactura) {
     const camposFacturaEtiquetas = {
         facCompania: 'Compañía',
         facFecha: 'Fecha de factura',
-        facSiniestro: 'Folio del siniestro',
+        facSiniestro: 'Número de siniestro',
         facNumero: 'Número de factura',
         facSubtotal: 'Subtotal',
         facTotal: 'Total'
@@ -1592,6 +1676,16 @@ if (formRegistrarFactura) {
 function abrirModalConciliar(id) {
     const reg = baseCobranza.find(r => String(r.id) === String(id));
     if (!reg) return;
+
+    const estatusNorm = obtenerEstatusNormalizadoCobranza(reg);
+    if (reg.esPendienteFacturar || estatusNorm === 'POR FACTURAR') {
+        if (reg.ajusteId !== null && reg.ajusteId !== undefined && reg.ajusteId !== '') {
+            facturarSiniestrosDirecto([String(reg.ajusteId)]);
+        } else {
+            mostrarToast('<i data-lucide=triangle-alert aria-hidden=true></i> Primero debes registrar la factura antes de conciliar.', 'warning');
+        }
+        return;
+    }
 
     document.getElementById('conciliarId').value = reg.id;
     const tieneFactura = reg.factura && reg.factura !== 'NULL';
